@@ -62,3 +62,7 @@ Die [Unreal-Lichtstudie](../unreal/HarbourPreview/HarbourPreview.uproject) öffn
 Aus dem Projektstamm rendert `blender -b --factory-startup -P tools/blender/schatztruhen_bl.py` die fünf Deckelposen von Reisetruhe, Domschrein und Herzschrein nach `img/schatztruhen.png`. Jede Zeile gehört zu einer Truhe. Der gleiche Lauf exportiert die drei geschlossenen Modelle in `tools/blender/schatztruhen.glb`.
 
 Im [Unreal-Projekt](../unreal/HarbourPreview/HarbourPreview.uproject) zeigt die Karte `Content/Nachtmahr/SchatzkammerStudy.umap` die drei Modelle nebeneinander. **Play** wechselt auf die eingerichtete orthografische Kamera.
+
+## Vigillichter
+
+`blender -b --factory-startup -P tools/blender/vigillichter_bl.py` rendert die vier Flammenposen von Wachskelch, Hoffackel und Blutmondsichel nach `img/vigillichter.png`. Die ersten Posen liegen außerdem als drei einzelne Modelle in `tools/blender/vigillichter.glb`. Im Unreal-Projekt stehen die Leuchter in der Karte `SchatzkammerStudy`, jeweils mit einer eigenen Lichtquelle am Docht.

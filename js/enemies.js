@@ -175,6 +175,12 @@ class Candle extends Ent {
   draw(ctx) {
     if (this.torch === 'werk') { Werk.drawLamp(ctx, Math.round(this.x - W.cam.x), Math.round(this.y - W.cam.y), this.t); return; } // Wandlampe (Automatenwerk)
     if (this.torch === 'gas') { Expo.drawLamp(ctx, Math.round(this.x - W.cam.x), Math.round(this.y - W.cam.y), this.t); return; } // Gaslaterne (Wintergarten)
+    if (Sprites.S.vigillichter) {
+      const poses = Sprites.S.vigillichter[this.blood ? 2 : this.torch ? 1 : 0];
+      const art = poses[Math.floor(this.t / 6) % poses.length];
+      Sprites.draw(ctx, art, Math.round(this.cx - art.w / 2 - W.cam.x), Math.round(this.y + this.h - art.h - W.cam.y));
+      return;
+    }
     const s = (this.torch ? Sprites.S.torch : Sprites.S.candle)[Math.floor(this.t / 8) % 2];
     Sprites.draw(ctx, this.blood ? Candle.redOf(s) : s, Math.round(this.x - W.cam.x), Math.round(this.y - W.cam.y));
   }

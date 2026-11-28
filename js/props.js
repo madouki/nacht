@@ -363,7 +363,8 @@ class Chest extends Ent {
   hit() {
     if (this.opened) return;
     this.opened = true;
-    Audio8.sfx('chest', this.cx); W.sparks(this.cx, this.y + 9, 10);
+    Audio8.sfx(this.loot === 'life' ? 'heartChest' : this.loot === 'big' ? 'gildedChest' : 'travelChest', this.cx);
+    W.sparks(this.cx, this.y + 9, 10);
     const loot = { big: ['bagBig', 'bagBig', 'heartB', 'roast'], life: ['oneUp', 'bagBig', 'heartB'] }[this.loot] || ['bag', 'heartB', 'heartS', 'heartS'];
     loot.forEach((type, i) => {
       const it = W.spawn(new Item(type, this.cx, this.y + 5));

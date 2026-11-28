@@ -331,7 +331,7 @@ const W = {
   },
 
   // box: ein Rechteck oder eine Liste (Peitsche im Winkel = Kette kleiner Trefferzonen)
-  whipAt(box, dmg, id) { // gibt die Zahl der Treffer zurück (federnder Abwärtshieb)
+  whipAt(box, dmg, id, face, angle = 0) { // gibt die Zahl der Treffer zurück (federnder Abwärtshieb)
     const boxes = Array.isArray(box) ? box : [box];
     let n = 0, foe = 0; // foe: davon Gegner und Bosse (Waffenkünste, js/kunst.js)
     const hits = (r) => { const h = boxes.some(b => Phys.overlap(b, r)); return h; };
@@ -345,8 +345,18 @@ const W = {
         else if (e.armorBoxes) { const ab = e.armorBoxes().find(hits); if (ab) { e.deflect(id, ab); n++; } } // Panzerung: prallt ab (zählt für den federnden Abwärtshieb)
       } else if (e.kind === 'eproj' && !e.reflected && !e.unstoppable && hits(e)) { // Konter: Geschosse zerschlagen bzw. zurückschleudern
         if (e instanceof EProj) { // seit 20261106: jedes gewöhnliche Geschoss (Feuer, Knochen, Stein, Buchseite, Eis) fliegt zurück
-          const p = this.player, arc = e.type === 'rock' || e.type === 'bone';
-          e.reflected = true; e.vx = p.face * Math.max(2.6, Math.abs(e.vx) * 1.5); e.vy = arc ? -2.6 : -0.3; e.grav = arc ? 0.12 : 0;
+          const arc = e.type === 'rock' || e.type === 'bone';
+          const facing = face ?? this.player.face;
+          if (angle === 0) {
+            e.vx = facing * Math.max(2.6, Math.abs(e.vx) * 1.5);
+            e.vy = arc ? -2.6 : -0.3;
+          } else {
+            // Der Nahkampfhieb gibt seinen echten Trefferwinkel weiter, auch bei vorgemerkter Richtung.
+            const speed = clamp(Math.hypot(e.vx, e.vy) * 1.5, 3.6, 6);
+            e.vx = Math.abs(angle) === Math.PI / 2 ? 0 : facing * Math.cos(angle) * speed;
+            e.vy = Math.sin(angle) * speed;
+          }
+          e.reflected = true; e.grav = arc ? 0.12 : 0;
           this.popup(e.cx, e.cy - 6, tr('riposte'), '#a4e4fc'); this.addScore(200); this.hitstop = Math.max(this.hitstop || 0, 4); Duell.bonus(1.5);
           this.spawn(new Shock(e.cx, e.cy, 16, '#a4e4fc', 2));
           if (typeof Castle !== 'undefined' && Castle.on && Castle.flags) Castle.flags.konter = (Castle.flags.konter || 0) + 1;

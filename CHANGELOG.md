@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261127-2049](#20261127-2049--vigillichter-und-gezielte-paraden) – Vigillichter und gezielte Paraden
 - [20261127-1535](#20261127-1535--drei-schatztruhen-und-neue-stimmen-im-schloss) – Drei Schatztruhen und neue Stimmen im Schloss
 - [20261127-1320](#20261127-1320--das-tiefenauge-und-der-lila-tentakel) – Das Tiefenauge und der lila Tentakel
 - [20261127-1246](#20261127-1246--das-sternbild-als-leuchtende-himmelsfigur) – Das Sternbild als leuchtende Himmelsfigur
@@ -108,6 +109,18 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261127-2049 – Vigillichter und gezielte Paraden
+
+**Beim Spielen**
+
+- Eine elfenbeinerne Innenkerze, die eiserne Hoffackel und eine rote Sichel mit eigenem Docht unterscheiden sich schon am Umriss. Ihre Flammen flackern in vier Posen.
+- Ein aufwärts oder diagonal geführter Hieb wirft gewöhnliche Geschosse in Schlagrichtung zurück. So lässt sich auch ein Gegner über dem Helden treffen. Steine und Knochen fallen im Bogen zurück.
+- Die Reisetruhe öffnet sich mit einem Schnappen und einem dumpfen Holzschlag. Beim Domschrein klingt Messing nach, beim Herzschrein ein Doppelpuls mit einem hellen Nachklang.
+
+**Beim Testen ansehen**
+
+- Ein gewöhnliches Feuerprojektil von unten treffen und seine Flugbahn bis zum nächsten Gegner verfolgen. An einer roten Sichel lässt sich der Blutmond auslösen.
 
 ## 20261127-1535 – Drei Schatztruhen und neue Stimmen im Schloss
 

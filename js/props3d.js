@@ -17,4 +17,21 @@
     S.heartS = it('heartS_0'); S.heartB = it('heartB_0'); S.bag = it('bag_0'); S.bagBig = it('bagBig_0'); S.roast = it('roast_0'); S.orb = [it('orb_0'), it('orb_1')];
   };
   img.src = 'img/props3d.png';
+
+  // Drei Leuchter mit vier Flammenposen aus Blender, einmal in Spielauflösung einlesen.
+  const vigils = new Image();
+  vigils.onload = () => {
+    if (vigils.naturalWidth !== 256 || vigils.naturalHeight !== 288) return;
+    Sprites.S.vigillichter = [14, 16, 14].map((width, row) => {
+      const height = width * 1.5;
+      return Array.from({ length: 4 }, (_, col) => {
+        const frame = Sprites.canvas(width, height), ctx = frame.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(vigils, col * 64, row * 96, 64, 96, 0, 0, width, height);
+        return Sprites.fromCanvas(frame, false);
+      });
+    });
+  };
+  vigils.src = 'img/vigillichter.png?v=' + window.BUILD;
 })();
