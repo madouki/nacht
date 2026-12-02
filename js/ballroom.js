@@ -188,7 +188,7 @@ const Ball = (() => {
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(sx, Math.max(0, sy - 60 * k)); ctx.rotate(0.06 * Math.sin(Math.PI / 4 * b + dx));
       ctx.drawImage(img, -dw / 2, 60 * k - CH_AY / CHS * k, dw, dh); ctx.restore();
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; const r = 80 * k, g = ctx.createRadialGradient(sx, sy + 6 * k, 0, sx, sy + 6 * k, r);
-      g.addColorStop(0, `rgba(255,214,150,${(0.42 + FL.a * 0.2).toFixed(3)})`); g.addColorStop(1, 'rgba(255,160,80,0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy + 6 * k - r, r * 2, r * 2);
+      g.addColorStop(0, `rgba(255,214,150,${(0.42 - FL.a * 0.12).toFixed(3)})`); g.addColorStop(1, 'rgba(255,160,80,0)'); ctx.fillStyle = g; ctx.fillRect(sx - r, sy + 6 * k - r, r * 2, r * 2);
       ctx.restore();
     }
   }
@@ -199,7 +199,7 @@ const Ball = (() => {
       const xc = o + bb * BAY + BAY / 2, sx = w / 2 + (xc - camX) * k + os; if (sx < -60 || sx > w + 60) continue;
       if ((sx < w / 2) !== (FL.side < 0)) continue;
       const hw = WW / 2 * k, y0 = 60 - (WY0 - camY) * k, ya = 60 - (WY1 - WW / 2 - camY) * k;
-      const g = ctx.createLinearGradient(0, ya - hw, 0, y0); g.addColorStop(0, `rgba(235,240,255,${(0.62 * a).toFixed(3)})`); g.addColorStop(1, `rgba(150,170,255,${(0.34 * a).toFixed(3)})`);
+      const g = ctx.createLinearGradient(0, ya - hw, 0, y0); g.addColorStop(0, `rgba(225,232,255,${(0.5 * a).toFixed(3)})`); g.addColorStop(1, `rgba(150,170,255,${(0.28 * a).toFixed(3)})`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx - hw, y0); ctx.lineTo(sx - hw, ya); ctx.arc(sx, ya, hw, Math.PI, 0); ctx.lineTo(sx + hw, y0); ctx.closePath(); ctx.fill();
       let s = FL.seed + Math.round(xc), px = sx + (((s = (s * 16807) % 2147483647) % 100) / 100 - 0.5) * hw, py = ya - hw;
       ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, a * 1.3).toFixed(3)})`; ctx.lineWidth = Math.max(1, 1.6 * k * 2); ctx.beginPath(); ctx.moveTo(px, py);
@@ -222,7 +222,7 @@ const Ball = (() => {
   }
   function tick() { // Doppelzucken: hell – kurz dunkler – noch einmal hell – abklingen
     const t = ++FL.t;
-    FL.a = t < 3 ? 1 : t < 5 ? 0.3 : t < 7 ? 0.85 : Math.max(0, 0.85 - (t - 7) * 0.08);
+    FL.a = t < 3 ? 0.78 : t < 5 ? 0.3 : t < 7 ? 0.64 : Math.max(0, 0.64 - (t - 7) * 0.055); // gedämpft: Held, Geister und Lüster bleiben auch im Blitz erkennbar
   }
   const amb = () => 0.34 - 0.1 * FL.a; // Dunkelheit im Saal (FX.render)
 
@@ -318,7 +318,7 @@ class GhostDance extends Ent {
   }
   lightUp(L) {
     for (const g of this.list) if (!g.curtain && !g.tr && g.Z < 260) L.push({ x: g.sx, y: g.sy - 26 * g.k, r: Math.round(30 * g.k), c: [150, 190, 255], a: 0.38 });
-    const a = Ball.FL.a; if (a > 0.05) L.push({ x: Ball.FL.side < 0 ? -10 : View.w + 10, y: 70, r: 230, c: [190, 200, 255], a: 0.5 * a });
+    const a = Ball.FL.a; if (a > 0.05) L.push({ x: Ball.FL.side < 0 ? -10 : View.w + 10, y: 70, r: 230, c: [170, 185, 255], a: 0.26 * a });
   }
   drawBack(ctx) { Ball.couples(this); for (const g of this.list) if (g.Z > 222) Ball.drawCouple(ctx, g, true); }
   draw(ctx) {
@@ -346,7 +346,7 @@ class GhostDance extends Ent {
     for (const g of this.list) if (g.Z < 200) Ball.drawCouple(ctx, g, false);
     const a = Ball.FL.a; if (a < 0.03) return; // Blitzlicht fällt von der Seite herein
     const w = View.w, s = Ball.FL.side, gr = ctx.createLinearGradient(s < 0 ? 0 : w, 0, s < 0 ? w * 0.6 : w * 0.4, 0);
-    gr.addColorStop(0, `rgba(200,212,255,${(0.34 * a).toFixed(3)})`); gr.addColorStop(1, 'rgba(200,212,255,0)');
+    gr.addColorStop(0, `rgba(180,196,255,${(0.2 * a).toFixed(3)})`); gr.addColorStop(1, 'rgba(200,212,255,0)');
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(0, 0, w, 208); ctx.restore();
   }
 }

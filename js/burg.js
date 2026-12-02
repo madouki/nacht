@@ -346,14 +346,14 @@ const Burg = (() => {
     if (b && G.fight && !b.done && b.st !== 'die' && !w.hit.has(b) && inBox(bx, b.x, b.y - 14, 15)) {
       w.hit.add(b);
       if (b.st === 'dizzy' && b.hitCd === 0) { // nur benommen: der Hieb trifft den Aufziehschlüssel
-        b.hp--; b.hitCd = 12; b.flash = 12; Audio8.sfx('bossHit'); burst(b.x, b.y - 22, 12, ['#f8d048', '#fffbe8', '#e8453c'], 1.8); G.shake = 4;
+        b.hp--; b.hitCd = 12; b.flash = 12; Audio8.sfx('boss_metall'); burst(b.x, b.y - 22, 12, ['#f8d048', '#fffbe8', '#e8453c'], 1.8); G.shake = 4;
         if (b.hp <= 0) { b.st = 'die'; b.t = 0; G.o.corks = []; G.o.sol.forEach(q => { if (!q.fall) q.fall = 1; }); Audio8.sfx('explode'); G.shake = 10; }
       } else { Audio8.sfx('tink'); burst(b.x - dx * 10, b.y - 14, 5, ['#fce070', '#fcfcfc']); }
     }
     for (const k of G.o.corks) if (!k.dead && inBox(bx, k.x, k.y, 5)) { k.dead = true; Audio8.sfx('tink'); burst(k.x, k.y, 4, ['#c8945c', '#fce070']); }
     for (const s of G.o.sol) {
       if (s.fall || w.hit.has(s) || !inBox(bx, s.x, s.y - 7, 7)) continue;
-      w.hit.add(s); s.hp--; s.hitT = 18; s.kx = dx * 2.6; s.ky = dy * 2.6; Audio8.sfx('hit'); burst(s.x, s.y - 10, 6, ['#fcfcfc', '#f8d048']);
+      w.hit.add(s); s.hp--; s.hitT = 18; s.kx = dx * 2.6; s.ky = dy * 2.6; Audio8.sfx('hit_metall', undefined, 1.3); burst(s.x, s.y - 10, 6, ['#fcfcfc', '#f8d048']);
       if (s.hp <= 0) { s.fall = 1; Audio8.sfx('cog'); burst(s.x, s.y - 8, 10, ['#c8ccd8', '#f8d048', '#e83c3c']); }
     }
     for (const k of G.o.tops) {

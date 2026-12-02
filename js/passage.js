@@ -287,7 +287,7 @@ class Mannequin extends Enemy {
 class ShopWindow extends Ent {
   constructor(d) { super(d.x * T, (d.y + 1) * T - 36, (d.w || 3) * T, 36); this.kind = 'candle'; this.ware = d.ware || 'hats'; this.broken = false; this.doll = !!d.doll; this.col = d.col || '#1c3c2c'; }
   update() { this.t++; }
-  lightUp(L, cx, cy) { if (!this.broken) L.push({ x: this.cx - cx, y: this.cy - cy, r: 34, c: [252, 210, 140], a: 0.32 }); }
+  lightUp(L, cx, cy) { if (!this.broken) L.push({ x: this.cx - cx, y: this.cy - cy, r: 34, c: [252, 200, 130], a: 0.2 }); }
   hit() {
     if (this.broken) return;
     this.broken = true; Audio8.sfx('shatter', this.cx); W.shake = Math.max(W.shake, 3);
@@ -343,7 +343,7 @@ class FallingLuster extends Ent {
   }
   trigger() { if (this.st !== 'hang') return; this.st = 'warn'; this.timer = 0; Audio8.sfx('creak', this.ax); }
   hit() { this.trigger(); }
-  lightUp(L, cx, cy) { if (this.st !== 'broken') L.push({ x: this.cx - cx, y: this.cy - cy, r: 46, c: [252, 220, 150], a: 0.45 }); }
+  lightUp(L, cx, cy) { if (this.st !== 'broken') L.push({ x: this.cx - cx, y: this.cy - cy, r: 46, c: [252, 210, 140], a: 0.28 }); }
   draw(ctx) {
     const cx = Math.round(this.cx - W.cam.x + this.sw), y = Math.round(this.y - W.cam.y), ax = Math.round(this.ax - W.cam.x), ay = Math.round(this.ay - W.cam.y);
     if (cx < -40 || cx > View.w + 40) return;

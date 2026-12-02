@@ -372,7 +372,7 @@ class Enemy extends Ent {
     this.hp -= dmg; this.flashT = 10;
     W.spawn(new Spark(this.cx, this.cy));
     W.comboHit(); W.hitstop = Math.max(W.hitstop, 2);
-    if (this.hp <= 0) this.kill(); else { Audio8.sfx('hit', this.cx); this.wucht(); Drastik.hit(this); }
+    if (this.hp <= 0) this.kill(); else { Klang.hit(this); this.wucht(); Drastik.hit(this); }
     return true;
   }
   wucht() {
@@ -390,7 +390,7 @@ class Enemy extends Ent {
   kill(silent) {
     this.dead = true;
     if (silent) return;
-    Audio8.sfx('kill', this.cx);
+    Klang.kill(this);
     W.spawn(new Burst(this.cx, this.cy));
     W.sparks(this.cx, this.cy, 9);
     Drama.disintegrate(this.lastDraw); Drastik.burst(this);

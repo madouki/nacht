@@ -50,14 +50,34 @@ const Rim = (() => {
       const k = (1 - dist / range) * Math.min(0.8, l.a === undefined ? 0.4 : l.a);
       [Math.max(0, -dx / dist), Math.max(0, dx / dist), Math.max(0, -dy / dist) * 0.8].forEach((f, i) => { const a = f * k; v[i] += a; if (a > best[i]) { best[i] = a; col[i] = l.c; } });
     }
-    if (v[0] + v[1] + v[2] < 0.03) return;
+    const sum = v[0] + v[1] + v[2]; if (sum < 0.03) return;
+    const cap = sum > 0.42 ? 0.42 / sum : 1; // mehrere Lichter auf einmal: die Kanten zusammen nicht heller als von einer nahen Fackel
     const img = d.flip ? d.s.f : d.s.c, m = img && maskOf(img); if (!m) return;
     const pad = d.s.pad || 0, X = Math.round(sx) - pad, Y = Math.round(sy) - pad;
     for (let i = 0; i < 3; i++) {
       if (v[i] < 0.02 || !col[i]) continue;
-      ctx.globalAlpha = Math.min(0.9, v[i] * 2.4);
+      ctx.globalAlpha = Math.min(0.85, v[i] * cap * 2.4);
       ctx.drawImage(tinted(m, tintOf(col[i])), i * m.w, 0, m.w, m.h, X, Y, m.w, m.h);
     }
+  }
+
+  // Figurenschutz: Wo mehrere Lichter zusammenkommen (Kerze, Lampe, Fee), addiert sich ihr Schein zu Weiß. Für jede betroffene Figur
+  // liefert shield Bild, Platz und Stärke; FX.render spart ihren Umriss entsprechend aus dem Farbschein aus. So bleibt sie in ihren
+  // eigenen Farben lesbar, der Schein ringsum bleibt hell, und hinter Säulen scheint nichts durch.
+  function shield(lights) {
+    const out = [], src = lights.filter(l => l.c && l.r > 10 && l.x > -260 && l.x < View.w + 260 && l.y > -160 && l.y < 370); if (!src.length) return out;
+    const lum = (c) => (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255;
+    const one2 = (d) => {
+      if (!d || d.f !== W.frame || !d.s || !d.s.c || d.s.w > 120 || d.s.h > 120) return;
+      const sx = d.x - W.cam.x, sy = d.y - W.cam.y, cx = sx + d.s.w / 2, cy = sy + d.s.h * 0.4; if (sx + d.s.w < 0 || sx > View.w) return; // gemessen an Kopf und Brust
+      let v = 0; for (const l of src) { const k = 1 - Math.hypot(l.x - cx, l.y - cy) / (l.r * 0.95 + 6); if (k > 0) v += k * (l.a === undefined ? 0.5 : l.a) * lum(l.c); }
+      const a = Math.min(0.78, (v - 0.13) * 1.9); if (a < 0.05) return;
+      if (View.lite) { for (const l of src) if (Math.hypot(l.x - cx, l.y - cy) < l.r * 0.95 + 6) l.a = (l.a === undefined ? 0.5 : l.a) * (1 - a * 0.65); return; } // Spar-Modus: ohne Puffer, dafür die Lichter am Helden etwas dunkler
+      const img = d.flip ? d.s.f : d.s.c, pad = d.s.pad || 0; if (img) out.push({ img, x: Math.round(sx) - pad, y: Math.round(sy) - pad, a });
+    };
+    if (!View.lite) for (const e of W.ents) if ((e.kind === 'enemy' || e.kind === 'boss') && !e.dead && !(e.flashT > 0) && !(e.alpha !== undefined && e.alpha < 1)) one2(e.lastDraw);
+    const p = W.player; if (p && p.alive && !p.hidden && !(p.stoneT > 0)) one2(p.rimDraw);
+    return out;
   }
 
   function draw(ctx, lights) {
@@ -70,5 +90,5 @@ const Rim = (() => {
     if (W.player && W.player.alive) one(ctx, W.player.rimDraw, src);
     ctx.restore();
   }
-  return { draw };
+  return { draw, shield };
 })();

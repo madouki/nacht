@@ -164,6 +164,7 @@ const W = {
     Leben.populate(this); // Kleintiere, Leuchtpilze und Wurzeln (js/leben.js)
     Champ.populate(this); // manchmal ein goldener Gegner (js/champ.js)
     Drastik.populate(this); Gewissen.populate(this); Gewissen.roomEvents(this); Arena.populate(this); Huhn.populate(this); Rausch.populate(this); Kunst.populate(this); Garg.populate(this); Wache.populate(this); Spinne.populate(this); Frost.populate(this); Frosch.populate(this); Wetter.populate(this); Sarg.populate(this); Walzer.populate(this); // Flecken, Gewissensfragen, Opferschreine und der Ansager im Kolosseum
+    Klang.warm(this.ents); // Trefferklänge der Gegner dieses Raums im Hintergrund vorrechnen (js/klang.js)
     this.stairs = this.findStairs();
     this.rings = this.ents.filter(e => e instanceof Ring);
     this.player.reset(def.start.x * T + 8, (def.start.y + 1) * T);
@@ -361,7 +362,7 @@ const W = {
           this.spawn(new Shock(e.cx, e.cy, 16, '#a4e4fc', 2));
           if (typeof Castle !== 'undefined' && Castle.on && Castle.flags) Castle.flags.konter = (Castle.flags.konter || 0) + 1;
         } else { e.dead = true; this.addScore(50); }
-        this.spawn(new Spark(e.cx, e.cy)); Audio8.sfx('hit', e.cx); Input.rumble(0.2, 0.4, 80); n++;
+        this.spawn(new Spark(e.cx, e.cy)); Audio8.sfx('tink', e.cx); Input.rumble(0.2, 0.4, 80); n++;
       }
     }
     for (const b of boxes) {
@@ -721,14 +722,14 @@ const W = {
     if (flashOn) { this.drawStormShafts(ctx); ctx.fillStyle = `rgba(220,214,255,${dark ? 0.24 : 0.16})`; ctx.fillRect(0, 0, vw, 208); }
     const tl = (theme === 'cathedral' || theme === 'spire') && PS2.dayNight(this.frame); // Zeitraffer: nachts dunkel und blau, Kerzen leuchten
     const lights = this.collectLights();
-    FX.render(ctx, lights, theme, this.room.amb !== undefined ? this.room.amb : theme === 'ballroom' ? Ball.amb() : dark ? (flashOn ? dark[1] : dark[0]) : tl ? 0.05 + tl.night * 0.5 : undefined, tl && tl.night > 0.2 ? '6,8,34' : undefined); // zwischen den Blitzen dunkel, im Blitz taghell
+    FX.render(ctx, lights, theme, this.room.amb !== undefined ? this.room.amb : theme === 'ballroom' ? Ball.amb() : dark ? (flashOn ? dark[1] : dark[0]) : tl ? 0.05 + tl.night * 0.5 : undefined, tl && tl.night > 0.2 ? '6,8,34' : undefined, this.room.wrap || bend ? null : Rim.shield(lights)); // zwischen den Blitzen dunkel, im Blitz taghell
     Rim.draw(ctx, lights); // Randlicht: Fackeln und Zauber zeichnen helle Kanten auf Held und Gegner (js/rim.js)
     FX.drawMotes(ctx, lights, this.cam, this.frame); // Staub tanzt im Fackelschein
     Rays.draw(ctx, this.room, this.cam, this.frame);
     for (const e of this.ents) if (e.drawLit && !e.dead) e.drawLit(ctx); // Riesen (Steingolem): nach Licht und Nebel, mit eigener 3D-Beleuchtung
     Duell.drawTell(ctx); // Angriffsansagen: über allem, auch über den riesigen Bossen
     Champ.over(ctx); Huhn.over(ctx); Kunst.over(ctx);
-    if (Options.bloom) FX.bloom(ctx, theme === 'ballroom' ? 0.4 - 0.3 * Ball.FL.a : this.room.bloom ?? BLOOM[theme] ?? 1); // Glühen über allem, was leuchtet (je Raum dämpfbar)
+    if (Options.bloom) FX.bloom(ctx, (theme === 'ballroom' ? 0.4 - 0.34 * Ball.FL.a : this.room.bloom ?? BLOOM[theme] ?? 1) * (tl ? 0.55 + 0.45 * Math.min(1, tl.night) : 1)); // Glühen über allem, was leuchtet (je Raum dämpfbar; in der Sonnenkathedrale am Tag nur halb: helle Wolken brauchen es nicht)
     this.drawGates(ctx); // Fallgitter der Bosskammer (nach dem Licht: Eisen bleibt auch im dunklen Stollen sichtbar)
     if (theme === 'mirror') Mirror.capture(ctx); // Spiegelgalerie: dieses Bild spiegelt sich im nächsten (vor Blitz, Blutmond und Warnrand)
     if (this.bloodT > 0) this.drawBloodMoon(ctx, vw);

@@ -144,7 +144,7 @@ class Player {
       if (wantSub && Input.pressed.sub && W.frame - (this.subMsgT || -999) > 120) { this.subMsgT = W.frame; Game.note(this.sub ? 'subNoHearts' : 'subNone'); Audio8.sfx('wall'); }
       return;
     }
-    else { this.atkSub = false; Audio8.sfx('whip'); }
+    else { this.atkSub = false; Audio8.sfx(this.pole ? 'pole' : this.sword ? 'blade' : 'whip'); }
     this.atkT = 1; this.atkId = ++W.atkId;
     this.crouchAtk = this.crouch && this.state === 'normal';
     const I = aim, horiz = I.left || I.right;
@@ -1002,7 +1002,7 @@ class Player {
     this.landT = Math.min(7, Math.round(speed * 1.7));
     const wet = W.room.theme === 'courtyard', snow = W.room.ice || W.room.theme === 'ice';
     Audio8.sfx(wet ? 'stepWet' : 'step', this.cx);
-    if (heavy) Input.rumble(0.12, 0.16, 55);
+    if (heavy) { Audio8.sfx('land', this.cx); Input.rumble(0.12, 0.16, 55); }
     const colors = wet ? ['#7c8cc8', '#a4e4fc'] : snow ? ['#8cccec', '#e8f8ff'] : ['#907c6c', '#c0b4a4'];
     const pairs = heavy ? 4 : 2;
     for (let i = 0; i < pairs; i++) {

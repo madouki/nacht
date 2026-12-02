@@ -9,7 +9,9 @@ const Audio8 = (() => {
   // ±2 dB – korrigiert ist nur, was in allen Läufen übereinstimmte (Amtsstuben-Walzer rund 5 dB zu leise, Dienstweg, Graf, stage2 zu laut)
   const SONG_GAIN = { amt: 1.6, sun: 1.2, amtsmarsch: 1.1, posthorn: 1.1, fahrstuhl: 1.15, mondmeer: 1.1, library: 0.92, chapel: 0.88, dienstweg: 0.8, galopp: 0.9, count: 0.82, stage2: 0.8, kuckuck: 1.1 };
   let ac = null, master, comp, output, musicBus, melBus, sfxBus, duckBus, voiceBus, muffleF, noiseBuf, pulseWaves = {};
-  let roomRev = null, roomWet = null, echoD = null, echoFb = null, echoLp = null, echoWet = null, acoustic = null; const irCache = {};
+  // Geräusche: sfxBus = Mitte (ohne Ort), sfxDry = direkter Weg, roomIn = Weg in den Raum, uiBus = Menü (trocken), ambBus = Klangbett
+  let sfxDry = null, roomIn = null, uiBus = null, ambBus = null, hallIn = null, limiter = null, sfxLevel = 1;
+  let conv = [], convIn = [], convOut = [], convCur = 0, roomWetV = 0, echoD = null, echoFb = null, echoLp = null, echoWet = null, acoustic = null; const irCache = {};
   // Raumakustik je Gebiet: [Halllänge s, Helligkeit 0–1, Hallanteil, Echoanteil, Echozeit s]
   const ACOUS = { cathedral: [3.6, 0.35, 0.34, 0, 0], spire: [3.2, 0.4, 0.3, 0, 0], crypt: [2.8, 0.25, 0.3, 0.06, 0.24], cave: [2.2, 0.3, 0.22, 0.2, 0.32], ice: [2.4, 0.65, 0.26, 0.16, 0.28],
     tower: [2.4, 0.4, 0.22, 0, 0], hall: [2.2, 0.4, 0.2, 0, 0], foyer: [2.0, 0.45, 0.18, 0, 0], gallery: [2.2, 0.5, 0.2, 0, 0], throne: [3.0, 0.35, 0.3, 0, 0], ballroom: [2.4, 0.55, 0.22, 0, 0],
@@ -23,12 +25,21 @@ const Audio8 = (() => {
     return (irCache[key] = b);
   }
   function setAcoustics(theme) {
-    if (!ac || !roomRev || theme === acoustic) return; acoustic = theme;
-    const A = ACOUS[theme] || [1.6, 0.45, 0.12, 0, 0], t = ac.currentTime;
-    roomRev.buffer = roomIR(A[0], A[1]); roomWet.gain.setTargetAtTime(A[2], t, 0.3);
+    if (!ac || !conv.length || theme === acoustic) return; acoustic = theme;
+    const A = ACOUS[theme] || [1.6, 0.45, 0.12, 0, 0], t = ac.currentTime, alt = () => swapRoom(roomIR(A[0], A[1]), A[2], true);
     echoWet.gain.setTargetAtTime(A[3], t, 0.3); echoFb.gain.setTargetAtTime(A[3] ? 0.32 : 0, t, 0.3); if (A[4]) echoD.delayTime.setTargetAtTime(A[4], t, 0.2);
+    // Raum aus dem Klangwerk (Worker, js/klang.js); ohne Worker der einfache Rauschhall wie früher
+    if (typeof Klang === 'undefined') return alt();
+    Klang.room(theme, (buf, wet) => { if (acoustic !== theme) return; if (buf) swapRoom(buf, wet, false); else alt(); });
+  }
+  // Raumwechsel ohne Abriss: zwei Hallräume im Wechsel – der neue übernimmt den Eingang, der alte klingt in Ruhe aus
+  function swapRoom(buf, wet, norm) {
+    const t = ac.currentTime, n = 1 - convCur;
+    conv[n].normalize = norm; conv[n].buffer = buf; convOut[n].gain.cancelScheduledValues(t); convOut[n].gain.setValueAtTime(wet, t);
+    convIn[n].gain.setTargetAtTime(1, t, 0.1); convIn[convCur].gain.setTargetAtTime(0, t, 0.1); convCur = n; roomWetV = wet;
   }
   let muted = false;
+  const LIM_TRIM = 0.769; // der Begrenzer hebt leise Töne automatisch an, das hier nimmt es zurück
   const MUSIC_VOL = 0.28; // ≈ bisher gehörter Pegel: früher 0.82, aber ab der ersten Kick ungewollt × 0.3 (Sidechain rief duck(on) auf)
   let musicLevel = 1;
   const NOTE = { c: 0, 'c#': 1, d: 2, 'd#': 3, e: 4, f: 5, 'f#': 6, g: 7, 'g#': 8, a: 9, 'a#': 10, b: 11 };
@@ -50,7 +61,9 @@ const Audio8 = (() => {
     comp = ac.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
     output = ac.createGain(); output.gain.value = muted ? 0 : 1;
-    comp.connect(output); output.connect(ac.destination);
+    // Begrenzer hinter dem Kompressor: fängt Spitzen (Explosion auf Donner auf Brüllen) ab; der Ausgleich nimmt seine automatische Anhebung zurück
+    limiter = ac.createDynamicsCompressor(); limiter.threshold.value = -4; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.09;
+    const trim = ac.createGain(); trim.gain.value = LIM_TRIM; comp.connect(limiter); limiter.connect(trim); trim.connect(output); output.connect(ac.destination);
     master = ac.createGain(); master.gain.value = 0.7; master.connect(comp);
     // SNES-artiger Hall: erzeugte Impulsantwort (dunkel, ~2 s), leise beigemischt
     const rev = ac.createConvolver(), len = Math.floor(ac.sampleRate * 2.1), ir = ac.createBuffer(2, len, ac.sampleRate);
@@ -64,20 +77,23 @@ const Audio8 = (() => {
     }
     rev.buffer = ir;
     const wet = ac.createGain(); wet.gain.value = 0.32;
-    master.connect(rev); rev.connect(wet); wet.connect(comp);
+    hallIn = ac.createGain(); hallIn.gain.value = 0.7; hallIn.connect(rev); rev.connect(wet); wet.connect(comp); // Musik und Erzähler; Geräusche haben ihren eigenen Raum
     wetBus = ac.createGain(); wetBus.gain.value = muted ? 0 : MUSIC_VOL * musicLevel * 2.1; wetBus.connect(rev);
-    duckBus = ac.createGain(); duckBus.connect(master); // wird während der Sprachausgabe abgesenkt
-    voiceBus = ac.createGain(); voiceBus.gain.value = 1.3; voiceBus.connect(master);
+    duckBus = ac.createGain(); duckBus.connect(master); duckBus.connect(hallIn); // wird während der Sprachausgabe abgesenkt
+    voiceBus = ac.createGain(); voiceBus.gain.value = 1.3; voiceBus.connect(master); voiceBus.connect(hallIn);
     // Pause: Musik klingt wie hinter einer Tür (Tiefpass, sonst ganz offen)
     muffleF = ac.createBiquadFilter(); muffleF.type = 'lowpass'; muffleF.frequency.value = openFreq(); muffleF.Q.value = 0.8; muffleF.connect(duckBus);
     songGain = ac.createGain(); songGain.connect(muffleF); // Lautheitsausgleich je Lied (SONG_GAIN)
     musicBus = ac.createGain(); musicBus.gain.value = MUSIC_VOL * musicLevel; musicBus.connect(songGain || muffleF);
     melBus = ac.createGain(); melBus.connect(musicBus);
-    sfxBus = ac.createGain(); sfxBus.gain.value = 0.7; sfxBus.connect(master);
+    sfxBus = ac.createGain(); sfxDry = ac.createGain(); uiBus = ac.createGain(); ambBus = ac.createGain(); roomIn = ac.createGain(); roomIn.channelCount = 1; roomIn.channelCountMode = 'explicit'; // der Raum hört mono
+    sfxDry.gain.value = uiBus.gain.value = roomIn.gain.value = 0.7 * sfxLevel; ambBus.gain.value = sfxLevel;
+    sfxBus.connect(sfxDry); sfxBus.connect(roomIn); sfxDry.connect(master); uiBus.connect(master); ambBus.connect(master);
     // Raumakustik: die Effekte schicken zusätzlich in einen Raumhall (Länge und Helligkeit je Gebiet) und ein Echo (Höhlen, Eis)
-    roomRev = ac.createConvolver(); roomWet = ac.createGain(); roomWet.gain.value = 0; sfxBus.connect(roomRev); roomRev.connect(roomWet); roomWet.connect(comp);
+    for (let k = 0; k < 2; k++) { convIn[k] = ac.createGain(); convIn[k].gain.value = k ? 0 : 1; conv[k] = ac.createConvolver(); convOut[k] = ac.createGain(); convOut[k].gain.value = 0; roomIn.connect(convIn[k]); convIn[k].connect(conv[k]); conv[k].connect(convOut[k]); convOut[k].connect(comp); }
     echoD = ac.createDelay(1.0); echoD.delayTime.value = 0.3; echoFb = ac.createGain(); echoFb.gain.value = 0; echoLp = ac.createBiquadFilter(); echoLp.type = 'lowpass'; echoLp.frequency.value = 1800;
-    echoWet = ac.createGain(); echoWet.gain.value = 0; sfxBus.connect(echoD); echoD.connect(echoLp); echoLp.connect(echoFb); echoFb.connect(echoD); echoLp.connect(echoWet); echoWet.connect(comp);
+    echoWet = ac.createGain(); echoWet.gain.value = 0; roomIn.connect(echoD); echoD.connect(echoLp); echoLp.connect(echoFb); echoFb.connect(echoD); echoLp.connect(echoWet); echoWet.connect(comp);
+    if (typeof Klang !== 'undefined') Klang.attach(ac);
     loadSamples();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -357,20 +373,32 @@ const Audio8 = (() => {
   }
   // x (optional): Weltposition der Quelle → Stereo-Position relativ zur Bildmitte
   let floor = ''; // Untergrund des Raums: Schritte klingen auf Holz, Metall, Schnee und Moos anders
-  function sfx(name, x) {
+  // Eingang für ein Geräusch mit Ort: Richtung, und außerhalb des Bildes leiser und dumpfer. Der Raumanteil wird VOR der Richtung
+  // abgegriffen und fällt langsamer ab (Regel aus der Audiorective-Anleitung): nah klingt trocken, fern klingt hallig
+  function place(x) {
+    if (typeof x !== 'number' || !ac.createStereoPanner || typeof W === 'undefined' || !W.cam) return sfxBus;
+    const half = View.w / 2, d = (x - W.cam.x - half) / half, far = Math.max(0, Math.abs(d) - 1.1), inp = ac.createGain(), pan = ac.createStereoPanner();
+    pan.pan.value = Math.max(-1, Math.min(1, d / 1.1)) * 0.8; pan.connect(sfxDry);
+    if (far > 0) {
+      const lp = ac.createBiquadFilter(), g = ac.createGain(), s = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = Math.max(900, 15000 * Math.pow(2, -1.6 * far));
+      g.gain.value = 1 / (1 + 1.8 * Math.pow(far * 1.1, 1.3)); s.gain.value = 1 / (1 + 0.6 * far); inp.connect(lp); lp.connect(g); g.connect(pan); lp.connect(s); s.connect(roomIn);
+    } else { inp.connect(pan); inp.connect(roomIn); }
+    return inp;
+  }
+  const UI = new Set(['select', 'pause']); // Menügeräusche: trocken, ohne Raum
+  function sfx(name, x, rate) { // rate: Tonhöhe der Quelle (große Gegner tiefer)
     if (name === 'step' && floor) name = 'step_' + floor;
-    if (!ac || !SFX[name]) return;
+    if (!ac) return;
+    const K = typeof Klang !== 'undefined' ? Klang : null, alt = K ? K.classic(name) : name, hd = !!K && K.has(name);
+    if (!hd && !SFX[alt]) return;
     const now = ac.currentTime;
     if (last[name] && now - last[name] < 0.035) return;
     last[name] = now;
-    if (typeof x === 'number' && ac.createStereoPanner && typeof W !== 'undefined' && W.cam) {
-      const pan = ac.createStereoPanner();
-      pan.pan.value = Math.max(-1, Math.min(1, (x - W.cam.x - View.w / 2) / (View.w * 0.55))) * 0.8;
-      pan.connect(sfxBus);
-      outBus = pan;
-      vary = VARY.has(name) ? 0.95 + Math.random() * 0.1 : 1;
-      try { SFX[name](); } finally { outBus = null; vary = 1; }
-    } else { vary = VARY.has(name) ? 0.95 + Math.random() * 0.1 : 1; try { SFX[name](); } finally { vary = 1; } }
+    const dst = UI.has(name) ? uiBus : place(x);
+    vary = (VARY.has(alt) ? 0.95 + Math.random() * 0.1 : 1) * (rate || 1);
+    if (hd && K.play(name, dst, vary)) { vary = 1; return; } // gerechnete Probe (js/klang.js); fehlt sie noch, spielt die Synth-Fassung
+    if (SFX[alt]) { outBus = dst; try { SFX[alt](); } finally { outBus = null; } }
+    vary = 1;
   }
 
   // ---------------- Musik ----------------
@@ -1806,7 +1834,7 @@ const Audio8 = (() => {
   }
   function startAmb(theme) {
     const nodes = [], out = ac.createGain(), t = ac.currentTime;
-    out.gain.value = 0; out.connect(master);
+    out.gain.value = 0; out.connect(ambBus);
     let level = 0.024;
     if (theme === 'courtyard' || theme === 'bridge') { // Regen + Windböen (auf der Brücke zusätzlich heulender Sturm)
       const hp = ambNoise(nodes, out, 'highpass', 700), lp = ac.createBiquadFilter();
@@ -2031,17 +2059,13 @@ const Audio8 = (() => {
     const o = osc('sine'), g = ac.createGain();
     o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.09);
     g.gain.setValueAtTime(0.06 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    let dst = sfxBus;
-    if (typeof x === 'number' && ac.createStereoPanner && typeof W !== 'undefined' && W.cam) {
-      const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (x - W.cam.x - View.w / 2) / (View.w * 0.55))) * 0.8; p.connect(sfxBus); dst = p;
-    }
+    const dst = place(x);
     o.connect(g); g.connect(dst); o.start(t); o.stop(t + 0.18);
   }
   // Quieken eines versteckten Goldhuhns: Richtung und Lautstärke verraten, wo es sitzt
   function peep(x, vol = 1) {
     if (!ac || muted) return;
-    const t = ac.currentTime; let dst = sfxBus;
-    if (typeof x === 'number' && ac.createStereoPanner && typeof W !== 'undefined' && W.cam) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (x - W.cam.x - View.w / 2) / (View.w * 0.55))) * 0.85; p.connect(sfxBus); dst = p; }
+    const t = ac.currentTime, dst = place(x);
     [[1500, 2300, 0], [2300, 1600, 0.1]].forEach(([a, b, d]) => { const o = osc('triangle'), g = ac.createGain(); o.frequency.setValueAtTime(a, t + d); o.frequency.exponentialRampToValueAtTime(b, t + d + 0.09); g.gain.setValueAtTime(0.11 * vol, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.1); o.connect(g); g.connect(dst); o.start(t + d); o.stop(t + d + 0.12); });
   }
   function ambProbe(theme) { // für den Test: baut das Klangbett einer Region auf und würfelt zwanzig Sekunden Einzelgeräusche
@@ -2068,6 +2092,7 @@ const Audio8 = (() => {
     return muted;
   }
   function setMusicVolume(v) { if (musicBus && ac) { musicBus.gain.setTargetAtTime(v * (MUSIC_VOL / 0.5) * musicLevel, ac.currentTime, 0.05); syncWet(v * (MUSIC_VOL / 0.5) * musicLevel); } }
+  function setSfxLevel(l) { sfxLevel = l; if (!ac || !sfxDry) return; const t = ac.currentTime; [sfxDry, uiBus, roomIn].forEach(n => n.gain.setTargetAtTime(0.7 * l, t, 0.03)); ambBus.gain.setTargetAtTime(l, t, 0.05); } // Optionen → EFFEKTE
   function setMusicLevel(l) { musicLevel = l; if (musicBus && ac) { musicBus.gain.setTargetAtTime(MUSIC_VOL * l, ac.currentTime, 0.05); syncWet(MUSIC_VOL * l); } }
 
   function tempo(m) { tempoMul = m; }
@@ -2081,7 +2106,7 @@ const Audio8 = (() => {
   function danger(on) { on = !!on; if (on === dangerOn) return; dangerOn = on; if (muffleF && ac && !slowOn) muffleF.frequency.setTargetAtTime(rest(), ac.currentTime, on ? 0.5 : 0.8); }
   function duck(on) { if (duckBus && ac) duckBus.gain.setTargetAtTime(on ? 0.45 : 1, ac.currentTime, on ? 0.06 : 0.5); }
 
-  return { setFloor(m) { floor = m || ''; }, get floor() { return floor; }, get acoustic() { return acoustic; }, get roomWet() { return roomWet ? roomWet.gain.value : 0; }, init, prepare, sfx, play, stop, ambience, drip, peep, ambProbe, toggleMute, setMusicVolume, setMusicLevel, ready, duck, muffle, tempo, intensity, slow, danger,
+  return { setFloor(m) { floor = m || ''; }, get floor() { return floor; }, get acoustic() { return acoustic; }, get roomWet() { return roomWetV; }, get limiting() { return limiter ? limiter.reduction : 0; }, init, prepare, sfx, play, stop, ambience, drip, peep, ambProbe, toggleMute, setMusicVolume, setMusicLevel, setSfxLevel, ready, duck, muffle, tempo, intensity, slow, danger,
     get drumLevel() { return drumLvl; },
     steps: () => (ac && song ? Math.max(0, ac.currentTime - songT0) * song.bpm * tempoMul / 15 : null), // Sechzehntel seit Liedbeginn (Taktduell)
     context: () => ac, voiceOut: () => voiceBus,

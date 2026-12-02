@@ -66,3 +66,7 @@ Im [Unreal-Projekt](../unreal/HarbourPreview/HarbourPreview.uproject) zeigt die 
 ## Vigillichter
 
 `blender -b --factory-startup -P tools/blender/vigillichter_bl.py` rendert die vier Flammenposen von Wachskelch, Hoffackel und Blutmondsichel nach `img/vigillichter.png`. Die ersten Posen liegen außerdem als drei einzelne Modelle in `tools/blender/vigillichter.glb`. Im Unreal-Projekt stehen die Leuchter in der Karte `SchatzkammerStudy`, jeweils mit einer eigenen Lichtquelle am Docht.
+
+## Lila Tentakel
+
+`python bl.py <dieser Ordner>/tentakel_bl.py '{"dir": "<dieser Ordner>", "out": ".../r_tent", "ss": 8}'` rendert den Tentakel im Eimer (40×48, Füße bei 20/48): sechs Schwungphasen, je Phase ruhig (`i`), blinzelnd (`b`) und sprechend (`s`). Danach packt `python pack_tentakel.py <Render-Ordner> ../../js/castle.js ../../img/tentakel3d.png` den Atlas und trägt `TENT_MAP` ein. Blender liest das Skript selbst, darum den vollen Pfad angeben.

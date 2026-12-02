@@ -3069,7 +3069,7 @@ const Castle = (() => {
       }
       if (Math.abs(p.cx - this.cx) > 220 || Math.abs(p.cy - this.cy) > 140 || this.y > W.room.h * T) { this.x = p.cx - 7 - p.face * 16; this.y = p.feet - this.h; this.vy = 0; } // zu weit weg: zurück zum Helden
     }
-    lightUp(L, cx, cy) { if (this.type === 'fairy') L.push({ x: this.cx - cx, y: this.cy - cy, r: 40 + Math.sin(this.t * 0.1) * 4, c: [160, 252, 190], a: 0.5 }); }
+    lightUp(L, cx, cy) { if (this.type === 'fairy') { const p = W.player, d = Math.hypot(p.cx - this.cx, p.cy - 8 - this.cy); L.push({ x: this.cx - cx, y: this.cy - cy, r: 32 + Math.sin(this.t * 0.1) * 3, c: [150, 240, 180], a: 0.1 + 0.16 * clamp((d - 10) / 30, 0, 1) }); } } // schwebt sie am Kopf des Helden, glimmt sie nur
     draw(ctx) {
       const x = Math.round(this.cx - W.cam.x), y = Math.round(this.cy - W.cam.y), t = this.t, f = this.face;
       const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(f > 0 ? x + a : x - a - w, y + b, w, h); };
@@ -4298,7 +4298,16 @@ const Castle = (() => {
     if ((t >> 3) % 6 === 0) R(9, -18, 1, 1, '#fce0a8'); // Funkeln über dem Buch
   }
   // Lila Tentakel (1×, Mitte unten = Füße): Holzeimer mit Meerwasser, daraus der Fangarm – wiegt sich, Saugnäpfe, ein Auge mit Schurkenbraue
+  // Blender-Figur (tools/blender/tentakel_bl.py → pack_tentakel.py → img/tentakel3d.png): sechs Schwungphasen, i = ruhig, b = blinzelt, s = spricht
+  const TENT_MAP = {"i0":[0,0,40,48],"i1":[41,0,40,48],"i2":[82,0,40,48],"i3":[123,0,40,48],"i4":[164,0,40,48],"i5":[205,0,40,48],"b0":[0,49,40,48],"b1":[41,49,40,48],"b2":[82,49,40,48],"b3":[123,49,40,48],"b4":[164,49,40,48],"b5":[205,49,40,48],"s0":[0,98,40,48],"s1":[41,98,40,48],"s2":[82,98,40,48],"s3":[123,98,40,48],"s4":[164,98,40,48],"s5":[205,98,40,48]};
+  const TENT = (() => { let ok = false; const img = new Image(); img.onload = () => { ok = true; }; img.src = 'img/tentakel3d.png?v=' + (window.BUILD || ''); return { img, ok: () => ok }; })();
   function drawTentacle(ctx, cx, feet, t, flip) {
+    if (TENT.ok()) {
+      const pg = talk && talk.pages[talk.i], say = !!pg && pg.who === 'T' && talk.n < pg.len, k = Math.floor(t * 0.05 / (Math.PI * 2) * 6) % 6, r = TENT_MAP[(say && (t >> 3) & 1 ? 's' : t % 140 < 7 ? 'b' : 'i') + k];
+      ctx.save(); ctx.translate(cx, feet); if (flip) ctx.scale(-1, 1); ctx.drawImage(TENT.img, r[0], r[1], r[2], r[3], -20, -48, 40, 48);
+      if (t % 90 < 5) { ctx.fillStyle = '#a4e4fc'; ctx.fillRect(6, -16 - (t % 90), 1, 1); ctx.fillRect(-6, -15 - (t % 90), 1, 1); } // Tropfen spritzen
+      ctx.restore(); return;
+    }
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(flip ? cx - x - w : cx + x, feet + y, w, h); };
     for (let k = 0; k < 24; k++) { // Arm von unten nach oben: schmaler, schwingt oben weiter aus
       const y = -12 - k, hw = k < 16 ? 4 : k < 21 ? 3 : 2, sw = Math.round(Math.sin(t * 0.05 - k * 0.18) * k / 9);
@@ -4588,8 +4597,8 @@ const Castle = (() => {
     lightUp(L, cx, cy) {
       if (W.boss && W.boss.shoo && W.arenaOn) return;
       if (this.b.who === 'conc') { const l = k3pt('desk', 1, this.cx, this.y + this.h); L.push({ x: l.x - cx, y: l.y - cy, r: 36, c: [140, 252, 160], a: 0.2 }); } // grüne Tresenlampe
-      const hd = ['conc', 'wirtin', 'buerger', 'eulalia', 'kuester', 'bell', 'guide', 'clock', 'bones', 'barber', 'carto', 'cook', 'lib', 'pris', 'speed', 'clerk', 'chick'].includes(this.b.who); // Blender-Figuren sind schon beleuchtet: nur ein schwacher, warmer Schein (sonst überstrahlen Glatzen und Schädel)
-      L.push({ x: this.cx - cx, y: this.y - cy + (hd ? 18 : 10), r: 30 + Math.sin(this.t * 0.05) * 2, c: hd ? [252, 210, 160] : this.b.who === 'lib' || this.b.who === 'conc' || this.b.who === 'gramo' ? [252, 200, 130] : this.b.who === 'tent' ? [200, 110, 250] : [190, 200, 255], a: hd ? 0.14 : 0.4 });
+      const hd = ['conc', 'wirtin', 'buerger', 'eulalia', 'kuester', 'bell', 'guide', 'clock', 'bones', 'barber', 'carto', 'cook', 'lib', 'pris', 'speed', 'clerk', 'chick', 'tent'].includes(this.b.who); // Blender-Figuren sind schon beleuchtet: nur ein schwacher, warmer Schein (sonst überstrahlen Glatzen und Schädel)
+      L.push({ x: this.cx - cx, y: this.y - cy + (hd ? 18 : 10), r: 30 + Math.sin(this.t * 0.05) * 2, c: this.b.who === 'tent' ? [170, 110, 230] : hd ? [252, 210, 160] : this.b.who === 'gramo' ? [252, 200, 130] : [190, 200, 255], a: hd ? 0.14 : 0.4 });
     }
     draw(ctx) {
       const cam = W.cam, feet = this.y + this.h;
@@ -4609,7 +4618,7 @@ const Castle = (() => {
         ctx.globalAlpha = 1;
       }
       if (this.go || (talk && talk.npc === this)) return;
-      const p = W.player, bx = Math.round(this.cx - cam.x) - 2, by = Math.round(this.y - cam.y) - 14 + Math.round(Math.sin(this.t * 0.12) * 2);
+      const p = W.player, bx = Math.round(this.cx - cam.x) - 2, by = Math.round(this.y - cam.y) - (this.b.who === 'tent' ? 25 : 14) + Math.round(Math.sin(this.t * 0.12) * 2);
       if (!beatDone(this.b)) Font.draw(ctx, '!', bx, by, '#f8b800', { shadow: '#000' }); // Neues zu erzählen
       else if (Math.abs(p.cx - this.cx) < 18 && Math.abs(p.feet - feet) < 12) Font.draw(ctx, '↑', bx, by, '#fcfcfc', { shadow: '#000' });
     }
@@ -4695,7 +4704,7 @@ const Castle = (() => {
     ctx.fillStyle = who === 'L' ? '#24183c' : who === 'H' ? '#0c1c34' : who === 'T' ? '#0c2434' : who === 'C' ? '#0c2418' : { S: '#101c3c', B: '#241414', W: '#2c2010', F: '#2c1018', M: '#20200c', O: '#14241c', E: '#2c1c10' }[who] || '#1c1028'; ctx.fillRect(x, y, 40, 40);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, 40, 40); ctx.clip();
     if (who === 'L') { ctx.translate(x + 20, y + 70); ctx.scale(2, 2); drawLibrarian(ctx, 0, 0, t, false); }
-    else if (who === 'T') { ctx.translate(x + 18, y + 80); ctx.scale(2, 2); drawTentacle(ctx, 0, 0, t, false); }
+    else if (who === 'T') { ctx.translate(x + 18, y + (TENT.ok() ? 73 : 80)); ctx.scale(2, 2); drawTentacle(ctx, 0, 0, t, false); }
     else if (who === 'P') { ctx.translate(x + 20, y + 66); ctx.scale(2, 2); drawPrisoner(ctx, 0, 0, t, false); }
     else if (who === 'C') { ctx.translate(x + 18, y + 70); ctx.scale(2, 2); drawConcierge(ctx, 0, 0, t, false, talk ? noseOf(talk.npc) : 0); }
     else if (EGG_OF[who]) { const lift = { S: 66, B: 74, W: 54, F: 70, M: 70, O: 70, E: 74 , N: 70 , G: 74 , U: 70 , R: 74, Q: 74, Y: 74, Z: 76 }[who]; ctx.translate(x + 18, y + lift); ctx.scale(2, 2); EGG[EGG_OF[who]](ctx, 0, 0, t, false); }
@@ -4796,10 +4805,10 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
-    [['side', 'kanal'], 'chgKanal', [[20, 5, 9, 6]]],                    // Kanal: Schleuse und Wasserfall
-    [['side', 'golemstollen'], 'chgStollen', [[32, 4, 6, 7]]],           // Stollen: Grubenausbau mit Laterne
-    [['side', 'sternkuppel'], 'chgKuppel', [[17, 13, 12, 9]]],           // Sternkuppel: das Teleskop
-    [['side', 'lesezimmer'], 'chgKammer', [[1, 4, 8, 7]]],               // Kammern: jede Region sieht anders aus
+    [['side', 'himmel'], 'chgTentakel', [[13, 5, 4, 5]], () => W.ents.some(e => e.b && e.b.who === 'tent')], // Himmelsbrücke: der lila Tentakel (nur wenn er gerade dort steht)
+    [['side', 'kerker'], 'chgKlang', []],                                // Kerker: Ritter, Skelette – jeder klingt anders
+    [['side', 'gruftgang'], 'chgBrocken', []],                           // Gruftgang: Knochen fliegen
+    [['side', 'passage'], 'chgLicht', []],                               // Lichterpassage: Schaufenster überstrahlen nicht mehr
   ];
   const recentEntry = (s, r) => { for (const e of RECENT) { const a = ref(e[0]); if (a && a.s === s && a.r === r) return e; } return null; };
   function recentNote(s, r) { const e = recentEntry(s, r); return e ? e[1] : null; }
@@ -4812,11 +4821,11 @@ const Castle = (() => {
     try { const v = JSON.parse(localStorage.getItem('nachtmahr.newSeen') || 'null'); if (v && v.b === b && Array.isArray(v.k)) sn = v; } catch (err) { /* privat */ }
     if (!force && sn.k.includes(k)) return;
     if (!sn.k.includes(k)) { sn.k.push(k); try { localStorage.setItem('nachtmahr.newSeen', JSON.stringify(sn)); } catch (err) { /* privat */ } }
-    W.spawn(new NewMark(e[1], (e[2] || []).map(([x, y, w, h]) => ({ x: (x < 0 ? def.w + x : x) * T, y: y * T, w: w * T, h: h * T }))));
+    W.spawn(new NewMark(e[1], (e[2] || []).map(([x, y, w, h]) => ({ x: (x < 0 ? def.w + x : x) * T, y: y * T, w: w * T, h: h * T })), e[3]));
   }
   class NewMark extends Ent {
-    constructor(key, spots) { super(0, 0, 1, 1); this.kind = 'fx'; this.key = key; this.spots = spots; this.noWrap = true; this.life = 540; }
-    update() { if (++this.t > this.life) this.dead = true; }
+    constructor(key, spots, when) { super(0, 0, 1, 1); this.kind = 'fx'; this.key = key; this.spots = spots; this.when = when; this.noWrap = true; this.life = 540; }
+    update() { if (++this.t > this.life || (this.t === 1 && this.when && !this.when())) this.dead = true; } // when: nur wenn das Neue gerade da ist
     draw() {}
     drawLit(ctx) { // nach Licht und Nebel: der Rahmen leuchtet auch im dunklen Raum
       const t = this.t, a = Math.max(0, Math.min(1, (this.life - t) / 60, t / 8)), g = (t >> 4) % 2 ? '#3cb860' : '#2c9c4c', tag = tr('secNew'), bw = Font.width(tag) + 6;

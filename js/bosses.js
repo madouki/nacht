@@ -89,7 +89,7 @@ class Boss extends Enemy {
     this.lastHit = id;
     const dazed = Duell.stunned(this); // Taumel: Treffer kommen schneller und härter durch (js/duell.js)
     this.hp -= dmg * (dazed ? this.stunMul || 1.3 : 1); this.flashT = 12; this.invT = dazed ? 11 : 16;
-    Audio8.sfx('bossHit', this.cx);
+    Klang.boss(this);
     W.spawn(new Spark(this.cx + rnd(-4, 4), this.cy + rnd(-6, 6)));
     W.spawn(new Shock(this.cx, this.cy, 28, '#f8b800', 3));
     W.comboHit(); W.shake = Math.max(W.shake, 5);

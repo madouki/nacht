@@ -11,6 +11,8 @@ const OPTION_ITEMS = [ // label/hint sind Schlüssel für tr()
   { key: 'maxLevel', label: 'optMaxLv', hint: 'optMaxLvH' },
   { key: 'guide', label: 'optGuide', hint: 'optGuideH' }, // Wegweiser-Pfeil (nur im Schloss-Modus)
   { key: 'music', label: 'optMusic', hint: 'optMusicH' },
+  { key: 'sfx', label: 'optSfx', hint: 'optMusicH' },        // Lautstärke der Geräusche
+  { key: 'hdsfx', label: 'optHdSfx', hint: 'optHdSfxH' },    // gerechnete HD-Geräusche oder die alten 8-Bit-Töne (js/klang.js)
   { key: 'voice', label: 'optVoice', hint: 'optVoiceH' },
   { key: 'lang', label: 'optLang', hint: 'optLangH' },
   { key: 'crt', label: 'optCrt', hint: 'optCrtH' },
@@ -36,7 +38,7 @@ const Game = {
     this.setCrt(Options.crt);
     this.menu = 0; this.optSel = 0; this.tStorm = { cd: 90, flash: 0, bolt: null };
     W.player = new Player();
-    Input.onAny(() => { Audio8.init(); Audio8.setMusicLevel(Options.music / 8); Voice.preload(); });
+    Input.onAny(() => { Audio8.init(); Audio8.setMusicLevel(Options.music / 8); Audio8.setSfxLevel(Options.sfx / 8); Voice.preload(); });
     this.applyLang();
     // Chrome meldet neue Maße teils erst nach Leisten-/Drehanimationen → mehrfach nachmessen
     const settle = () => { View.trim = 0; this.resize(); [80, 250, 600, 1200].forEach(ms => setTimeout(() => this.resize(), ms)); };
@@ -679,6 +681,11 @@ const Game = {
     if (it.key === 'music') {
       Options.set('music', clamp(Options.music + (left ? -1 : 1), 0, 10));
       Audio8.setMusicLevel(Options.music / 8);
+    } else if (it.key === 'sfx') {
+      Options.set('sfx', clamp(Options.sfx + (left ? -1 : 1), 0, 10));
+      Audio8.setSfxLevel(Options.sfx / 8);
+    } else if (it.key === 'hdsfx') { // gleich zum Vergleich anhören: Peitschenknall, dann ein Treffer auf Knochen
+      Options.toggle('hdsfx'); Audio8.sfx('crack'); setTimeout(() => Audio8.sfx('hit_knochen'), 260); setTimeout(() => Audio8.sfx('kill_knochen'), 620); return;
     } else if (it.key === 'speed') { const L = [100, 85, 70], i = L.indexOf(Options.speed); Options.set('speed', L[(i + (left ? L.length - 1 : 1)) % L.length]); } else if (it.key === 'lang') this.cycleLang(left); else if (it.key === 'voice') {
       Options.toggle('voice');
       if (Options.voice) Voice.say('title'); else Voice.stop();
@@ -1753,7 +1760,9 @@ const Game = {
       let val = '', good = false;
       if (it.key === 'music') {
         for (let k = 0; k < 10; k++) { ctx.fillStyle = k < Options.music ? '#f8b800' : '#3c3c3c'; ctx.fillRect(cx + 54 + k * 6, y, 4, 7); }
-      } else if (it.key === 'lang') { val = '< ' + I18N.NAMES[Options.lang] + ' >'; good = true; }
+      } else if (it.key === 'sfx') {
+        for (let k = 0; k < 10; k++) { ctx.fillStyle = k < Options.sfx ? '#f8b800' : '#3c3c3c'; ctx.fillRect(cx + 54 + k * 6, y, 4, 7); }
+      } else if (it.key === 'hdsfx') { val = Options.hdsfx ? '< HD >' : '< 8-BIT >'; good = Options.hdsfx; } else if (it.key === 'lang') { val = '< ' + I18N.NAMES[Options.lang] + ' >'; good = true; }
       else if (it.key === 'speed') { val = '< ' + Options.speed + ' % >'; good = Options.speed === 100; }
       else if (it.key === 'changelog') { const nw = this.chgUnseen(); val = nw ? tr('chgNewN', nw) + ' >' : this.chgList()[0] ? this.chgList()[0].build + ' >' : '>'; good = true; }
       else if (it.key !== 'back') {

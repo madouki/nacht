@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261202-1709](#20261202-1709--neuer-klang-neue-splitter-der-lila-tentakel-in-3d) – Neuer Klang, neue Splitter, der lila Tentakel in 3D
 - [20261202-1202](#20261202-1202--der-portier-im-hotel-krat-frisch-poliert) – Der Portier im Hotel Krat, frisch poliert
 - [20261202-1157](#20261202-1157--keine-unsichtbaren-gegner-mehr) – Keine unsichtbaren Gegner mehr
 - [20261127-2049](#20261127-2049--vigillichter-und-gezielte-paraden) – Vigillichter und gezielte Paraden
@@ -111,6 +112,28 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261202-1709 – Neuer Klang, neue Splitter, der lila Tentakel in 3D
+
+**Neu: Klang**
+- Alle Schläge klingen jetzt nach dem, was sie treffen: Knochen klacken und rasseln nach, Rüstungen scheppern, Holz splittert, Papier raschelt, Glas zerspringt, Geister seufzen, Schleim gluckert. Das gilt für Treffer, für den Tod und für Bosse. Große Gegner klingen tiefer als kleine.
+- Rund 90 Geräusche sind neu: Peitsche, Klinge, Hellebarde, Schritte je Untergrund, Landung, Kerzen, Explosionen, Türen, Donner, Brüllen und mehr. Jedes hat mehrere Varianten.
+- Jeder Raum hat seinen eigenen Hall. Früher hallte es fast überall rund drei Sekunden nach. Jetzt sind es im Wald 0,7, in der Bibliothek 0,9, in der Gruft 2,7 und in der Kathedrale 3,6 Sekunden.
+- Was außerhalb des Bildes passiert, ist leiser und dumpfer. So hört man, wie weit es weg ist.
+- Treffer sind deutlicher zu hören. Früher gingen sie in der Musik fast unter. Die Musik selbst ist unverändert.
+- **Optionen → EFFEKTE** regelt die Lautstärke der Geräusche. **EFFEKTKLANG** schaltet zwischen HD und den alten 8-Bit-Tönen um, mit Hörprobe.
+
+**Neu: Bild**
+- Der lila Tentakel ist eine Blender-Figur: Er wiegt sich im Eimer, blinzelt und bewegt beim Reden den Mund.
+- Brocken haben jetzt Formen: Knöchelchen und Rippen, Blechplatten, Zahnräder, Holzsplitter, flatternde Papierbögen und Blätter, Eisscherben, Käse mit Löchern. Auf Metall und Stein sprühen Funken.
+- Der Held und die Gegner verschwinden nicht mehr im Weiß, wenn mehrere Lichter zusammenkommen, zum Beispiel am Tresen im Hotel Krat oder mit der Fee als Begleiterin.
+- Gedämpft sind auch die Schaufenster der Lichterpassage, die Blitze im Ballsaal und die Wolken der Sonnenkathedrale.
+
+**Beim Testen ansehen**
+- Klingen die Treffer gut? Stört dich ein Geräusch, sag mir welches.
+- Ist die Lautstärke der Geräusche zur Musik richtig?
+- Läuft auf der Xbox alles so flüssig wie vorher, auch beim Raumwechsel?
+- Ist der Held in hellen Räumen immer gut zu sehen?
 
 ## 20261202-1202 – Der Portier im Hotel Krat, frisch poliert
 

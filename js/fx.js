@@ -48,7 +48,8 @@ const FX = (() => {
   }
 
   // lights: [{x, y, r, c:[r,g,b], a}] in Bildschirmkoordinaten (Spielfeld).
-  function render(ctx, lights, theme, amb, tint) { // amb: Dunkelheit überschreiben (Gewitter: dunkel ↔ Blitz), tint: Farbe der Dunkelheit
+  let gc = null, gx = null; // Puffer für den Farbschein (nur wenn Figuren darin ausgespart werden)
+  function render(ctx, lights, theme, amb, tint, figs) { // amb: Dunkelheit überschreiben (Gewitter: dunkel ↔ Blitz), tint: Farbe der Dunkelheit, figs: Figurenschutz (Rim.shield)
     if (!vignette || lc.width !== View.w) { lc.width = View.w; vignette = makeVignette(View.w); }
     lx.globalCompositeOperation = 'source-over';
     lx.clearRect(0, 0, View.w, 208);
@@ -61,18 +62,25 @@ const FX = (() => {
       lx.drawImage(disc(r, [255, 255, 255], MASK), Math.round(L.x - r), Math.round(L.y - r));
     }
     ctx.drawImage(lc, 0, 0);
-    ctx.globalCompositeOperation = 'lighter';
+    let g = ctx; const cut = figs && figs.length;
+    if (cut) { if (!gc || gc.width !== View.w) { gc = Sprites.canvas(View.w, 208); gx = gc.getContext('2d'); } g = gx; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, View.w, 208); }
+    g.globalCompositeOperation = 'lighter';
     for (const L of lights) {
       if (!L.c) continue;
       const r = Math.round(L.r * 0.4) * 2;
-      ctx.globalAlpha = L.a ?? 0.5;
-      ctx.drawImage(disc(r, L.c, GLOW), Math.round(L.x - r), Math.round(L.y - r));
+      g.globalAlpha = L.a ?? 0.5;
+      g.drawImage(disc(r, L.c, GLOW), Math.round(L.x - r), Math.round(L.y - r));
     }
     for (const L of lights) { // weicher Farbschein (SNES-Farbmathematik) über dem gestuften Licht
       if (!L.c) continue;
       const r = Math.round(L.r * 0.45) * 2;
-      ctx.globalAlpha = (L.a ?? 0.5) * 0.32;
-      ctx.drawImage(halo(r, L.c), Math.round(L.x - r), Math.round(L.y - r));
+      g.globalAlpha = (L.a ?? 0.5) * 0.32;
+      g.drawImage(halo(r, L.c), Math.round(L.x - r), Math.round(L.y - r));
+    }
+    if (cut) { // Umrisse der Figuren teilweise aus dem Schein nehmen, dann alles auf einmal addieren
+      g.globalCompositeOperation = 'destination-out';
+      for (const q of figs) { g.globalAlpha = q.a; g.drawImage(q.img, q.x, q.y); }
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.drawImage(gc, 0, 0);
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
