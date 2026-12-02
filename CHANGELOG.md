@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261202-1202](#20261202-1202--der-portier-im-hotel-krat-frisch-poliert) – Der Portier im Hotel Krat, frisch poliert
 - [20261202-1157](#20261202-1157--keine-unsichtbaren-gegner-mehr) – Keine unsichtbaren Gegner mehr
 - [20261127-2049](#20261127-2049--vigillichter-und-gezielte-paraden) – Vigillichter und gezielte Paraden
 - [20261127-1535](#20261127-1535--drei-schatztruhen-und-neue-stimmen-im-schloss) – Drei Schatztruhen und neue Stimmen im Schloss
@@ -110,6 +111,18 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261202-1202 – Der Portier im Hotel Krat, frisch poliert
+
+**Neu**
+- Der Portier im Hotel Krat ist jetzt eine plastische Holzpuppe aus Blender. Er hat Kugelgelenke, einen Klappkiefer, aufgemaltes Haar, rote Bäckchen, ein Monokel an der Kette, einen grünen Frack mit Goldknöpfen und eine rote Fliege.
+- Er atmet, blinzelt und hebt ab und zu einladend die Hand. Beim Reden klappert sein Kiefer.
+- Seine Nase wächst beim Lügen wie bisher, jetzt mit Maserung. Wird sie lang, treibt ein Blättchen aus.
+- Am Tresen überstrahlt ihn das Licht nicht mehr.
+
+**Beim Testen ansehen**
+- Gefällt dir der neue Portier?
+- Erkennst du ihn am Tresen gut, auch aus der Entfernung?
 
 ## 20261202-1157 – Keine unsichtbaren Gegner mehr
 

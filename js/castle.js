@@ -4319,7 +4319,23 @@ const Castle = (() => {
   }
   // Der Portier (Hotel Krat): eine Holzpuppe im grünen Frack mit Monokel und Fliege. Er kann nicht lügen – also, er kann schon,
   // aber dann wächst seine Nase (nose: 0 … 9 px). Steht hinter dem Tresen (Blender-Modell davor).
+  // Blender-Figur (tools/blender/portier_bl.py → pack_portier.py → img/portier3d.png): idle0/idle1, blink, gruss (lädt ein), sprich; Füße 20/48
+  const PORT_MAP = {"idle0":[0,0,40,48],"idle1":[41,0,40,48],"blink":[82,0,40,48],"gruss":[123,0,40,48],"sprich":[164,0,40,48]};
+  const PORT = (() => { let ok = false; const img = new Image(); img.onload = () => { ok = true; }; img.src = 'img/portier3d.png?v=' + (window.BUILD || ''); return { img, ok: () => ok }; })();
+  function drawPortier(ctx, cx, feet, t, flip, nose) {
+    const pg = talk && talk.pages[talk.i], say = !!pg && pg.who === 'C', u = t % 420;
+    const pose = say ? ((t >> 3) & 1 ? 'sprich' : 'idle0') : u < 8 || (u > 200 && u < 206) ? 'blink' : u > 300 && u < 372 ? 'gruss' : (t >> 5) & 1 ? 'idle1' : 'idle0', r = PORT_MAP[pose], bob = pose === 'idle1' ? 1 : 0;
+    ctx.save(); ctx.translate(cx, feet); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(PORT.img, r[0], r[1], r[2], r[3], -20, -48, 40, 48);
+    const n = Math.round(nose), y = -28 - bob, x0 = 2; // Nase: rundes Holzstäbchen, wächst beim Lügen und treibt aus
+    ctx.fillStyle = '#6c4420'; ctx.fillRect(x0, y + 2, 3 + n, 1); ctx.fillRect(x0 + 3 + n, y, 1, 2);
+    ctx.fillStyle = '#d09858'; ctx.fillRect(x0, y, 3 + n, 2); ctx.fillStyle = '#f4d0a0'; ctx.fillRect(x0 + 1, y, 1 + n, 1);
+    for (let k = 3; k < n; k += 3) { ctx.fillStyle = '#a87440'; ctx.fillRect(x0 + 1 + k, y + 1, 1, 1); } // Maserung
+    if (n > 4) { ctx.fillStyle = '#3c8c34'; ctx.fillRect(x0 + 1 + n, y - 2, 1, 2); ctx.fillStyle = '#7cd060'; ctx.fillRect(x0 + 2 + n, y - 3, 2, 1); ctx.fillRect(x0 + n - 1, y - 3, 2, 1); } // Blättchen
+    ctx.restore();
+  }
   function drawConcierge(ctx, cx, feet, t, flip, nose = 0) {
+    if (PORT.ok()) return drawPortier(ctx, cx, feet, t, flip, nose);
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(flip ? cx - x - w : cx + x, feet + y, w, h); };
     const bob = (t >> 5) & 1, WD = '#d8a86c', WL = '#f0c890', JT = '#9c6c3c';
     R(-4, -2, 3, 2, '#1c1410'); R(1, -2, 3, 2, '#1c1410'); R(-3, -10, 2, 8, '#1c1c24'); R(1, -10, 2, 8, '#1c1c24'); // Schuhe, Hose
@@ -4571,8 +4587,8 @@ const Castle = (() => {
     }
     lightUp(L, cx, cy) {
       if (W.boss && W.boss.shoo && W.arenaOn) return;
-      if (this.b.who === 'conc') { const l = k3pt('desk', 1, this.cx, this.y + this.h); L.push({ x: l.x - cx, y: l.y - cy, r: 36, c: [140, 252, 160], a: 0.35 }); } // grüne Tresenlampe
-      const hd = ['wirtin', 'buerger', 'eulalia', 'kuester', 'bell', 'guide', 'clock', 'bones', 'barber', 'carto', 'cook', 'lib', 'pris', 'speed', 'clerk', 'chick'].includes(this.b.who); // Blender-Figuren sind schon beleuchtet: nur ein schwacher, warmer Schein (sonst überstrahlen Glatzen und Schädel)
+      if (this.b.who === 'conc') { const l = k3pt('desk', 1, this.cx, this.y + this.h); L.push({ x: l.x - cx, y: l.y - cy, r: 36, c: [140, 252, 160], a: 0.2 }); } // grüne Tresenlampe
+      const hd = ['conc', 'wirtin', 'buerger', 'eulalia', 'kuester', 'bell', 'guide', 'clock', 'bones', 'barber', 'carto', 'cook', 'lib', 'pris', 'speed', 'clerk', 'chick'].includes(this.b.who); // Blender-Figuren sind schon beleuchtet: nur ein schwacher, warmer Schein (sonst überstrahlen Glatzen und Schädel)
       L.push({ x: this.cx - cx, y: this.y - cy + (hd ? 18 : 10), r: 30 + Math.sin(this.t * 0.05) * 2, c: hd ? [252, 210, 160] : this.b.who === 'lib' || this.b.who === 'conc' || this.b.who === 'gramo' ? [252, 200, 130] : this.b.who === 'tent' ? [200, 110, 250] : [190, 200, 255], a: hd ? 0.14 : 0.4 });
     }
     draw(ctx) {
