@@ -172,7 +172,7 @@ class Gustav extends Boss {
     L.push({ x: this.cx + this.face * 26 - cx, y: this.gy - 20 - cy, r: 22, c: [255, 120, 140], a: 0.14 }); // Kiemen schimmern
   }
   draw(ctx) {
-    const S = OLM_ART.get(); if (!S) return;
+    const S = OLM_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const jig = this.state === 'daze' || this.state === 'tail' ? ((this.t >> 1) & 1) * 2 - 1 : 0;
     this.spr(ctx, S[this.pose()], this.face < 0, -this.face * 2 + jig, 1, this.flashT > 0 && (this.flashT & 2));
     const hx = Math.round(this.cx + this.face * 34 - W.cam.x), hy = Math.round(this.gy - (this.pose() === 'listen' ? 40 : 32) - W.cam.y) + Math.round(Math.sin(this.t * 0.15));

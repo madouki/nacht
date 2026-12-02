@@ -121,7 +121,7 @@ class AnglerFisch extends Boss {
     L.push({ x: lx - cx, y: ly - cy, r: 64, c: [255, 96, 64], a });
   }
   draw(ctx) {
-    const S = ANGLER_ART.get(); if (!S) return;
+    const S = ANGLER_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const f = this.frame(), wob = this.state === 'tell' ? ((this.t >> 1) & 1) : 0;
     this.ds(ctx, S[this.pose()], f.x0 + wob - Math.round(W.cam.x), f.y0 - Math.round(W.cam.y), f.fl, this.flashT > 0 && (this.flashT & 2));
     if (this.state === 'tired' || this.dying) return;

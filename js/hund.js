@@ -116,7 +116,7 @@ class Kettenhund extends Boss {
   }
   draw(ctx) {
     this.drawPost(ctx);
-    const S = HUND_ART.get(); if (!S) return;
+    const S = HUND_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const k = this.pose(), s = k === 'walk' ? S.walk[(this.step >> 4) & 1] : S[k], jig = this.state === 'crouch' ? ((this.t >> 1) & 1) : 0;
     const flip = this.face < 0; // auf dem Rücken liegt der Kopf hinten, zum Pfahl hin (so ist das Bild gerendert)
     this.spr(ctx, s, flip, jig, this.state === 'choke' ? 1 : 2, this.flashT > 0 && (this.flashT & 2));

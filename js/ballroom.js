@@ -10,7 +10,7 @@ const Ball = (() => {
   const { mesh, box, prism, cone, beam, render, project, face, vtx } = PS2;
   const CPU = { willReadFrequently: true };
   const GF = []; // Tanzpaar: 16 Blickwinkel, je 72×100 (doppelt aufgelöst)
-  { const img = new Image(); img.onload = () => { for (let i = 0; i < 16; i++) { const c = Sprites.canvas(72, 100); c.getContext('2d').drawImage(img, i * 73, 0, 72, 100, 0, 0, 72, 100); GF[i] = c; } }; img.src = 'img/ghosts3d.png'; }
+  { const img = new Image(); img.onload = () => { for (let i = 0; i < 16; i++) { const c = Sprites.canvas(72, 100); c.getContext('2d').drawImage(img, i * 73, 0, 72, 100, 0, 0, 72, 100); GF[i] = c; } }; img.src = 'img/ghosts3d.png?v=' + (window.BUILD || ''); }
 
   // ---------------- Saal (3D-Hintergrund) ----------------
   // x entlang des Raums (Spielebene: 1 Einheit = 1 px), y hoch (Boden 0), z in die Tiefe (Spielebene bei 200). Der Saal

@@ -48,7 +48,7 @@ const Wache = (() => {
     }
     lightUp(L, cx, cy) { if (this.st === 'wind') L.push({ x: this.cx + this.face * 22 - cx, y: this.y + 14 - cy, r: 20, c: [252, 248, 220], a: 0.5 }); }
     draw(ctx) {
-      if (!S) return;
+      if (!S) return Bild.ghost(ctx, this);
       const s = this.st === 'wind' ? S.wind : this.st === 'thrust' ? S.thrust : this.st === 'recover' ? S.recover : S.walk[(this.step >> 4) & 1];
       this.spr(ctx, s, this.face < 0, this.face * 8, 2, this.flashT > 0 && (this.flashT & 2));
     }

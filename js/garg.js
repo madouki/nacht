@@ -46,7 +46,7 @@ const Garg = (() => {
     kill(silent) { super.kill(silent); if (silent) return; for (let i = 0; i < 12; i++) W.spawn(new Particle(this.cx, this.cy, rnd(-2, 2), rnd(-2.6, -0.4), i % 2 ? '#8c8890' : '#5c5466', 40, 2, 0.12)); }
     lightUp(L, cx, cy) { if (this.st !== 'stone') L.push({ x: this.cx + this.face * 9 - cx, y: this.y + 2 - cy, r: 18, c: [252, 60, 40], a: 0.45 }); }
     draw(ctx) {
-      if (!S) return;
+      if (!S) return Bild.ghost(ctx, this);
       const s = this.st === 'stone' ? S.stone : this.st === 'wake' ? S.wake : this.st === 'dive' ? S.dive : S.fly[(this.tm >> 3) & 1];
       const jit = this.st === 'wake' ? Math.round(Math.sin(this.tm * 1.7)) : 0;
       this.spr(ctx, s, this.face < 0, jit, 6, this.flashT > 0 && (this.flashT & 2));

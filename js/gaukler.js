@@ -59,7 +59,7 @@ class Spiegelbild extends Ent { // Trugbild im zweiten Akt: rollt mit, ohne Scha
     if (!this.fade && this.t > this.wait && p.alive && !p.hidden && Phys.overlap({ x: this.x + 4, y: this.y + 60, w: this.w - 8, h: 32 }, p)) p.hurt(b.dmg, this.cx);
   }
   draw(ctx) {
-    const S = GAUKLER_ART.get(); if (!S) return;
+    const S = GAUKLER_ART.get(); if (!S) return Bild.ghost(ctx, this);
     ctx.save(); ctx.globalAlpha = (this.t < 16 ? this.t / 16 : 1) * (this.fade ? 1 - this.fade / 30 : 1) * (0.5 + 0.1 * Math.sin(this.t * 0.3)); ctx.filter = 'hue-rotate(40deg) brightness(1.2)';
     Lunatus.paint(ctx, S, this.cx, this.y + this.h, this.t > this.wait ? 'roll' : 'idle0', this.spin, this.dir < 0, false);
     ctx.restore();
@@ -178,7 +178,7 @@ class Lunatus extends Boss {
   }
   lightUp(L, cx, cy) { L.push({ x: this.cx - cx, y: this.y + 16 - cy, r: 40, c: [255, 236, 170], a: 0.3 }); }
   draw(ctx) {
-    const S = GAUKLER_ART.get(); if (!S) return;
+    const S = GAUKLER_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const bottom = this.y + this.h, sh = clamp(1 - (this.gy - bottom) / 120, 0.3, 1);
     ctx.fillStyle = `rgba(0,0,0,${0.4 * sh})`; ctx.beginPath(); ctx.ellipse(Math.round(this.cx - W.cam.x), Math.round(this.gy - 1 - W.cam.y), 16 * sh, 3.5 * sh, 0, 0, Math.PI * 2); ctx.fill(); // nur der echte wirft Schatten
     Lunatus.paint(ctx, S, this.cx, bottom, this.pose(), this.spin, this.face < 0, this.flashT > 0 && (this.flashT & 2), this);

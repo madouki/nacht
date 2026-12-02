@@ -139,7 +139,7 @@ class Primadonna extends Boss {
   }
   draw(ctx) {
     this.drawSpot(ctx);
-    const S = DIVA_ART.get(); if (!S) return;
+    const S = DIVA_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const k = this.pose(), s = k === 'sing' ? S.sing[(this.t >> 4) & 1] : S[k], bob = Math.round(Math.sin(this.t * 0.06) * 1.5);
     const a = this.fade < 1 ? this.fade : 0.92; // Geist: ein Hauch durchscheinend
     ctx.save(); ctx.globalAlpha = a; this.spr(ctx, s, this.face < 0, 0, 2 + bob, this.flashT > 0 && (this.flashT & 2)); ctx.restore();

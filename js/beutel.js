@@ -73,7 +73,7 @@ class Klingelbeutel extends Enemy {
   }
   lightUp(L, cx, cy) { L.push({ x: this.cx - cx, y: this.cy - 3 - cy, r: 14, c: [255, 220, 110], a: this.st === 'wind' || this.st === 'lunge' ? 0.32 : 0.18 }); }
   draw(ctx) {
-    const S = BEUTEL_ART.get(); if (!S) return;
+    const S = BEUTEL_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const s = this.st === 'flee' ? S.full : this.st === 'lunge' ? S.lunge : S.hover[(this.t >> 3) & 1];
     const jit = this.st === 'wind' ? ((this.t >> 1) & 1) * 2 - 1 : 0, ox = this.face > 0 ? -31 : -17; // Beutelmitte im Bild bei x 31 (gespiegelt 17)
     this.ds(ctx, s, Math.round(this.cx - W.cam.x) + ox + jit, Math.round(this.cy - W.cam.y) - 21, this.face < 0, this.flashT > 0 && (this.flashT & 2));

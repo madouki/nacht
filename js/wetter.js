@@ -79,7 +79,7 @@ const Wetter = (() => {
       for (let d = 4; d < 100; d += 6) { if (locked && d > 4 + (this.tm - (AIM - LOCK)) * 12) break; ctx.fillRect(Math.round(tx + ux * d - W.cam.x), Math.round(ty + uy * d - W.cam.y), 2, 2); }
     }
     draw(ctx) {
-      if (!S) return;
+      if (!S) return Bild.ghost(ctx, this);
       if (this.st === 'aim') this.drawAim(ctx);
       const s = this.st === 'aim' ? S.aim : this.st === 'dash' ? S.dash : S.glide[(this.tm >> 4) & 1], fl = this.flashT > 0 && (this.flashT & 2);
       let rot = this.face * this.ang; if (this.st === 'stuck') rot += Math.sin(this.tm * 0.9) * 0.12 * Math.max(0, 1 - this.tm / 40);

@@ -912,7 +912,7 @@ class Automat extends Enemy {
     return this.vx ? 'walk' + (this.step % 4) : 'walk' + (this.step % 2 ? 1 : 3);
   }
   draw(ctx) {
-    const S = Werk.SPR[this.pose()]; if (!S) return;
+    const S = Werk.SPR[this.pose()]; if (!S) return Bild.ghost(ctx, this);
     const jit = this.st === 'boot' && this.timer % 4 < 2 ? 1 : this.st === 'wind' && this.timer > 12 ? ((this.t >> 1) & 1) : 0;
     this.spr(ctx, S.s, this.face < 0, jit, 1, this.flash);
     const bx = Math.round(this.cx - W.cam.x) + jit, by = Math.round(this.y + this.h - W.cam.y), f = this.face < 0 ? -1 : 1;

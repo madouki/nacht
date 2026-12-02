@@ -186,7 +186,7 @@ class Kasimir extends Boss {
     for (let d = 4; d < 170; d += 7) { if (locked && d > 4 + (t - (AIM - LOCK)) * 16) break; ctx.fillRect(Math.round(tx + ux * d - W.cam.x), Math.round(ty + uy * d - W.cam.y), 2, 2); }
   }
   draw(ctx) {
-    const S = KIRCHHAHN_ART.get(); if (!S) return;
+    const S = KIRCHHAHN_ART.get(); if (!S) return Bild.ghost(ctx, this);
     if (this.state === 'aim') this.drawAim(ctx);
     const s = this.state, t = this.timer; let spr = S.glide[(this.t >> 4) & 1], flip = this.face < 0;
     if (s === 'aim' || s === 'crow') spr = S.crow; else if (s === 'dash' || s === 'stuck') spr = S.dash;

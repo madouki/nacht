@@ -49,7 +49,7 @@ const Frost = (() => {
     kill(silent) { super.kill(silent); if (silent) return; for (let i = 0; i < 16; i++) W.spawn(new Particle(this.cx, this.cy, rnd(-2.2, 2.2), rnd(-2.4, 0.6), i % 3 ? '#a8e8fc' : '#e8fcff', 40, 2, 0.1)); Audio8.sfx('shatter', this.cx); }
     lightUp(L, cx, cy) { L.push({ x: this.cx - cx, y: this.y + 6 - cy, r: 34, c: [120, 220, 252], a: this.st === 'cast' ? 0.55 : 0.32 }); }
     draw(ctx) {
-      if (!S) return;
+      if (!S) return Bild.ghost(ctx, this);
       const s = this.st === 'cast' ? S.cast : S.float[(this.tm >> 4) & 1];
       ctx.save(); ctx.globalAlpha = 0.9; this.spr(ctx, s, this.face < 0, 0, 13, this.flashT > 0 && (this.flashT & 2)); ctx.restore();
     }

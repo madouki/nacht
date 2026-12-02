@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261202-1157](#20261202-1157--keine-unsichtbaren-gegner-mehr) – Keine unsichtbaren Gegner mehr
 - [20261127-2049](#20261127-2049--vigillichter-und-gezielte-paraden) – Vigillichter und gezielte Paraden
 - [20261127-1535](#20261127-1535--drei-schatztruhen-und-neue-stimmen-im-schloss) – Drei Schatztruhen und neue Stimmen im Schloss
 - [20261127-1320](#20261127-1320--das-tiefenauge-und-der-lila-tentakel) – Das Tiefenauge und der lila Tentakel
@@ -109,6 +110,18 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261202-1157 – Keine unsichtbaren Gegner mehr
+
+**Neu**
+- Im Wintergarten konnten Schnappfallen, Kannenpflanzen und Galvanifrösche unsichtbar sein und trotzdem wehtun. Das passierte, wenn ihr Bild beim Laden einmal nicht ankam. Das Spiel hat es danach nie wieder versucht.
+- Jetzt lädt das Spiel jedes fehlende Bild von selbst nach: zuerst nach knapp einer halben Sekunde, dann in größeren Abständen, und sofort, sobald das Netz oder der Tab zurück ist.
+- Fehlt das Bild noch, erscheint der Gegner so lange als violette Schattengestalt mit glühenden Augen. Das gilt auch für viele Gegner und Bosse in den anderen Gebieten.
+- Einige ältere Bilder werden jetzt mit jeder neuen Version frisch geladen. So kann keine kaputte Kopie im Zwischenspeicher hängen bleiben.
+
+**Beim Testen ansehen**
+- Siehst du im Wintergarten wieder alle Gegner?
+- Taucht irgendwo eine violette Schattengestalt auf, die nicht wieder verschwindet? Dann sag mir bitte, in welchem Raum.
 
 ## 20261127-2049 – Vigillichter und gezielte Paraden
 

@@ -65,7 +65,7 @@ const Sarg = (() => {
       else if (this.st === 'open') L.push({ x: this.cx - cx, y: this.y + 10 - cy, r: 18, c: [255, 120, 90], a: 0.1 });
     }
     draw(ctx) {
-      if (!S) return;
+      if (!S) return Bild.ghost(ctx, this);
       const s = this.st === 'open' ? S.open : this.st === 'peek' ? S.peek : S.rest, fl = this.flashT > 0 && (this.flashT & 2);
       const flip = this.st === 'rest' || this.st === 'hop' ? false : this.face < 0;
       let k = 0; if (this.squash > 0) k = Math.sin(this.squash / 8 * Math.PI) * 0.12; else if (this.st === 'hop' && !this.onGround) k = -0.06;

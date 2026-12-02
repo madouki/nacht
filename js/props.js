@@ -35,7 +35,7 @@
     const fr = (x) => { const c = Sprites.canvas(26, 40); c.getContext('2d').drawImage(img, x, 0, 26, 40, 0, 0, 26, 40); return Sprites.fromCanvas(c, true); };
     S.statue3d = { off: fr(0), on: [fr(27), fr(54)] };
   };
-  img.src = 'img/statue3d.png';
+  img.src = 'img/statue3d.png?v=' + (window.BUILD || '');
 })();
 
 // ---------------- Plattformen (nur von oben begehbar) ----------------
@@ -1373,7 +1373,7 @@ const PORTRAITS = (() => {
   // PS2-3D aus Blender (img/portraits3d.png): Büsten im geschnitzten Goldrahmen, Augenhöhlen genau unter den lebenden Augen;
   // bis das Bild geladen ist (und nur dann), wird die alte Pixelmalerei gebaut
   const art = [null, null, null];
-  { const img = new Image(); img.onload = () => [0, 1, 2].forEach(v => { const c = Sprites.canvas(FW, FH); c.getContext('2d').drawImage(img, v * 97, 0, FW, FH, 0, 0, FW, FH); art[v] = oil(c, false); }); img.src = 'img/portraits3d.png'; }
+  { const img = new Image(); img.onload = () => [0, 1, 2].forEach(v => { const c = Sprites.canvas(FW, FH); c.getContext('2d').drawImage(img, v * 97, 0, FW, FH, 0, 0, FW, FH); art[v] = oil(c, false); }); img.src = 'img/portraits3d.png?v=' + (window.BUILD || ''); }
   const artOf = (v) => art[v] || (art[v] = oil(mk(v)));
   // Augen: linke obere Ecke der Augäpfel (6×4), Mund: Mitte und Höhe
   return { FW, FH, art, artOf, eyes: [[cx - 11, fy - 2], [cx + 5, fy - 2]], mouth: [cx, fy + 14] };

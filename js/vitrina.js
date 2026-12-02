@@ -109,7 +109,7 @@ class Vitrina extends Boss {
   }
   lightUp(L, cx, cy) { if (this.state === 'glide' || this.state === 'slap') L.push({ x: this.cx - cx, y: this.y + 8 - cy, r: 20, c: [252, 120, 220], a: 0.18 }); }
   draw(ctx) {
-    const S = VITRINA_ART.get(); if (!S) return;
+    const S = VITRINA_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const jit = this.state === 'glide' ? ((this.t >> 2) & 1) : this.state === 'caught' ? ((this.t >> 1) & 1) * 2 - 1 : 0;
     ctx.save(); ctx.globalAlpha = this.fade;
     this.spr(ctx, S[this.pose] || S.show, this.face < 0, jit, 1, this.flashT > 0 && (this.flashT & 2));

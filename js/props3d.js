@@ -16,7 +16,7 @@
     const it = (n) => { const r = MAP[n], c = Sprites.canvas(r[2], r[3]); c.getContext('2d').drawImage(img, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); return Sprites.fromCanvas(c, true); };
     S.heartS = it('heartS_0'); S.heartB = it('heartB_0'); S.bag = it('bag_0'); S.bagBig = it('bagBig_0'); S.roast = it('roast_0'); S.orb = [it('orb_0'), it('orb_1')];
   };
-  img.src = 'img/props3d.png';
+  img.src = 'img/props3d.png?v=' + (window.BUILD || '');
 
   // Drei Leuchter mit vier Flammenposen aus Blender, einmal in Spielauflösung einlesen.
   const vigils = new Image();

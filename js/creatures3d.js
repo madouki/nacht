@@ -17,5 +17,5 @@
     const med = MEDUSA_ART.get(), medusa = { ...med, calm: fr('medusa_calm'), hiss: fr('medusa_hiss'), head: seq('medusahead_', 2) };
     MEDUSA_ART.get = () => medusa;
   };
-  img.src = 'img/creatures3d.png';
+  img.src = 'img/creatures3d.png?v=' + (window.BUILD || '');
 })();

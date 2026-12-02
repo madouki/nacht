@@ -15,7 +15,7 @@ const Expo = (() => {
       S.snap = { idle: [fr('snap_idle0'), fr('snap_idle1')], open: fr('snap_open'), bite: fr('snap_bite') };
       S.pitch = { idle: [fr('pitch_idle0'), fr('pitch_idle1')], spit: fr('pitch_spit') };
     };
-    img.src = 'img/plants3d.png';
+    img.src = 'img/plants3d.png?v=' + (window.BUILD || '');
   }
   { // durstige Pflanze (Easteregg): Majolika-Kübel und Fangkopf in fünf Stimmungen, aus Blender (img/tplant3d.png)
     const MAP = { tp_burp: [0, 0, 40, 36], tp_gulp: [41, 0, 40, 36], tp_idle0: [82, 0, 40, 36], tp_idle1: [123, 0, 40, 36], tp_open: [164, 0, 40, 36], tp_pot: [205, 0, 32, 22] };
@@ -24,7 +24,7 @@ const Expo = (() => {
       const fr = (n) => { const r = MAP[n], c = Sprites.canvas(r[2], r[3]); c.getContext('2d').drawImage(img, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); return Sprites.fromCanvas(c, true); };
       S.tp = { pot: fr('tp_pot'), idle: [fr('tp_idle0'), fr('tp_idle1')], open: fr('tp_open'), gulp: fr('tp_gulp'), burp: fr('tp_burp') };
     };
-    img.src = 'img/tplant3d.png';
+    img.src = 'img/tplant3d.png?v=' + (window.BUILD || '');
   }
 
   // ---------------- Glaspalast (Hintergrund) ----------------
@@ -264,7 +264,7 @@ class Snapper extends Enemy {
     this.touch();
   }
   draw(ctx) {
-    const s = Expo.S.snap; if (!s) return;
+    const s = Expo.S.snap; if (!s) return Bild.ghost(ctx, this);
     const spr = this.state === 'bite' ? s.bite : this.state === 'open' ? s.open : s.idle[Math.floor(this.t / 22) % 2];
     this.spr(ctx, spr, this.face < 0, this.face < 0 ? -10 : 10, 0, this.flash || (this.state === 'open' && (this.st & 4)));
   }
@@ -285,7 +285,7 @@ class Pitcher extends Enemy {
     W.spawn(new AcidBlob(this.cx + this.face * 6, this.y - 2, vx, vy)); Audio8.sfx('slime', this.cx);
   }
   draw(ctx) {
-    const s = Expo.S.pitch; if (!s) return;
+    const s = Expo.S.pitch; if (!s) return Bild.ghost(ctx, this);
     this.spr(ctx, this.spitT > 0 && this.spitT < 20 ? s.spit : s.idle[Math.floor(this.t / 26) % 2], this.face < 0, 0, 0, this.flash);
   }
 }

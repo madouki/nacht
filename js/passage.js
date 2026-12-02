@@ -271,7 +271,7 @@ class Mannequin extends Enemy {
     super.kill(silent);
   }
   draw(ctx) {
-    const S = Mannequin.S[this.dress + this.pose]; if (!S) return;
+    const S = Mannequin.S[this.dress + this.pose]; if (!S) return Bild.ghost(ctx, this);
     const jit = this.st === 'creep' ? ((this.t >> 2) & 1) : 0;
     this.spr(ctx, S, this.face < 0, 0, -jit, this.flash);
     if (this.eye > 0.05) { // glimmende Augen, solange sie sich bewegt

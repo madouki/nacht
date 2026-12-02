@@ -11,7 +11,7 @@
 const Coach = (() => {
   const FW = 136, FH = 84, NA = 5, NF = 8, AX = 68, AY = 79; // Bildgröße, Blickwinkel, Galoppbilder, Fußpunkt im Bild
   const FR = [];
-  { const img = new Image(); img.onload = () => { for (let a = 0; a < NA; a++) { FR[a] = []; for (let f = 0; f < NF; f++) { const c = Sprites.canvas(FW, FH); c.getContext('2d').drawImage(img, f * (FW + 1), a * (FH + 1), FW, FH, 0, 0, FW, FH); FR[a][f] = c; } } }; img.src = 'img/coach3d.png'; }
+  { const img = new Image(); img.onload = () => { for (let a = 0; a < NA; a++) { FR[a] = []; for (let f = 0; f < NF; f++) { const c = Sprites.canvas(FW, FH); c.getContext('2d').drawImage(img, f * (FW + 1), a * (FH + 1), FW, FH, 0, 0, FW, FH); FR[a][f] = c; } } }; img.src = 'img/coach3d.png?v=' + (window.BUILD || ''); }
   let cur = null; // die gerade fahrende Kutsche (es gibt nur eine)
 
   // Weltpunkt (x auf der Spielebene, Höhe y über dem Waldboden, Tiefe z) → Bild

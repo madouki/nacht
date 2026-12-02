@@ -171,7 +171,7 @@ class Granitus extends Boss {
   }
   lightUp(L, cx, cy) { L.push({ x: this.cx + this.face * 6 - cx, y: this.y + 14 - cy, r: 22, c: [255, 180, 80], a: 0.2 * (1 - this.stone) }); }
   draw(ctx) {
-    const S = WAECHTER_ART.get(); if (!S) return;
+    const S = WAECHTER_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const back = this.state === 'aimL' || this.state === 'aimH' ? -this.face * 2 : 0;
     this.spr(ctx, S[this.pose()], this.face < 0, back, 0, this.flashT > 0 && (this.flashT & 2));
     if (this.stone > 0) { // noch Statue: grauer Schleier

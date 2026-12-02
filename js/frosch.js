@@ -57,7 +57,7 @@ const Frosch = (() => {
     kill(silent) { super.kill(silent); if (silent) return; for (let i = 0; i < 12; i++) W.spawn(new Particle(this.cx, this.cy, rnd(-2, 2), rnd(-2.6, -0.4), i % 3 ? '#4c9c5c' : i % 2 ? '#d8a838' : '#a8f0ff', 50, 2, 0.12)); Audio8.sfx('zap', this.cx); }
     lightUp(L, cx, cy) { L.push({ x: this.cx - cx, y: this.y - 8 - cy, r: this.st === 'crouch' ? 30 : 18, c: [150, 230, 255], a: this.st === 'crouch' ? 0.45 : 0.22 }); }
     draw(ctx) {
-      if (!S) return;
+      if (!S) return Bild.ghost(ctx, this);
       const s = this.st === 'crouch' ? S.crouch : this.st === 'leap' && !this.onGround ? S.leap : S.sit;
       this.spr(ctx, s, this.face < 0, 0, 2, this.flashT > 0 && (this.flashT & 2));
     }

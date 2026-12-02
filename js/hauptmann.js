@@ -101,7 +101,7 @@ class Hauptmann extends Boss {
     if (this.ph2) L.push({ x: this.cx - cx, y: this.y + 10 - cy, r: 40, c: [252, 120, 60], a: 0.18 });
   }
   draw(ctx) {
-    const S = HAUPTMANN_ART.get(); if (!S) return;
+    const S = HAUPTMANN_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const st = this.state, s = st === 'wind' || st === 'leapWind' ? S.wind : st === 'thrust' ? S.thrust : st === 'recover' ? S.recover : st === 'bash' || st === 'bashWind' ? S.bash : st === 'leap' ? S.leap : S.walk[(this.step >> 4) & 1];
     this.spr(ctx, s, this.face < 0, this.face * 12, 3, this.flashT > 0 && (this.flashT & 2));
   }

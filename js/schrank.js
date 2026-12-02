@@ -129,7 +129,7 @@ class Kunibert extends Boss {
   }
   lightUp(L, cx, cy) { const o = this.pose() === 'open' || this.pose() === 'ajar'; L.push({ x: this.cx - cx, y: this.y + 20 - cy, r: o ? 30 : 16, c: [252, 224, 64], a: o ? 0.3 : 0.12 }); }
   draw(ctx) {
-    const S = SCHRANK_ART.get(); if (!S) return;
+    const S = SCHRANK_ART.get(); if (!S) return Bild.ghost(ctx, this);
     const jig = this.state === 'gulpWind' || this.swallow > 0 ? ((this.t >> 1) & 1) * 2 - 1 : 0;
     this.spr(ctx, S[this.pose()], this.face < 0, jig, 1, this.flashT > 0 && (this.flashT & 2));
   }

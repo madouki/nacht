@@ -58,7 +58,7 @@ const Spinne = (() => {
     draw(ctx) {
       const tx = Math.round(this.ax - W.cam.x), ty = Math.round(this.ay - W.cam.y), bx = Math.round(this.cx - W.cam.x), by = Math.round(this.cy - W.cam.y) - 8;
       ctx.strokeStyle = 'rgba(220,220,236,0.75)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx + 0.5, ty); ctx.lineTo(bx + 0.5, by); ctx.stroke();
-      if (!S) return;
+      if (!S) return Bild.ghost(ctx, this);
       const s = this.st === 'spit' ? S.spit : this.st === 'hang' || this.st === 'climb' ? S.hang : S.drop;
       this.spr(ctx, s, false, 0, 15, this.flashT > 0 && (this.flashT & 2));
     }

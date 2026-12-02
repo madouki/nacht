@@ -66,7 +66,7 @@ const Walzer = (() => {
     }
     lightUp(L, cx, cy) { L.push({ x: this.cx - cx, y: this.cy - cy, r: 30, c: [170, 160, 255], a: this.st === 'bow' ? 0.22 : 0.12 }); }
     draw(ctx) {
-      if (!S) return; const fl = this.flashT > 0 && (this.flashT & 2);
+      if (!S) return Bild.ghost(ctx, this); const fl = this.flashT > 0 && (this.flashT & 2);
       let s, flip;
       if (this.st === 'bow') { s = S.bow; flip = this.face < 0; }
       else { const k = ((Math.floor(this.rot) % 6) + 6) % 6; s = S.spin[k % 3]; flip = k >= 3; }
