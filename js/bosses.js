@@ -88,7 +88,8 @@ class Boss extends Enemy {
     if (id && this.lastHit === id) return false;
     this.lastHit = id;
     const dazed = Duell.stunned(this); // Taumel: Treffer kommen schneller und härter durch (js/duell.js)
-    this.hp -= dmg * (dazed ? this.stunMul || 1.3 : 1); this.flashT = 12; this.invT = dazed ? 11 : 16;
+    this.hp -= dmg * (dazed ? (this.du && this.du.mul) || this.stunMul || 1.3 : 1) * (this.lightF > W.frame ? 2 : 1); // lightF: im Schein einer Grablaterne brüchig (js/wuerze.js)
+    this.flashT = 12; this.invT = dazed ? 11 : 16;
     Klang.boss(this);
     W.spawn(new Spark(this.cx + rnd(-4, 4), this.cy + rnd(-6, 6)));
     W.spawn(new Shock(this.cx, this.cy, 28, '#f8b800', 3));
@@ -140,7 +141,7 @@ class Boss extends Enemy {
 class GiantBat extends Boss {
   constructor(ax, aw) {
     super(ax + aw / 2 - 24, 30, 48, 24, 16, 3);
-    this.ax = ax; this.aw = aw; this.state = 'sleep'; this.score = 3000; this.voice = 'boss1';
+    this.ax = ax; this.aw = aw; this.state = 'sleep'; this.score = 3000; this.voice = 'boss1'; this.turn = 0;
   }
   pickHover() { this.tx = this.ax + rnd(40, this.aw - 40); this.ty = rnd(40, 90); }
   update() {
@@ -156,6 +157,7 @@ class GiantBat extends Boss {
         if (this.timer % 50 === 0) this.pickHover();
         if (this.timer > 80 + rnd(0, 40)) {
           this.timer = 0;
+          if (++this.turn % 3 === 2 && Wuerze.perch(this)) break; // ruht sich an einem Kronleuchter aus – wer ihn kappt, holt sie herunter
           if (half && Math.random() < 0.45) this.state = 'shoot';
           else { this.state = 'swoop'; this.tx = p.cx; this.ty = p.cy + 4; }
         }
@@ -173,11 +175,13 @@ class GiantBat extends Boss {
         if (this.timer === 20) this.aimFire(3, 0.32, 1.6);
         if (this.timer > 45) { this.state = 'hover'; this.timer = 0; this.pickHover(); }
         break;
+      case 'perch': Wuerze.hang(this); break;
+      case 'drop': Wuerze.fallen(this); break;
     }
     if (!Number.isFinite(this.x) || !Number.isFinite(this.y)) { this.x = this.ax + this.aw / 2 - 16; this.y = 36; this.state = 'hover'; this.pickHover(); }
     this.x = clamp(this.x, this.ax + 8, this.ax + this.aw - 8 - this.w);
     this.y = clamp(this.y, 20, 180);
-    if (this.state !== 'sleep') this.touch();
+    if (this.state !== 'sleep' && this.state !== 'drop') this.touch();
   }
   updateDeath(len) {
     if (this.dying === 1) for (let i = 0; i < 14; i++) W.spawn(new SwarmBat(this.cx + rnd(-16, 16), this.cy + rnd(-6, 6)));
@@ -198,6 +202,12 @@ class GiantBat extends Boss {
     const aura = FX.disc(36, [60, 10, 90], [0.6, 0.38, 0.2, 0.08]);
     ctx.drawImage(aura, x - 36, y - 30);
     ctx.globalAlpha = 1;
+    if ((this.state === 'perch' && this.hung) || this.state === 'drop') { // kopfüber am Leuchter bzw. mit ihm am Boden
+      const f = G.fold;
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); Sprites.draw(ctx, f, -64, this.state === 'drop' ? -26 : -32, false, this.flash); ctx.restore();
+      this.lastDraw = { s: f, x: x - 64 + W.cam.x, y: y - 32 + W.cam.y, flip: false, f: W.frame };
+      return;
+    }
     this.ds(ctx, s, x - 64, y - 32, false, this.flash);
   }
 }
@@ -221,6 +231,7 @@ class GiantSkeleton extends Boss {
       const ad = Math.abs(dx);
       this.vx = ad < 64 ? -this.face * 0.6 : ad > 120 ? this.face * 0.7 : 0;
       if (half) this.vx *= 1.4;
+      if (this.lightF > W.frame) this.vx *= 0.5; // das Licht zehrt an ihm
       if (this.timer > (half ? 60 : 90)) {
         this.timer = 0; this.state = this.next; this.next = this.next === 'throw' ? 'jump' : 'throw';
         if (this.state === 'jump') { this.vy = -5.6; this.vx = clamp(dx / 45, -2.4, 2.4); this.onGround = false; }
@@ -236,7 +247,7 @@ class GiantSkeleton extends Boss {
     } else if (this.state === 'jump') {
       if (this.onGround && this.timer > 5) {
         this.state = 'walk'; this.timer = 0; this.vx = 0;
-        W.shake = 14; Audio8.sfx('wall', this.cx);
+        W.shake = 14; Audio8.sfx('wall', this.cx); Wuerze.smashLamps(this.cx, 60); // seine Landung löscht Laternen
         for (let i = 0; i < (half ? 3 : 2); i++) {
           W.spawn(new EProj('rock', this.ax + rnd(16, this.aw - 16), W.cam.y - 8 - i * 30, 0, 0.5, 0.12));
         }
@@ -433,7 +444,7 @@ class Count extends Boss {
       case 'vanish':
         if (this.timer > 28) {
           let nx, tries = 0;
-          do { nx = this.ax + rnd(24, this.aw - 56); } while (Math.abs(nx + 12 - p.cx) < 72 && ++tries < 20);
+          do { nx = this.ax + rnd(24, this.aw - 56); } while ((Math.abs(nx + 12 - p.cx) < 72 || Wuerze.sunAt(nx + 12)) && ++tries < 20); // (im Sonnenlicht erscheint er nicht)
           this.x = nx; this.state = 'appear'; this.timer = 0; this.cycle++;
         }
         break;
@@ -659,8 +670,9 @@ class GazeWave extends EProj {
   update() {
     this.t++; this.x += this.vx;
     if (!this.onScreen(24)) this.dead = true;
+    if (Wuerze.gaze(this)) return; // Spiegel werfen den Blick zurück
     const p = W.player;
-    if (p.alive && !(p.stoneT > 0) && p.inv <= 0 && Phys.overlap(this, p)) { p.petrify(); this.dead = true; }
+    if (p.alive && !this.mirrored && !(p.stoneT > 0) && p.inv <= 0 && Phys.overlap(this, p)) { p.petrify(); this.dead = true; }
   }
   draw(ctx) {
     const X = Math.round(this.cx - W.cam.x), Y = Math.round(this.cy - W.cam.y), d = this.dir;
@@ -754,6 +766,7 @@ class Medusa extends Boss {
   }
   draw(ctx) {
     if (this.dying && (this.dying & 2)) return;
+    if (this.petrified) { if (Duell.stunned(this) && !this.dying) return Wuerze.drawStone(ctx, this); this.petrified = false; this.stoneC = null; } // vom eigenen Blick versteinert
     const A = MEDUSA_ART.get(), X = Math.round(this.cx - W.cam.x), Y = Math.round(this.y - W.cam.y), f = this.face, t = this.t, fl = this.flash;
     const floor = Math.round(this.floorY + 70 - W.cam.y);
     ctx.save();

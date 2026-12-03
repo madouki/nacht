@@ -130,7 +130,7 @@ const Audio8 = (() => {
   let outBus = null; // während sfx(name, x): Stereo-Panner der aktuellen Quelle
   let vary = 1;      // während sfx(name): Tonhöhe leicht verstellt (± 5 %), damit oft gehörte Geräusche nicht jedes Mal gleich klingen
   const VARY = new Set(['step_wood', 'step_metal', 'step_snow', 'step_soft', 'whip', 'hit', 'kill', 'candle', 'hurt', 'bossHit', 'explode', 'wall', 'splash', 'step', 'stepWet', 'klack', 'klack2', 'crumble', 'crash', 'shatter', 'clank',
-    'flap', 'page', 'splat', 'slime', 'chomp', 'squeak', 'bat', 'throw', 'axe', 'whoosh', 'tink', 'zap', 'laser', 'djump', 'crack', 'boom', 'raven', 'crit', 'ghost', 'stone', 'cast']);
+    'flap', 'page', 'splat', 'slime', 'chomp', 'squeak', 'bat', 'throw', 'axe', 'whoosh', 'tink', 'zap', 'laser', 'djump', 'crack', 'boom', 'raven', 'crit', 'ghost', 'stone', 'cast', 'kegel', 'rollen', 'glass', 'steam']);
   function tone(type, f0, f1, dur, vol, duty, t0) {
     if (!ac) return;
     const t = t0 || ac.currentTime;
@@ -360,6 +360,13 @@ const Audio8 = (() => {
     stepWet: () => { noise(0.07, 0.06, 'bandpass', 2600, 900); noise(0.04, 0.05, 'lowpass', 900, 250); },
     chug: () => { noise(0.09, 0.14, 'lowpass', 900, 160); tone('triangle', 82, 52, 0.08, 0.1); }, // Dampfrad: Tschuff der Maschine
     horn: () => { tone('square', 330, 300, 0.26, 0.07, 0.5); tone('square', 249, 230, 0.26, 0.05, 0.5); noise(0.2, 0.04, 'bandpass', 1200, 900); }, // Ballhupe: Tröööt
+    // Würze (js/wuerze.js)
+    kegel: () => { tone('triangle', 640, 250, 0.07, 0.3); tone('square', 1040, 760, 0.03, 0.06); noise(0.05, 0.28, 'bandpass', 2200, 900); }, // Kegel klackt, Gegner prallt auf Gegner
+    rollen: () => { noise(0.2, 0.1, 'lowpass', 260, 160); tone('sine', 64, 50, 0.16, 0.12); },                                                  // Steinkugel rollt
+    glass: () => { [2093, 3136, 4186].forEach((f, i) => tone('sine', f, f * 0.998, 0.5 - i * 0.1, 0.07, 0, ac.currentTime + i * 0.03)); noise(0.08, 0.1, 'highpass', 6000, 3000); }, // Spiegel klingt an
+    rip: () => { const t = ac.currentTime; for (let i = 0; i < 9; i++) noise(0.07, 0.16 + i * 0.012, 'bandpass', 1500 + i * 220, 900 + i * 160, t + i * 0.045); noise(0.5, 0.16, 'lowpass', 900, 240, t + 0.4); }, // Vorhang reißt
+    steam: () => { noise(1.5, 0.3, 'highpass', 2600, 4800); noise(1.1, 0.2, 'bandpass', 700, 420); tone('triangle', 92, 60, 0.5, 0.18); },      // Dampf schießt aus dem Gitter
+    psst: () => { const t = ac.currentTime; noise(0.03, 0.3, 'bandpass', 900, 500, t); noise(0.85, 0.26, 'bandpass', 6200, 5200, t + 0.05); noise(0.05, 0.3, 'highpass', 4200, 2400, t + 0.92); }, // „PSSST!“
   };
   // Studio-Geräusche (ElevenLabs Sound Effects) als Proben: beim Start geladen; solange eine fehlt, spielt die Synth-Fassung
   const SAMP = { neighBig: 'voice/neigh_big.mp3' }, sbuf = {};

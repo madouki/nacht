@@ -68,7 +68,7 @@ const Duell = (() => {
   }
 
   function stagger(b, d) {
-    d.stun = STUN; d.n++; d.g = 0; d.idle = 0;
+    d.stun = d.len = STUN; d.n++; d.g = 0; d.idle = 0; d.free = false; d.mul = 0;
     const h = head(b);
     W.hitstop = Math.max(W.hitstop, 9); W.shake = Math.max(W.shake, 14); W.flash = Math.max(W.flash, 4);
     W.spawn(new Shock(h.x, h.y + 14, 70, '#fcd070', 4));
@@ -77,8 +77,20 @@ const Duell = (() => {
     Audio8.sfx('crumble', b.cx); Audio8.sfx('charge'); Input.rumble(0.8, 0.6, 320);
     if (typeof Castle !== 'undefined' && Castle.on && Castle.flags && !Castle.flags.duel_tip) { Castle.setFlag('duel_tip'); Game.note('duelTip'); }
   }
+  // Taumel, den die Umgebung auslöst (js/wuerze.js: Kronleuchter, Spiegel, Sonnenlicht): die Leiste behält ihren Stand und wird nicht schwerer.
+  // mul: so hart kommen Treffer dabei durch (sonst wie üblich)
+  function daze(b, n, mul) {
+    if (!b || b.dead || b.dying) return;
+    const d = rec(b);
+    if (d.stun > 0) { if (n > d.stun) d.stun = d.len = n; if (mul) d.mul = mul; return; }
+    d.stun = d.len = n; d.n++; d.idle = 0; d.free = true; d.mul = mul || 0;
+    const h = head(b);
+    W.hitstop = Math.max(W.hitstop, 7); W.shake = Math.max(W.shake, 10);
+    W.spawn(new Shock(h.x, h.y + 14, 60, '#fcd070', 4)); Audio8.sfx('crumble', b.cx); Input.rumble(0.6, 0.5, 260);
+  }
   function wake(b, d) { // kurz unverwundbar: was während des Taumels neben dem Helden in der Luft stand, trifft nicht aus dem Nichts
-    d.need = Math.min(NEED_MAX, d.need + NEED_UP);
+    if (!d.free) d.need = Math.min(NEED_MAX, d.need + NEED_UP);
+    d.free = false; d.mul = 0;
     const p = W.player; if (p) p.inv = Math.max(p.inv, 40);
     W.spawn(new Shock(b.cx, b.cy, 46, '#fce0a8', 3)); Audio8.sfx('whoosh', b.cx);
   }
@@ -315,9 +327,9 @@ const Duell = (() => {
   // Füllstand für die Bossleiste: k 0…1; während des Taumels läuft sie sichtbar leer
   function gauge() {
     const b = W.boss, d = b && b.du; if (!d) return { k: 0, stun: false, last: false };
-    return d.stun > 0 ? { k: d.stun / STUN, stun: true, last: d.last } : { k: clamp(d.g / d.need, 0, 1), stun: false, last: d.last };
+    return d.stun > 0 ? { k: Math.min(1, d.stun / (d.len || STUN)), stun: true, last: d.last } : { k: clamp(d.g / d.need, 0, 1), stun: false, last: d.last };
   }
   function clear() { imp = null; rep = null; }
 
-  return { drawTell, landing, rec, stunned, holding, struck, bonus, hold, tick, finish, report, drawImpact, drawReport, drawWorld, gauge, clear, wrap, STUN, LAST_AT, get rep() { return rep; }, get imp() { return imp; } };
+  return { drawTell, landing, rec, stunned, holding, struck, bonus, daze, hold, tick, finish, report, drawImpact, drawReport, drawWorld, gauge, clear, wrap, STUN, LAST_AT, get rep() { return rep; }, get imp() { return imp; } };
 })();

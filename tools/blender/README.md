@@ -70,3 +70,11 @@ Im [Unreal-Projekt](../unreal/HarbourPreview/HarbourPreview.uproject) zeigt die 
 ## Lila Tentakel
 
 `python bl.py <dieser Ordner>/tentakel_bl.py '{"dir": "<dieser Ordner>", "out": ".../r_tent", "ss": 8}'` rendert den Tentakel im Eimer (40×48, Füße bei 20/48): sechs Schwungphasen, je Phase ruhig (`i`), blinzelnd (`b`) und sprechend (`s`). Danach packt `python pack_tentakel.py <Render-Ordner> ../../js/castle.js ../../img/tentakel3d.png` den Atlas und trägt `TENT_MAP` ein. Blender liest das Skript selbst, darum den vollen Pfad angeben.
+
+## Klappen, Torhäuser, Dornenranken
+
+`python bl.py <dieser Ordner>/klappe_bl.py '{"dir": "<dieser Ordner>", "out": ".../r_klappe", "ss": 8}'` rendert Bodenklappe, Deckenluke und Hebel; `python pack_klappe.py r_klappe ../../js/riegel.js ../../img/klappe3d.png` packt sie. `torhaus_bl.py` → `pack_torhaus.py` (→ `img/torhaus3d.png`) und `ranken_bl.py` (`"ss": 6`) → `pack_ranken.py` (→ `img/ranken3d.png`) laufen genauso.
+
+## Dinge, die im Kampf mitspielen
+
+`python bl.py <dieser Ordner>/wuerze_bl.py '{"dir": "<dieser Ordner>", "out": ".../r_wuerze", "ss": 6}'` rendert Grablaterne, Lauerstatue, Spiegel, Medusenrelief, Turmglocke, Steinkugel, Kegelknochen, Dampfventil, Fenster und Vorhang; `python pack_wuerze.py r_wuerze ../../js/wuerze.js ../../img/wuerze3d.png` packt den Atlas und trägt die Karte `const WMAP` ein. Mit `"only": ["st_c"]` werden nur einzelne Bilder neu gerendert.

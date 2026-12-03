@@ -44,7 +44,8 @@ class Spark extends Ent {
 class Popup extends Ent {
   constructor(x, y, text, color) { super(x, y, 0, 0); this.text = text; this.color = color || '#fcfcfc'; }
   update() { this.t++; this.y -= this.t < 20 ? 0.5 : 0; if (this.t > 50) this.dead = true; }
-  draw(ctx) { // am Bildrand nicht abschneiden: steht der Held ganz außen, rückt der Text ins Bild (und nicht hinter die Statusleiste)
+  draw(ctx) { if (!W.popLate) this.paint(ctx); } // sonst zeichnet ihn die Welt nach Licht und Glühen (world.js): auch im dunklen Raum gut lesbar
+  paint(ctx) { // am Bildrand nicht abschneiden: steht der Held ganz außen, rückt der Text ins Bild (und nicht hinter die Statusleiste)
     const hw = Font.width(this.text) / 2, ax = this.x - W.cam.x, ay = this.y - W.cam.y;
     if (ax < -hw - 12 || ax > View.w + hw + 12 || ay < -24 || ay > View.h + 8) return;
     const m = ctx.getTransform ? ctx.getTransform() : null;
@@ -391,13 +392,16 @@ class Enemy extends Ent {
     this.dead = true;
     if (silent) return;
     Klang.kill(this);
+    if (!Wuerze.launch(this)) this.gore(); // der letzte Peitschenhieb schleudert ihn davon; zerfallen darf er erst am Ende des Flugs (js/wuerze.js)
+    W.hitstop = Math.max(W.hitstop, 4); W.shake = Math.max(W.shake, 4);
+    W.addScore(this.score * W.comboMul(), this.cx, this.y);
+    if (Math.random() < (W.bloodT > 0 ? 0.35 : 0.1)) W.spawn(new Item('heartS', this.cx, this.cy)); // Blutmond: mehr Herzen
+  }
+  gore() { // Zerfall
     W.spawn(new Burst(this.cx, this.cy));
     W.sparks(this.cx, this.cy, 9);
     Drama.disintegrate(this.lastDraw); Drastik.burst(this);
     W.spawn(new Shock(this.cx, this.cy, 22, '#fce0a8', 3));
-    W.hitstop = Math.max(W.hitstop, 4); W.shake = Math.max(W.shake, 4);
-    W.addScore(this.score * W.comboMul(), this.cx, this.y);
-    if (Math.random() < (W.bloodT > 0 ? 0.35 : 0.1)) W.spawn(new Item('heartS', this.cx, this.cy)); // Blutmond: mehr Herzen
   }
   physics() {
     this.vy = Math.min(this.vy + GRAV, MAXFALL);

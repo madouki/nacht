@@ -229,6 +229,7 @@ const Levels = (() => {
     .enemy('bat', 20, 12).enemy('bat', 6, 4)
     .zone('ghoul', 0, 27, { interval: 170, max: 1 })
     .prop('curtains', {})                                               // durchscheinende Vorhänge wehen durch den Turm
+    .prop('wz', { k: 'glocke', x: 12.5, y: 40, tip: true })             // die Turmglocke: läuten (js/wuerze.js)
     .bell()
     .start(2, 27).exitAt(25, 0, 27, 5).done();
 
@@ -243,6 +244,7 @@ const Levels = (() => {
     .candle(50, 9, '$').candle(53, 3, 'H').candle(61, 3).candle(67, 9, 'W').candle(73, 9, 'H').candle(80, 9, '2').candle(86, 9, 'W')
     .enemy('bat', 14, 3).enemy('bat', 40, 2).enemy('bat', 70, 3)
     .zone('ghoul', 18, 50, { interval: 140, max: 2 })
+    .prop('wz', { k: 'leuchter', x: 22.5, len: 100, tip: true }).prop('wz', { k: 'leuchter', x: 83.5, len: 100 }).prop('wz', { k: 'leuchter', x: 95.7, len: 100 }) // Kronleuchter zum Kappen, zwei davon in der Arena
     .prop('portrait', { wx: 136, wy: 30, v: 0 }) // ein Ahnenbild pro Joch, zwischen Fenster und Pfeiler
     .start(2, 10).arena('gbat').done();
 
@@ -388,7 +390,10 @@ const Levels = (() => {
     .chest(24, 5, 'big')
     .enemy('skel', 18, 5).enemy('skel', 45, 10).enemy('knight', 50, 10)
     .enemy('bat', 30, 3).enemy('bat', 54, 4).enemy('ghost', 60, 6)
+    .zone('ghoul', 36, 66, { interval: 60, max: 4, grab: true })        // aus den Gräbern kriechen Untote – bis die Laternen brennen
+    .prop('wz', { k: 'laterne', x: 42.6, zone: true, tip: true }).prop('wz', { k: 'laterne', x: 53, zone: true }).prop('wz', { k: 'laterne', x: 62, zone: true }).prop('wz', { k: 'laterne', x: 74 }).prop('wz', { k: 'laterne', x: 87.5 })
     .start(2, 10).arena('giant').done();
+  r22.amb = 0.56; // besonders dunkel: hier helfen die Grablaternen
 
   // ======================= STAGE 3: Der Bergfried (entschärft) =======================
   const r31 = room(64, 'tower')
@@ -411,8 +416,10 @@ const Levels = (() => {
     .fill(16, 8, 20, 8, '=').fill(34, 7, 38, 7, '=').fill(46, 9, 49, 10, '#').fill(58, 7, 62, 7, '=').fill(76, 8, 80, 8, '=')
     .prop('candelabra', { x: 6, y: 10 }).prop('candelabra', { x: 26, y: 10 }).prop('candelabra', { x: 54, y: 10 }).prop('candelabra', { x: 70, y: 10 }).prop('candelabra', { x: 88, y: 10 })
     .prop('armor', { x: 12, y: 10 }).prop('armor', { x: 30, y: 10, live: true, flip: true }).prop('armor', { x: 66, y: 10 }).prop('armor', { x: 84, y: 10, flip: true })
-    .candle(18, 5, 'H').candle(36, 4, '$').candle(42, 8).candle(48, 9, 'H').candle(54, 9, 'W').candle(57, 9, 'W').candle(60, 4, 'H').candle(64, 8).candle(78, 5, 'H').candle(92, 8)
+    .candle(18, 5, 'H').candle(36, 4, '$').candle(42, 8).candle(48, 8, 'H').candle(54, 9, 'W').candle(57, 9, 'W').candle(60, 4, 'H').candle(64, 8).candle(78, 5, 'H').candle(92, 8)
     .enemy('ghost', 24, 5).enemy('ghost', 44, 4).enemy('knight', 40, 10)
+    .prop('wz', { k: 'lauer', x: 14.5, v: 1.5, x0: 4, x1: 46, tip: true }).prop('wz', { k: 'lauer', x: 32, v: 1.25, x0: 4, x1: 46, flip: true }) // Lauerstatuen: bewegen sich nur, wenn keiner hinsieht
+    .prop('wz', { k: 'relief', x: 47, y: 10, x0: 26 }).prop('wz', { k: 'spiegel', x: 40.3, tip: true }).prop('wz', { k: 'spiegel', x: 73 }).prop('wz', { k: 'spiegel', x: 92.6 }) // Gorgonenrelief am Sockel, Tuchspiegel
     .statue(52, 10) // Kontrollpunkt vor Medusa, danach zwei Peitschen-Kerzen
     .music('stage3')
     .start(2, 10).arena('medusa').done();
@@ -436,6 +443,7 @@ const Levels = (() => {
     .prop('hint', { x: 8, y: 1, w: 4, h: 3, key: 'hintDash' })
     .prop('lectern', { x: 13, y: 47 }).prop('lectern', { x: 9, y: 17 }).prop('lectern', { x: 28, y: 3 })
     .prop('globe', { x: 17, y: 47 }).prop('globe', { x: 26, y: 37 })
+    .prop('wz', { k: 'leise' })                                              // Ruhe! Wer lärmt, hört „PSSST!“
     .enemy('book', 12, 43).enemy('book', 25, 37).enemy('book', 32, 30).enemy('book', 21, 22).enemy('book', 7, 17).enemy('book', 10, 3)
     .enemy('book', 27, 16).enemy('book', 31, 3)
     .enemy('tome', 11, 33).enemy('tome', 20, 9)
@@ -587,6 +595,8 @@ const Levels = (() => {
     .cog(34.5, 11, 44, 4, 0.011)
     .fill(37, 6, 46, 6, '=')
     .fill(58, 12, 68, 12, '=').stair(54, 15, 4, 1).fill(76, 13, 84, 13, '=')
+    .fill(21, 5, 25, 5, '=').chest(22, 4, 'big')                        // hierauf kommt nur, wen der Dampf trägt
+    .prop('wz', { k: 'ventil', x: 30.5, y: 14.7, jets: [[27.6, 16, 204]], tip: true }).prop('wz', { k: 'ventil', x: 75, y: 14.7, jets: [[72.4, 16, 150], [89.6, 16, 150]] })
     .enemy('snapper', 12, 15).enemy('snapper', 44, 15).enemy('snapper', 63, 11).enemy('snapper', 90, 15)
     .enemy('pitcher', 28, 15).enemy('pitcher', 80, 12).enemy('pitcher', 72, 15).enemy('pitcher', 44, 5)
     .candle(4, 15).candle(15, 15, 'H').candle(27, 15).candle(40, 15, 'W').candle(57, 15).candle(66, 11, 'H').candle(86, 15, '2')
@@ -707,6 +717,7 @@ const Levels = (() => {
     .prop('throne', { x: 80, y: 10 }).prop('brazier', { x: 75.3, y: 10 }).prop('brazier', { x: 84.7, y: 10 })
     .prop('candelabra', { x: 3, y: 10 }).prop('candelabra', { x: 13, y: 10 }).prop('candelabra', { x: 28, y: 10 }).prop('candelabra', { x: 37, y: 10 }).prop('candelabra', { x: 51, y: 10 }).prop('candelabra', { x: 57, y: 10 })
     .prop('armor', { x: 8, y: 10 }).prop('armor', { x: 32, y: 10, flip: true }).prop('armor', { x: 55, y: 10 }).prop('armor', { x: 60, y: 10, flip: true })
+    .prop('wz', { k: 'vorhang', x: 65.5, y: 2.25 }).prop('wz', { k: 'vorhang', x: 71.5, y: 2.25 }).prop('wz', { k: 'vorhang', x: 86, y: 2.25 }) // hinter den Vorhängen graut irgendwann der Morgen
     .start(2, 10).arena('count').done();
 
   const STAGES = [

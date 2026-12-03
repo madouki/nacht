@@ -242,8 +242,9 @@ const Castle = (() => {
       .ground(0, 83).fill(50, 11, 51, 12, '.').stair(27, 10, 11, 1)
       .fill(10, 8, 14, 8, '=').fill(24, 7, 28, 7, '=').fill(40, 8, 44, 8, '=').fill(54, 7, 60, 7, '=').fill(70, 8, 74, 8, '=')
       .candle(6, 9, 'H').candle(12, 6).candle(27, 5, '$').candle(42, 6, 'H').candle(57, 5).candle(72, 6, 'H')
-      .enemy('knight', 20, 10).enemy('skel', 34, 10).enemy('knight', 48, 10).enemy('skel', 62, 10).enemy('knight', 76, 10)
+      .enemy('knight', 20, 10).enemy('skel', 34, 10).enemy('knight', 48, 10).enemy('skel', 58, 10).enemy('knight', 76, 10)
       .enemy('ghost', 30, 4).enemy('ghost', 60, 4)
+      .prop('wz', { k: 'bahn', x: 61, y: 4, ball: 54.5, pins: 63 }) // Kegelbahn mit neun mürrischen Kegelknochen (js/wuerze.js)
       .zone('ghoul', 8, 80, { interval: 120, max: 3 }).zone('skull', 20, 70, { interval: 300, max: 1 })
       .statue(4, 10).chest(78, 10, 'big').prop('vessel', { x: 72, y: 7 }) // am Ende liegt das erste Relikt (Doppelsprung)
       .label('KOLOSSEUM').start(2, 10).done());
@@ -4028,6 +4029,14 @@ const Castle = (() => {
     { id: 'burg', ok: () => !!flag.burg_done },       // Klötzchenburg bezwungen, Kreisel geholt (js/burg.js)
     { id: 'burgboss', ok: () => !!flag.burg_boss },  // Feldmarschall Federkern besiegt (js/burg.js)
     { id: 'froschkoenig', ok: () => !!flag.dorf_prinz }, // Dorf Unkenbrunn: die goldene Kugel zur Brunnenunke gebracht (js/dorf.js) // Mondinsel: die Mondfeste geschafft (js/pfad.js)
+    { id: 'kegel', ok: () => (flag.kegel_n || 0) >= 50 },     // 50 Gegner mit Gegnern umgekegelt (js/wuerze.js, auch die folgenden)
+    { id: 'neune', ok: () => !!flag.wz_neune },               // Kegelbahn: alle neune
+    { id: 'leuchter', ok: () => !!flag.wz_leuchter },         // Riesenfledermaus mit dem Kronleuchter heruntergeholt
+    { id: 'licht', ok: () => !!flag.wz_licht },               // acht Untote im Laternenlicht
+    { id: 'blinzel', ok: () => !!flag.wz_blinzel },           // Lauerstatuen zerstört
+    { id: 'spiegel', ok: () => !!flag.wz_spiegel },           // Medusa versteinert
+    { id: 'morgen', ok: () => !!flag.wz_morgen },             // Sonnenlicht trifft den Grafen
+    { id: 'leise', ok: () => !!flag.wz_leise },               // Bibliotheksturm ohne „PSSST!“
     { id: 'taler', ok: () => Object.keys(flag).filter(k => /^pfad_[A-Z0-9]+_t\d$/.test(k) && flag[k]).length >= 30 }, // alle 30 Mondtaler // Moorpalast: Pförtner Granitus besiegt (js/waechter.js) // Umland: Hütte, Grab und Höhle (js/umland.js)               // drei Ständchen der Knochenkapelle (js/kapelle.js)                  // Madame Mystika fünfmal befragt (js/orakel.js)          // Wurfbude: 1500 Punkte (js/bude.js)                       // Klingelbeutel auf der Flucht erwischt (js/beutel.js)                 // Kasimir besiegt, ohne vom Blitz getroffen zu werden (js/kirchhahn.js)
   ];
   const ach = { q: [], cur: null, sel: 0 }, ACH_PAY = 500; // je Urkunde zahlt das Amt 500 Gold Aufwandsentschädigung
@@ -4975,10 +4984,14 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
-    [['side', 'kolosseum'], 'chgKlappe', [[79, 0, 4, 4], [81, 1, 3, 3]]], // Kolosseum: Klappe in die Eingangshalle, Hebel daneben
-    [[0, -1], 'chgRanken', [[-5, 1, 5, 11]]],                             // Große Halle: Dornenranken vor dem Wintergarten
-    [['side', 'hotelaufzug'], 'chgAufzug', []],                           // Hotelaufzug: die Kabine kommt von selbst
-    [[1, 3], 'chgTor', []],                                               // Eisturm: Torhaus statt Tür
+    [[0, 2], 'chgGlocke', [[11, 2, 3, 4]]],                               // Glockenturm: die Glocke läuten (js/wuerze.js, auch die folgenden)
+    [[0, 3], 'chgLeuchter', [[21, 5, 3, 3]]],                             // Kronleuchter zum Kappen
+    [[1, 4], 'chgLaterne', [[41.6, 7, 2, 4], [52, 7, 2, 4], [61, 7, 2, 4]]], // Grablaternen
+    [[2, 3], 'chgStatue', [[13.5, 7.5, 2, 3.5], [39.3, 7.2, 2, 3.8], [46, 9, 2, 2]]], // Lauerstatue, Spiegel, Gorgonenrelief
+    [[2, 1], 'chgLeise', []],                                             // Bibliotheksturm: Ruhe!
+    [['expo', 1], 'chgDampf', [[29.6, 13.8, 2, 2], [26, 14, 3, 2]]],      // Dampfventil und Gitter
+    [[3, 4], 'chgVorhang', [[64, 2.2, 3, 7], [70, 2.2, 3, 7], [84.5, 2.2, 3, 7]]], // Vorhänge im Thronsaal
+    [['side', 'kolosseum'], 'chgBahn', [[54, 9.8, 1.2, 1.2], [63, 8.6, 7, 2.4]]], // Kegelbahn
   ];
   const recentEntry = (s, r) => { for (const e of RECENT) { const a = ref(e[0]); if (a && a.s === s && a.r === r) return e; } return null; };
   function recentNote(s, r) { const e = recentEntry(s, r); return e ? e[1] : null; }
@@ -5498,6 +5511,7 @@ const Castle = (() => {
     need.push('bossBurg', 'burgBossTipp', 'burgBossRuf', 'burgBossSieg', 'ach_burgboss', 'achD_burgboss', 'burgBossHallo', 'burgBossWieder');
     need.push('castleSideSafe', 'umlandDorf', 'npcWirtin', 'npcBuerger', 'npcEulalia', 'story_wirtin', 'story_wirtinAgain', 'story_buerger', 'story_buergerAgain', 'story_buergerq2', 'story_buergerq2Again', 'story_eulalia', 'story_eulaliaAgain', 'story_eulalia2', 'story_eulalia2Again', 'item_unkenkrone', 'itemD_unkenkrone', 'item_book_donner', 'itemD_book_donner');
     need.push('kunst_eis', 'kunst_blitz', 'kunst_sterne', 'gargNote', 'wacheNote', 'spinneNote', 'frostNote', 'froschNote', 'wetterNote', 'wetterCrow', 'sargNote', 'sargGrumble', 'pfadTitel', 'pfadGleis', 'pfadEinsteigen', 'pfadHilfe', 'pfadNeu', 'pfadA', 'pfadL1', 'pfadL2', 'pfadL3', 'pfadL4', 'pfadS', 'pfadG', 'pfadF', 'pfadZug', 'pfadBetreten', 'pfadTaler', 'pfadTalerAlle', 'pfadKurs', 'pfadMitte', 'pfadZiel', 'pfadBonus', 'pfadSchluessel', 'pfadGeheim', 'pfadGlocke', 'ach_insel', 'achD_insel', 'ach_taler', 'achD_taler', 'umlandPalast', 'bossWaechter', 'epi_bossWaechter', 'bossWaechterNote', 'beastD_Granitus', 'waechterOhne', 'waechterWut', 'waechterTipp', 'waechterTipp2', 'item_hellebarde', 'itemD_hellebarde', 'ach_palast', 'achD_palast', 'banter_bossWaechter', 'umlandTitel', 'umlandBahnhof', 'umlandHuette', 'umlandHoehle', 'umlandGrab', 'umlandBetreten', 'umlandZug', 'umlandGraben', 'umlandEinsteigen', 'umlandGleis', 'umlandHilfe', 'umlandKampf', 'umlandLeer', 'umlandDu', 'grabFund', 'npcWalburga', 'walburgaAgain', 'story_walburga', 'kapelleHoer', 'kapelleOle', 'kapelleBuff', 'kapelleEnd', 'bossTheo', 'epi_bossTheo', 'bossTheoNote', 'bossTheoTip', 'beastD_Theobald', 'item_schaufel', 'itemD_schaufel', 'theoFeierabend', 'theoWut', 'theoFest', 'bossWalross', 'epi_bossWalross', 'bossWalrossNote', 'bossWalrossTip', 'beastD_Waldemar', 'item_strickschal', 'itemD_strickschal', 'walrossWach', 'walrossWut', 'walrossSpeck', 'walrossHatschi', 'orakelIn', 'orakelArm', 'orakelTitel', 'orakelSieht', 'orakel_vessel', 'orakel_mini', 'orakel_room', 'orakelWo', 'orakelKarte', 'orakelLeer', 'orakelJ1', 'orakelJ2', 'orakelJ3', 'orakelJ4', 'orakelJ5', 'orakelJ6', 'budeTitel', 'budeSchild', 'budeIn', 'budeArm', 'budeLos', 'budePunkte', 'budeZeit', 'budeEnde', 'budeBest', 'budeRekord', 'budeWeiter', 'budeNix', 'budeTrost', 'budeHerz', 'budeGold', 'budeKoenig', 'budeOma', 'budeAlle', 'npcKuester', 'story_kuester', 'story_kuesterAgain', 'story_kuester2', 'story_kuester2Again', 'kollekteN', 'beutelBitte', 'beutelDanke', 'beutelZurueck', 'sub_quietsch', 'sub_flasche', 'bossOlm', 'epi_bossOlm', 'bossOlmNote', 'bossOlmTip', 'beastD_Gustav', 'banter_bossOlm', 'olmBack', 'olmWut', 'bossHahn', 'epi_bossHahn', 'bossHahnNote', 'bossHahnTip', 'beastD_Kasimir', 'banter_bossHahn', 'hahnCrow', 'hahnSturm', 'bossSchrank', 'epi_bossSchrank', 'bossSchrankNote', 'bossSchrankTip', 'beastD_Kunibert', 'banter_bossSchrank', 'schrankSpit', 'schrankMotten', 'bossVitrina', 'epi_bossVitrina', 'bossVitrinaNote', 'bossVitrinaTip', 'beastD_Vitrina', 'banter_bossVitrina', 'vitrinaCaught', 'vitrinaStare', 'vitrinaRage', 'bossDiva', 'epi_bossDiva', 'bossDivaNote', 'bossDivaTip', 'beastD_Primadonna', 'banter_bossDiva', 'divaApplaus', 'divaBravo', 'divaZugabe', 'bossAngler', 'epi_bossAngler', 'bossAnglerNote', 'bossAnglerTip', 'beastD_AnglerFisch', 'banter_bossAngler', 'bossHund', 'epi_bossHund', 'bossHundNote', 'bossHundTip', 'banter_bossHund', 'hundWau', 'updateReady', 'famSay_dog', 'walzerNote', 'walzerOuch', 'kuecheNote', 'kuecheHi', 'kuecheTab', 'kuecheHelp', 'kuecheMissing', 'kuecheAgain', 'kuecheReady', 'kuecheEaten', 'kuecheFirst', 'kuecheLoot', 'kuecheLck', 'bossHauptmann', 'epi_bossHauptmann', 'bossHauptmannNote', 'bossHauptmannTip', 'banter_bossHauptmann');
+    need.push('kegelTip', 'kegelN', 'kegelRow', 'kegelAll', 'leuchterNote', 'leuchterPop', 'lightNote', 'lightPop', 'lightRest', 'statueNote', 'statueKollege', 'statuePit', 'statueCrash', 'reliefPop', 'mirrorNote', 'mirrorPop', 'mirrorStone', 'bellNote', 'steamNote', 'dawnShout', 'dawnNote', 'dawnPop', 'kegelNote', 'kegelRinne', 'kegelFoul', 'kegelVon', 'kegelMurr0', 'kegelMurr1', 'kegelMurr2', 'kegelMurr3', 'kegelSchild0', 'kegelSchild1', 'leiseNote', 'leiseWin', 'pst'); // Würze
     need.push('kunst_wucht', 'kunst_kreuz', 'kunst_blut', 'kunst_feuer', 'kunst_reissen', 'kunstFirst', 'mimicNote', 'mimicWin');
     need.push('arenaDaily', 'arenaDailyDone', 'arenaDailyWin', ...Arena.MODS.map(m => 'mod_' + m));
     need.push('rauschTitle', 'rauschLine', 'rauschGo', 'rauschWait', 'rauschLock', 'rauschBest', 'rauschMost', 'rauschHud', 'rauschOut', 'rauschHeal', 'rauschWin');

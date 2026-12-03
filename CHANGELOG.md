@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261203-1506](#20261203-1506--das-schloss-kämpft-mit) – Das Schloss kämpft mit
 - [20261203-1416](#20261203-1416--stabiler-schärfer-schneller) – Stabiler, schärfer, schneller
 - [20261202-1709](#20261202-1709--neuer-klang-neue-splitter-der-lila-tentakel-in-3d) – Neuer Klang, neue Splitter, der lila Tentakel in 3D
 - [20261202-1202](#20261202-1202--der-portier-im-hotel-krat-frisch-poliert) – Der Portier im Hotel Krat, frisch poliert
@@ -113,6 +114,34 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261203-1506 – Das Schloss kämpft mit
+
+**Gegner als Kegel**
+- Ein kräftiger Treffer schleudert kleine Gegner durch die Luft. Sie reißen andere um. Wer fünf auf einmal trifft, bekommt Punkte dafür. Mit genug Schwung brechen sie sogar durch rissige Wände.
+
+**Die Räume helfen dir**
+- **Kronleuchter (Große Halle):** Schlag die Kette an, dann fällt er herunter und erschlägt, was darunter steht. Die Riesenfledermaus hängt sich manchmal kopfüber an einen Leuchter. Genau dann lohnt sich der Hieb.
+- **Grablaternen (Gruft):** Der Gang vor dem Knochenriesen ist jetzt sehr dunkel, und Untote kriechen aus dem Boden. Ein Hieb entzündet eine Laterne. In ihrem Licht zerfallen Untote, und der Knochenriese nimmt dort doppelten Schaden. Landet er daneben, geht sie aus.
+- **Lauerstatuen (Marmorgalerie):** Sie bewegen sich nur, wenn du nicht hinsiehst. Lock sie in einen Schacht oder lass zwei zusammenstoßen.
+- **Spiegel und Gorgonenrelief (Marmorgalerie):** Ein Hieb reißt das Tuch vom Spiegel. Er wirft versteinernde Blicke zurück, auch die von Medusa.
+- **Turmglocke (Glockenturm):** Läute sie, dann fallen die Fledermäuse vom Himmel, und die Untoten halten sich die Ohren zu.
+- **Dampfventile (Maschinenhalle):** Der Dampf trägt dich nach oben zu einer Truhe und verbrüht Gegner.
+- **Vorhänge (Thronsaal):** Im zweiten Teil des Kampfes geht die Sonne auf. Reiß die Vorhänge herunter, das Licht verbrennt den Grafen.
+- **Bibliotheksturm:** Wer hier lärmt, hört „PSSST!“ und bekommt Bücher an den Kopf. Wer leise bis oben kommt, wird belohnt.
+
+**Kegelbahn im Kolosseum**
+- Neun mürrische Knochen und eine Steinkugel. Ein Hieb bringt sie ins Rollen, mit Anlauf rollt sie schneller. Die Kegel selbst darfst du nicht schlagen: FOUL.
+
+**Urkunden**
+- Acht neue Urkunden, eine für jede dieser Ideen.
+
+**Außerdem**
+- Schwebende Texte (Punkte, Zurufe) sind jetzt auch in dunklen Räumen gut zu lesen.
+
+**Beim Testen ansehen**
+- In jedem dieser Räume zeigt ein grünes NEU-Schild, wo das Neue ist. Über Titel → Testmodus kommst du schnell hin.
+- Macht das Kämpfen so mehr Spaß? Was ist zu leicht, was zu schwer?
 
 ## 20261203-1416 – Stabiler, schärfer, schneller
 

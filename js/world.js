@@ -158,6 +158,7 @@ const W = {
         case 'fountain': this.spawn(new ChamberFountain(d)); break;
         case 'lift': this.platforms.push(this.spawn(new ShortcutLift(d))); break;
         case 'crumble': this.platforms.push(this.spawn(new Crumble(d))); break;
+        case 'wz': this.spawn(Wuerze.make(d)); break; // Leuchter, Laternen, Lauerstatuen, Spiegel, Dampf, Vorhänge … (js/wuerze.js)
       }
     });
     Audio8.setFloor({ library: 'wood', hotel: 'wood', theater: 'wood', ship: 'wood', werk: 'metal', station: 'metal', lab: 'metal', ice: 'snow', cave: 'soft', forest: 'soft', expo: 'soft' }[def.theme]);
@@ -337,6 +338,7 @@ const W = {
     const boxes = Array.isArray(box) ? box : [box];
     let n = 0, foe = 0; // foe: davon Gegner und Bosse (Waffenkünste, js/kunst.js)
     const hits = (r) => { const h = boxes.some(b => Phys.overlap(b, r)); return h; };
+    Wuerze.begin(face ?? this.player.face, angle, dmg); // wer in diesem Hieb stirbt, fliegt davon (js/wuerze.js)
     for (const e of this.ents) {
       if (e.dead) continue;
       if (e.kind === 'candle') { if (hits(e)) { e.hit(); n++; } }
@@ -366,6 +368,7 @@ const W = {
         this.spawn(new Spark(e.cx, e.cy)); Audio8.sfx('tink', e.cx); Input.rumble(0.2, 0.4, 80); n++;
       }
     }
+    Wuerze.end();
     for (const b of boxes) {
       const x0 = Math.floor(b.x / T), x1 = Math.floor((b.x + b.w) / T), y0 = Math.floor(b.y / T), y1 = Math.floor((b.y + b.h) / T);
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
@@ -702,7 +705,7 @@ const W = {
     const flashOn = storm && FX.stormOn(storm), dark = STORMY[theme];
     if (flashOn && dark && theme !== 'glass') this.drawCastShadows(ctx); // Blitz in dunklen Sälen: alles wirft harte Schlagschatten an die Wand
     if (!this.room.wrap) this.drawDoor(ctx);
-    const bend = theme === 'glass' || this.room.mtower; // Glasturm und Spiegelschacht von innen: Plattformen wölben sich zu den Rändern hin zum Betrachter
+    const bend = theme === 'glass' || this.room.mtower; this.popLate = !bend && !this.room.wrap; // Glasturm und Spiegelschacht von innen: Plattformen wölben sich zu den Rändern hin zum Betrachter
     if (bend) this.drawTilesBent(ctx);
     else if (this.room.mono) { // Mond: Kacheln des Themas als graues Mondgestein (eigener Puffer, einmal entsättigt aufgetragen)
       const vw2 = View.w; if (!this.monoC || this.monoC.width !== vw2) this.monoC = Sprites.canvas(vw2, 208);
@@ -733,6 +736,7 @@ const W = {
     Duell.drawTell(ctx); // Angriffsansagen: über allem, auch über den riesigen Bossen
     Champ.over(ctx); Huhn.over(ctx); Kunst.over(ctx);
     if (Options.bloom) FX.bloom(ctx, (theme === 'ballroom' ? 0.4 - 0.34 * Ball.FL.a : this.room.bloom ?? BLOOM[theme] ?? 1) * (tl ? 0.55 + 0.45 * Math.min(1, tl.night) : 1)); // Glühen über allem, was leuchtet (je Raum dämpfbar; in der Sonnenkathedrale am Tag nur halb: helle Wolken brauchen es nicht)
+    if (this.popLate) for (const e of this.ents) if (e instanceof Popup && !e.dead) e.paint(ctx);
     this.drawGates(ctx); // Fallgitter der Bosskammer (nach dem Licht: Eisen bleibt auch im dunklen Stollen sichtbar)
     if (theme === 'mirror') Mirror.capture(ctx); // Spiegelgalerie: dieses Bild spiegelt sich im nächsten (vor Blitz, Blutmond und Warnrand)
     if (this.bloodT > 0) this.drawBloodMoon(ctx, vw);
