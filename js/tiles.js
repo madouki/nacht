@@ -2,14 +2,24 @@
 'use strict';
 
 const Tiles = (() => {
-  const cache = {};
+  // Kacheln und Kulissen je Thema: die letzten Räume bleiben im Vorrat, ältere Themen geben ihre großen Bilder frei (js/speicher.js).
+  // own: während build() angelegte große Bilder – nur die gehören dem Thema allein (fertige Bilder aus bg3d.js bleiben unberührt)
+  let own = null;
+  const layerCs = (l) => [l.c, ...(l.frames || [])], cache = Speicher.vorrat(4, (t) => { for (const l of t.bg) for (const c of layerCs(l)) if (c && t.own.has(c)) Speicher.shrink(c); });
   let seed = 1;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const ri = (a, b) => a + Math.floor(rand() * (b - a + 1));
-  const C = (w, h) => Sprites.canvas(w, h);
+  const C = (w, h) => { const c = Sprites.canvas(w, h); if (own && w * h > 4096) own.add(c); return c; };
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
   const bay = (x, y) => BAY[(y & 3) * 4 + (x & 3)];
   function px(x, c, X, Y, w = 1, h = 1) { x.fillStyle = c; x.fillRect(X, Y, w, h); }
+  // Punkt mit Deckung dens (0–1): im Pixelbild gerastert (Muster an bx, by), im HD-Bild durchscheinend
+  function dp(x, c, X, Y, dens, bx = X, by = Y) {
+    if (dens <= 0) return;
+    if (!View.soft) { if (bay(bx, by) < dens) px(x, c, X, Y); return; }
+    if (dens >= 1) { px(x, c, X, Y); return; }
+    x.globalAlpha = dens; px(x, c, X, Y); x.globalAlpha = 1;
+  }
 
   const PALS = {
     courtyard: { a: ['#e0e0e8', '#acacb8', '#80808c', '#56566a', '#201c2c'], b: ['#d4d4e4', '#a0a0b8', '#747490', '#4c4c68', '#1c1c30'], moss: ['#2c6c1c', '#58a02c', '#9cd84c'] },
@@ -491,6 +501,7 @@ const Tiles = (() => {
 
   // ---------------- Hintergrund-Helfer ----------------
   function gradient(x, w, h, cols, y0 = 0) {
+    if (View.soft) { smooth(x, w, h, cols, y0); return; }
     const seg = h / (cols.length - 1);
     for (let y = 0; y < h; y++) {
       const f = y / seg, i = Math.min(cols.length - 2, Math.floor(f)), t = f - i;
@@ -512,7 +523,7 @@ const Tiles = (() => {
       const d = Math.hypot(X, y);
       if (d < r0 || d > r1) continue;
       const dens = (1 - (d - r0) / (r1 - r0)) * maxD;
-      if (bay(cx + X, cy + y) < dens) px(x, col, cx + X, cy + y);
+      dp(x, col, cx + X, cy + y, dens);
     }
   }
   function moon(x, cx, cy, r) {
@@ -524,7 +535,7 @@ const Tiles = (() => {
       if (q > 1) continue;
       const nz = Math.sqrt(1 - q), l = (-X / r * 0.55 - y / r * 0.45) * 0.8 + nz * 0.55;
       const k = Math.max(0, Math.min(4, Math.floor(l * 4.2 + bay(X + cx, y + cy) * 0.9)));
-      px(x, tones[k], cx + X, cy + y);
+      if (View.soft) { const v = Math.max(0, Math.min(4, l * 4.2 - 0.05)), a = Math.floor(v); px(x, tones[a], cx + X, cy + y); if (a < 4) dp(x, tones[a + 1], cx + X, cy + y, v - a); } else px(x, tones[k], cx + X, cy + y);
     }
     const k = r / 24;
     [[-8, -4, 5], [6, 6, 4], [-2, 10, 3], [9, -9, 3], [-12, 7, 2]].forEach(([a, b, s]) => {
@@ -548,7 +559,7 @@ const Tiles = (() => {
   function shade(x, w, h, col, from, to) { // geditherte Abdunklung zwischen y=from (voll) und y=to (keine)
     for (let y = Math.min(from, to); y <= Math.max(from, to); y++) {
       const t = 1 - Math.abs(y - from) / Math.abs(to - from);
-      for (let X = 0; X < w; X++) if (bay(X, y) < t * 0.75) px(x, col, X, y);
+      if (View.soft) { x.globalAlpha = Math.max(0, t * 0.75); px(x, col, 0, y, w, 1); x.globalAlpha = 1; } else for (let X = 0; X < w; X++) if (bay(X, y) < t * 0.75) px(x, col, X, y);
     }
   }
   // Rosette im Thronsaal: Lage in der Wandebene (512 px breit, Parallaxe 0.5) + Buntglas mit Bleiruten
@@ -669,7 +680,7 @@ const Tiles = (() => {
   function lightShaft(x, sx, sy, w, len, col, dens) {
     for (let i = 0; i < len; i++) for (let X = 0; X < w; X++) {
       const fade = 1 - i / len;
-      if (bay(sx + X + i, sy + i) < dens * fade) px(x, col, sx + X + Math.floor(i * 0.6), sy + i);
+      dp(x, col, sx + X + Math.floor(i * 0.6), sy + i, dens * fade, sx + X + i, sy + i);
     }
   }
   // Thronsaal: Säule aus blutrotem Marmor mit Goldkanneluren, vergoldetem Akanthus-Kapitell und Sockel
@@ -1294,18 +1305,20 @@ const Tiles = (() => {
   // Je Fenster: Bild mit Laibung (außen durchsichtig), Leuchtebene und Rohdaten (Farbe, Leuchten, Glasmaske) fürs Kaleidoskop
   // Gebaut wird schrittweise (ein Fenster je Schritt, ~0,1 s): glassHiStep() aus dem Vorbau der Regionskarte hält den Ladebalken
   // in Bewegung; glassWindowsHi() baut, was noch fehlt, auf einmal
-  let glassHi = null, glassHiJob = null;
+  // (13 MB: bleibt nur, solange Pendelhalle oder Kaleidoskop in der Nähe sind)
+  let glassHiJob = null; const glassHi = Speicher.vorrat(1, (l) => l.forEach(w => { Speicher.shrink(w.c); Speicher.shrink(w.g); }));
   function glassHiStep() {
-    if (glassHi) return true;
+    if (glassHi.get('hi')) return true;
     if (!glassHiJob) glassHiJob = glassHiGen();
     const r = glassHiJob.next();
-    if (r.done) { glassHi = r.value; glassHiJob = null; return true; }
+    if (r.done) { glassHi.set('hi', r.value); glassHiJob = null; return true; }
     return false;
   }
   function glassWindowsHi() {
     while (!glassHiStep());
-    return glassHi;
+    return glassHi.get('hi');
   }
+  const glassHiFree = () => { if (Speicher.on()) glassHi.delete('hi'); };
   function* glassHiGen() {
     const sc = 2, W0 = 84, H0 = 196, A0 = Math.round(W0 * 0.866), FX = 7, FY = 56, RC = { x: W0 / 2, y: 27 }, RR = 14, WH = W0 * sc, HH = H0 * sc, FWs = FIG_W * sc;
     const SETS = [[[26, 52, 168], [168, 26, 44], [216, 160, 32], [120, 200, 240]], [[152, 22, 44], [26, 52, 168], [216, 160, 32], [252, 200, 120]],
@@ -1599,8 +1612,8 @@ const Tiles = (() => {
         const cx = ri(0, 511), cy = ri(-6, 40), rx = ri(14, 34), ry = ri(6, 14);
         for (let y = -ry; y <= ry; y++) for (let X = -rx; X <= rx; X++) {
           const q = (X * X) / (rx * rx) + (y * y) / (ry * ry);
-          if (q > 1 || bay(X + cx, y + cy) < (q - 0.7) * 3) continue;
-          px(sx2, y > ry * 0.45 ? '#241a46' : '#0e0a22', (cx + X + 512) % 512, cy + y);
+          if (q > 1) continue;
+          dp(sx2, y > ry * 0.45 ? '#241a46' : '#0e0a22', (cx + X + 512) % 512, cy + y, 1 - (q - 0.7) * 3, X + cx, y + cy);
         }
       }
       add('storm', sc, 0.08, { drift: 0.1, sail: 0.35 });
@@ -1609,7 +1622,7 @@ const Tiles = (() => {
         const y = ri(30, 96), x0 = ri(0, 511), len = ri(50, 140), th = ri(2, 4);
         for (let X = 0; X < len; X++) {
           const t = Math.sin(X / len * Math.PI), hh = Math.max(1, Math.round(th * t));
-          for (let k = 0; k < hh; k++) if (bay(X, k) < t * 0.9) px(cx, k === 0 ? '#34205a' : '#1e1440', (x0 + X) % 512, y + k);
+          for (let k = 0; k < hh; k++) dp(cx, k === 0 ? '#34205a' : '#1e1440', (x0 + X) % 512, y + k, t * 0.9, X, k);
         }
       }
       add('clouds', cl, 0.04, { drift: 0.04, sail: 0.18 });
@@ -1628,8 +1641,8 @@ const Tiles = (() => {
         const cx = ri(0, 511), cy = ri(10, 150), rx = ri(16, 40), ry = ri(6, 16);
         for (let y = -ry; y <= ry; y++) for (let X = -rx; X <= rx; X++) {
           const q = (X * X) / (rx * rx) + (y * y) / (ry * ry);
-          if (q > 1 || bay(X + cx, y + cy) < (q - 0.65) * 3) continue;
-          px(xc, y > ry * 0.4 ? '#1c0c30' : '#0c0618', (cx + X + 512) % 512, cy + y);
+          if (q > 1) continue;
+          dp(xc, y > ry * 0.4 ? '#1c0c30' : '#0c0618', (cx + X + 512) % 512, cy + y, 1 - (q - 0.65) * 3, X + cx, y + cy);
         }
       }
       add('clouds', cl, 0.06, { drift: 0.25 });
@@ -1655,7 +1668,7 @@ const Tiles = (() => {
           px(x, q > 0.85 ? '#1c0c08' : brick ? '#2c140c' : (bx + by) % 5 ? '#6c3c28' : '#7c4830', (bx + 512) % 512, by);
         }
       }
-      WINS.forEach(([wx, wy, ww, wh]) => { for (let k = 0; k < ww; k += 3) for (let y = wy + wh; y < wy + wh + ri(20, 60); y++) if (bay(wx + k, y) < 0.5) px(x, '#1c060c', wx + k + ri(-1, 1), y); }); // Wasserflecken
+      WINS.forEach(([wx, wy, ww, wh]) => { for (let k = 0; k < ww; k += 3) for (let y = wy + wh; y < wy + wh + ri(20, 60); y++) { const jx = View.soft ? 0 : bay(wx + k, y) < 0.5 ? ri(-1, 1) : 9; if (jx < 9) dp(x, '#1c060c', wx + k + jx, y, View.soft ? 0.45 : 1); } }); // Wasserflecken
       const crack = (X, Y, n, dir) => { for (let i = 0; i < n; i++) { px(x, '#08020a', X, Y); px(x, '#5c2430', X + 1, Y); Y++; X += dir * (rand() < 0.6 ? 1 : 0) + (rand() < 0.15 ? -dir : 0); if (rand() < 0.08) crackBranch(X, Y, ri(5, 14), -dir); } };
       const crackBranch = (X, Y, n, dir) => { for (let i = 0; i < n; i++) { px(x, '#08020a', X, Y); Y++; X += dir * (rand() < 0.5 ? 1 : 0); } };
       [[30, 4, 90, 1], [130, 0, 120, 1], [250, 10, 70, -1], [380, 0, 140, 1], [470, 30, 80, -1], [190, 150, 60, 1], [420, 170, 50, -1]].forEach(([X, Y, n, d]) => crack(X, Y, n, d));
@@ -1717,8 +1730,8 @@ const Tiles = (() => {
         const cx = ri(0, 511), cy = ri(10, 150), rx = ri(16, 40), ry = ri(6, 16);
         for (let y = -ry; y <= ry; y++) for (let X = -rx; X <= rx; X++) {
           const q = (X * X) / (rx * rx) + (y * y) / (ry * ry);
-          if (q > 1 || bay(X + cx, y + cy) < (q - 0.65) * 3) continue;
-          px(xc, y > ry * 0.4 ? '#1c0c30' : '#0c0618', (cx + X + 512) % 512, cy + y);
+          if (q > 1) continue;
+          dp(xc, y > ry * 0.4 ? '#1c0c30' : '#0c0618', (cx + X + 512) % 512, cy + y, 1 - (q - 0.65) * 3, X + cx, y + cy);
         }
       }
       add('clouds', cl, 0.06, { drift: 0.25 });
@@ -1763,7 +1776,7 @@ const Tiles = (() => {
           }
           X += bw + (lean ? 3 : 0);
         }
-        for (let X2 = x0; X2 < x1; X2++) for (let k = 0; k < 4; k++) if (bay(X2, y0 + k) < (4 - k) / 5) px(x, '#060201', X2, y0 + k); // Schatten unter dem Brett
+        for (let X2 = x0; X2 < x1; X2++) for (let k = 0; k < 4; k++) dp(x, '#060201', X2, y0 + k, (4 - k) / 5); // Schatten unter dem Brett
       };
       // Buchten zwischen den Pilastern (alle 128 px), oben über der Galerie und unten
       for (let b = 0; b < 4; b++) {
@@ -1828,13 +1841,13 @@ const Tiles = (() => {
       L.push({ name: 'stacks', custom: drawStacks3D, par: 1, c: C(1, 1) }); // PS2-3D: frei stehende Regale ragen aus den Pilastern
       L.push({ name: 'books', custom: drawBookFlock, par: 0.7, c: C(1, 1) }); // in der Ferne kreisen Bücherschwärme
     } else if (theme === 'mirror') { // Spiegelgalerie (Versailles): liegende Röhre im Tunnel, stehende im Schacht – beide spiegeln wirklich (js/mirror.js)
-      mirrorTower = mirrorTower || buildMirrorTower(); tubeTex(mirrorTower.c, mirrorTower.gc); if (Mode7.prepMirror) Mode7.prepMirror(); // beim Vorladen bauen, nicht im ersten Bild
+      if (!Speicher.on()) warmRoom({ theme, mtower: true }); if (Mode7.prepMirror) Mode7.prepMirror(); // beim Vorladen bauen, nicht im ersten Bild
       L.push({ name: 'mirrortube', custom: (ctx, cam, frame) => W.room.mtower ? drawMirrorTower(ctx, cam, frame) : W.room.mhall ? drawMirrorHall(ctx, cam, frame) : drawMirrorTunnel(ctx, cam, frame), par: 0.5, c: C(1, 1) });
     } else if (theme === 'kaleido') { // Kaleidoskop: liegende Buntglasröhre, Trommeln drehen gegeneinander (js/kaleido.js)
-      Kaleido.prewarm();
+      if (!Speicher.on()) Kaleido.prewarm();
       L.push({ name: 'kaleido', custom: (ctx, cam, frame) => Kaleido.drawTube(ctx, cam, frame), par: 0.5, c: C(1, 1) });
     } else if (theme === 'theater') { // Hoftheater: Foyer mit Marmor und Rundbogenfenstern, Zuschauerraum als Rund, das sich beim Laufen mitdreht (js/theater.js)
-      Theater.foyerTex(); Theater.roundTex(); // beim Vorladen malen
+      if (!Speicher.on()) { Theater.foyerTex(); Theater.roundTex(); } // beim Vorladen malen (Spar-Modus: nur den, den der Raum braucht – warmRoom)
       L.push({ name: 'theater', custom: (ctx, cam, frame) => W.room.round ? drawTheaterRound(ctx, cam, frame) : drawTheaterFoyer(ctx, cam, frame), par: 0.5, c: C(1, 1) });
     } else if (theme === 'lab') { // Galvani-Laboratorium: Gewitterhimmel, Backsteinwand, 3D-Halle mit Tank und Teslaspulen (js/lab.js)
       Lab.prewarm();
@@ -1856,16 +1869,21 @@ const Tiles = (() => {
         const cx = ri(0, 511), cy = ri(20, 110), rx = ri(20, 50), ry = ri(6, 14);
         for (let y = -ry; y <= ry; y++) for (let X = -rx; X <= rx; X++) {
           const q = (X * X) / (rx * rx) + (y * y) / (ry * ry);
-          if (q > 1 || bay(X + cx, y + cy) < (q - 0.5) * 2.4) continue;
-          px(xc, y < 0 ? '#2c2838' : '#201c2c', (cx + X + 512) % 512, cy + y);
+          if (q > 1) continue;
+          dp(xc, y < 0 ? '#2c2838' : '#201c2c', (cx + X + 512) % 512, cy + y, 1 - (q - 0.5) * 2.4, X + cx, y + cy);
         }
       }
       add('clouds', cl, 0.05, { drift: 0.12 });
       L.push({ name: 'rainOut', custom: drawRainOut, par: 0, c: C(1, 1) });
       const H = 320, c = C(512, H), x = c.getContext('2d');
       // Glasdach: Sprossenraster (durchsichtig), darüber gespannte Bogenbinder aus genietetem Eisen
+      if (View.soft) for (let Y = 0; Y < 44; Y++) for (let X = 0; X < 128; X++) { // HD-Bild: verwischte Flecken
+        const dirt = hn(X, Y, 17); if (dirt <= 0.86) continue;
+        const rr = 4 + hn(X, Y, 18) * 7, cx = X * 4 + 2, cy = Y * 4 + 2, col = dirt > 0.93 ? ['rgba(60,60,70,0.5)', 'rgba(60,60,70,0)'] : ['rgba(120,140,170,0.16)', 'rgba(120,140,170,0)'];
+        for (const o of [-512, 0, 512]) { if (cx + o + rr < 0 || cx + o - rr > 512) continue; const g = x.createRadialGradient(cx + o, cy, 0, cx + o, cy, rr); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g; x.fillRect(cx + o - rr, Math.max(0, cy - rr), rr * 2, Math.min(176, cy + rr) - Math.max(0, cy - rr)); }
+      }
       for (let Y = 0; Y < 176; Y++) for (let X = 0; X < 512; X++) {
-        const rib = X % 32 < 2 || Y % 24 < 2, dirt = hn(X >> 2, Y >> 2, 17);
+        const rib = X % 32 < 2 || Y % 24 < 2, dirt = View.soft ? 0 : hn(X >> 2, Y >> 2, 17);
         if (rib) px(x, (X % 32 === 0 || Y % 24 === 0) ? '#1c2a26' : '#2c3c36', X, Y);
         else if (dirt > 0.93) px(x, 'rgba(60,60,70,0.55)', X, Y); // Ruß auf dem Glas
         else if (dirt > 0.86) px(x, 'rgba(120,140,170,0.18)', X, Y);
@@ -2031,7 +2049,7 @@ const Tiles = (() => {
       const cl = C(512, 208), cx = cl.getContext('2d');
       for (let i = 0; i < 8; i++) {
         const y = ri(14, 70), x0 = ri(0, 511), len = ri(60, 150), th = ri(2, 3);
-        for (let X = 0; X < len; X++) { const t2 = Math.sin(X / len * Math.PI), hh = Math.max(1, Math.round(th * t2)); for (let k = 0; k < hh; k++) if (bay(X, k) < t2 * 0.85) px(cx, k === 0 ? '#2c4448' : '#14262a', (x0 + X) % 512, y + k); }
+        for (let X = 0; X < len; X++) { const t2 = Math.sin(X / len * Math.PI), hh = Math.max(1, Math.round(th * t2)); for (let k = 0; k < hh; k++) dp(cx, k === 0 ? '#2c4448' : '#14262a', (x0 + X) % 512, y + k, t2 * 0.85, X, k); }
       }
       add('clouds', cl, 0.04, { drift: 0.05 });
       L.push({ name: 'woods0', custom: (c2, cam, f) => PS2.drawWoods(c2, cam, f, 0), par: 0.2, c: C(1, 1) });
@@ -2062,8 +2080,8 @@ const Tiles = (() => {
         const cx = ri(0, 511), cy = ri(-6, 34), rx = ri(14, 34), ry = ri(6, 14);
         for (let y = -ry; y <= ry; y++) for (let X = -rx; X <= rx; X++) {
           const q = (X * X) / (rx * rx) + (y * y) / (ry * ry);
-          if (q > 1 || bay(X + cx, y + cy) < (q - 0.7) * 3) continue;
-          px(sx2, y > ry * 0.45 ? '#2a1240' : '#120620', (cx + X + 512) % 512, cy + y);
+          if (q > 1) continue;
+          dp(sx2, y > ry * 0.45 ? '#2a1240' : '#120620', (cx + X + 512) % 512, cy + y, 1 - (q - 0.7) * 3, X + cx, y + cy);
         }
       }
       add('storm', sc, 0.08, { drift: 0.32 });
@@ -2072,7 +2090,7 @@ const Tiles = (() => {
         const y = ri(28, 96), x0 = ri(0, 511), len = ri(50, 140), th = ri(2, 4);
         for (let X = 0; X < len; X++) {
           const t = Math.sin(X / len * Math.PI), hh = Math.max(1, Math.round(th * t));
-          for (let k = 0; k < hh; k++) if (bay(X, k) < t * 0.9) px(cx, k === 0 ? '#3c1450' : '#24083a', (x0 + X) % 512, y + k);
+          for (let k = 0; k < hh; k++) dp(cx, k === 0 ? '#3c1450' : '#24083a', (x0 + X) % 512, y + k, t * 0.9, X, k);
         }
       }
       add('clouds', cl, 0.04, { drift: 0.06 });
@@ -2113,9 +2131,9 @@ const Tiles = (() => {
       };
       const pk = C(512, 208), hp = peaks(6, 38, 150, 0.6, 1.2, 22);
       range(pk, hp, { face: ['#28163e', '#382252', '#52366c'], deep: '#2c1844', rim: '#5c4478', rimLit: '#b49cd4', snow: ['#6c5c8c', '#8c7cac', '#d0c0e8'] }, 84, { from: 120, len: 56, col: '#2c1642' });
-      add('peaks2d', pk, 0.06, { hidden: true }); // ersetzt durch die Low-Poly-Berge
+      add('peaks2d', pk, 0.06, { hidden: true, unused: true }); // ersetzt durch die Low-Poly-Berge
       L.push({ name: 'peaks', custom: drawMountains3D, par: 0.06, c: C(1, 1) });
-      if (!mtnBands) { mtnBands = MTN.map(buildMtnBand); mtnMist = buildMtnMist(); } // beim Vorladen bauen, nicht im ersten Bild (~0,1 s)
+      mtnArt(); // beim Vorladen bauen, nicht im ersten Bild (~0,1 s)
       const mt = C(512, 208), mx = mt.getContext('2d'), hm = peaks(8, 92, 176, 0.45, 0.85, 14);
       range(mt, hm, { face: ['#10061a', '#1a0a26', '#2a1238'], deep: '#14081e', rim: '#30163e', rimLit: '#6c2a58' }, 0, { from: 162, len: 46, col: '#2a1238' });
       for (let i = 0; i < 80; i++) { // Tannen auf den unteren Hängen
@@ -2132,7 +2150,7 @@ const Tiles = (() => {
       }
       px(fx2, '#06020a', 0, 198, 512, 10);
       for (let Y = 176; Y < 208; Y++) for (let X = 0; X < 512; X++) if (bay(X, Y) < (Y - 176) / 64 * 0.65 && hn(X >> 3, Y >> 2, 21) > 0.3) px(fx2, '#2a1438', X, Y); // Bodennebel
-      add('forest', fo, 0.18, { hidden: true }); // ersetzt durch den Low-Poly-Wald
+      add('forest', fo, 0.18, { hidden: true, unused: true }); // ersetzt durch den Low-Poly-Wald
       L.push({ name: 'forest3d', custom: (c2, cam, f) => PS2.drawForest(c2, cam, f, 0), par: 0.18, c: C(1, 1) }); // ferne Tannen hinter der Burg
       const cs = C(512, 208), x2 = cs.getContext('2d'), col = '#12061a';
       const tower = (tx, ty, tw, roof) => {
@@ -2156,7 +2174,7 @@ const Tiles = (() => {
         for (let y = 0; y < 8; y++) { const half = Math.round(Math.sqrt(Math.max(0, 25 - (y - 4) ** 2))); px(x2, col, 80 + a * 14, 154 + y, 7 - half, 1); px(x2, col, 87 + a * 14 + half, 154 + y, 7 - half, 1); }
       }
       for (let i = 0; i < 22; i++) { const wx = 160 + ri(0, 280), wy = 125 + ri(0, 50); px(x2, '#f8b800', wx, wy, 1, 2); }
-      add('castle2d', cs, 0.25, { hidden: true }); // ersetzt durch die Low-Poly-Burg
+      add('castle2d', cs, 0.25, { hidden: true, unused: true }); // ersetzt durch die Low-Poly-Burg
       L.push({ name: 'castle', custom: drawCastle3D, par: 0.25, c: cs });
       if (!castleArt) castleArt = buildCastleArt(); // beim Vorladen bauen
       const nr = C(512, 208), x3 = nr.getContext('2d');
@@ -2235,7 +2253,8 @@ const Tiles = (() => {
             for (let y = Y0; y < Y0 + h; y++) for (let X = X0; X < X0 + w; X++) { // Rautenscheiben, Bleiruten, bunter Randstreifen
               if (!inside(X, y)) continue;
               const edge = !inside(X - 3, y) || !inside(X + 3, y) || !inside(X, y - 3), lead = (X - X0 + y) % 7 === 0 || (X - X0 - y + 700) % 7 === 0;
-              px(x, edge ? (Math.floor((y + X) / 6) % 2 ? '#a80020' : '#c89018') : lead ? '#06061a' : (y - Y0) / h > bay(X, y) ? '#101878' : '#060a3c', X, y);
+              px(x, edge ? (Math.floor((y + X) / 6) % 2 ? '#a80020' : '#c89018') : lead ? '#06061a' : '#060a3c', X, y);
+              if (!edge && !lead) dp(x, '#101878', X, y, (y - Y0) / h);
             }
             if (wi === 0) moon(x, wx + 22, 66, 7);
             for (let i = 0; i < 6; i++) px(x, '#fcfcfc', wx + ri(2, 29), ri(46, 120));
@@ -2302,8 +2321,7 @@ const Tiles = (() => {
       [[110, 28], [350, 36]].forEach(([wx, ww]) => { // gefrorene Wasserfälle
         for (let Y = 0; Y < 208; Y++) for (let X = 0; X < ww; X++) {
           const u = X / ww, w2 = Math.sin(u * Math.PI), wob = Math.sin(Y * 0.09 + X * 0.3) * 0.08;
-          if (bay(wx + X, Y) > w2 * 0.9 + wob) continue;
-          px(x, (X * 3 + (Y >> 1)) % 11 === 0 ? '#f0fcff' : u < 0.25 ? '#b4e4f8' : u > 0.8 ? '#3c7cb0' : '#78bce4', wx + X, Y);
+          dp(x, (X * 3 + (Y >> 1)) % 11 === 0 ? '#f0fcff' : u < 0.25 ? '#b4e4f8' : u > 0.8 ? '#3c7cb0' : '#78bce4', wx + X, Y, w2 * 0.9 + wob);
         }
       });
       add('far', f, 0.3, { vtile: true });
@@ -2456,7 +2474,8 @@ const Tiles = (() => {
 
   // ---------------- Aufbau & Zeichnen ----------------
   function build(theme) {
-    if (cache[theme]) return cache[theme];
+    const have = cache.get(theme); if (have) return have;
+    const outer = own; own = new Set();
     seed = 42;
     const p = PALS[theme];
     const gen = { kaleido: (o) => marble(p.a, o), gallery: (o) => marble(p.a, o), bridge: (o) => stone(p.a, o), vortex: (o) => stone(p.a, o), courtyard: (o) => stone(p.a, o), forest: () => earth(p.a), expo: (o) => stone(p.a, o), hall: (o) => bricks(p.a, o), cave: () => rock(p.a), crypt: (o) => bricks(p.a, o), tower: (o) => stone(p.a, o), throne: (o) => bricks(p.a, o), glass: (o) => marble(p.a, o), foyer: (o) => checker(o), library: (o) => parquet(o), ship: () => planks(p.a, { hull: true }), cathedral: (o) => marble(p.a, o), spire: (o) => marble(p.a, o), ballroom: (o) => marble(p.a, o), ice: (o) => iceTile(p.a, o), hotel: () => parquet({}), station: (o) => bricks(p.a, o), mirror: () => mirrorTile(false), theater: (o) => marble(p.a, o), lab: (o) => bricks(p.a, o), werk: (o) => Werk.tile('ground', o), passage: (o) => Passage.tile('ground', o) }[theme];
@@ -2484,8 +2503,9 @@ const Tiles = (() => {
       bg: buildBg(theme), crate: theme === 'ship' ? crate(p.b) : null,
       B: theme === 'library' ? [0, 1, 2, 3].map(() => bookcase(false)) : null, Btop: theme === 'library' ? [0, 1, 2, 3].map(() => bookcase(true)) : null,
     };
-    cache[theme] = t;
-    return t;
+    t.own = own; own = outer;
+    if (Speicher.on()) for (const l of t.bg) if (l.unused) Speicher.shrink(l.c); // durch 3D ersetzte alte Ebenen (nur noch für die Zufallsfolge gebaut)
+    return cache.set(theme, t);
   }
 
   function layer(theme, name) { return build(theme).bg.find(l => l.name === name); }
@@ -2565,6 +2585,10 @@ const Tiles = (() => {
     }
   }
 
+  function enlarge(ctx, c, w, h, y, step) { // Puffer w×h (je Zeile step ausgelassen) auf doppelte Breite und Höhe
+    if (!View.soft) { ctx.drawImage(c, 0, 0, w, h, 0, y, w * 2, h * 2); return; }
+    const n = Math.ceil(h / step); ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, w, n, 0, y, w * 2, n * step * 2); ctx.imageSmoothingEnabled = false;
+  }
   // Burghof: Mode-7-Bodennebel – eine perspektivische Nebelebene, die zum Horizont hin flach wird und langsam heranrollt
   // (halbe Auflösung, jede Bildzeile in die Ebene zurückgerechnet; nahtloses Rauschen in drei Oktaven)
   let fogTex = null, fogBuf = null;
@@ -2587,7 +2611,7 @@ const Tiles = (() => {
     if (step > 1) d.fill(0);
     for (let j = 0; j < h; j += step) {
       const yy = j * 2 + 1, dist = 900 / (yy + 5), sc = dist / 210, fade = Math.min(1, yy / 26) * (0.5 + 0.5 * Math.min(1, (h * 2 - yy) / 50)) * 0.62;
-      const v = ((dist + frame * 0.35) & 127) * 128, du = 2 * sc, row = j * w;
+      const v = ((dist + frame * 0.35) & 127) * 128, du = 2 * sc, row = (View.soft ? j / step : j) * w;
       let u = (-View.w / 2) * sc + cx * sc * 0.2 + frame * 0.12 + cx + 4096;
       for (let i = 0; i < w; i++, u += du) {
         const a = (fogTex[v + ((u | 0) & 127)] * fade) | 0;
@@ -2595,7 +2619,7 @@ const Tiles = (() => {
       }
     }
     fogBuf.x.putImageData(fogBuf.img, 0, 0);
-    ctx.drawImage(fogBuf.c, 0, 0, w, h, 0, HZ, w * 2, h * 2);
+    enlarge(ctx, fogBuf.c, w, h, HZ, step);
   }
 
   // Grotte: Glanzlichter stürzen den Wasserfall hinab (eigene Ebene, gleiche Parallaxe wie die Säulen)
@@ -3031,10 +3055,11 @@ const Tiles = (() => {
     x.putImageData(img, 0, 0);
     return c;
   }
-  let mtnBands = null, mtnMist = null, mtnBuf = null;
+  let mtnBuf = null;
+  const mtnStore = Speicher.vorrat(3, (m) => m.bands.forEach(b => { Speicher.shrink(b.c); Speicher.shrink(b.f); }));
+  const mtnArt = () => mtnStore.get('m') || mtnStore.set('m', { bands: MTN.map(buildMtnBand), mist: buildMtnMist() });
   function drawMountains3D(ctx, cam, frame) {
-    if (!mtnBands) { mtnBands = MTN.map(buildMtnBand); mtnMist = buildMtnMist(); }
-    const w = View.w, MM = 24, flash = FX.stormOn(W.storm) ? 1 : 0;
+    const { bands: mtnBands, mist: mtnMist } = mtnArt(), w = View.w, MM = 24, flash = FX.stormOn(W.storm) ? 1 : 0;
     if (!mtnBuf) mtnBuf = {};
     PS2.shiftCache(ctx, mtnBuf, { w, h: 208, dv: 1, M: MM, par: 0.085, tol: View.lite ? 16 : 10, camX: cam.x, key: w + '|' + flash, soft: 0, draw: (x) => { // nur Bildkopien: jede Kette mit eigener Parallaxe
       MTN.forEach((B, i) => {
@@ -3534,12 +3559,12 @@ const Tiles = (() => {
     }
     const HZ = 122, w = Math.ceil(View.w / 2), h = 104;
     if (!streamBuf || streamBuf.w !== w) { const c = C(w, h), x = c.getContext('2d'), img = x.createImageData(w, h); streamBuf = { w, c, x, img, d: new Int32Array(img.data.buffer) }; }
-    if (View.lite && (frame & 1) && streamBuf.done) { ctx.drawImage(streamBuf.c, 0, 0, w, h, 0, 0, w * 2, h * 2); return; }
-    streamBuf.done = true;
+    if (View.lite && (frame & 1) && streamBuf.done === 1 + View.soft) { enlarge(ctx, streamBuf.c, w, h, 0, 2); return; }
+    streamBuf.done = 1 + View.soft;
     const d = streamBuf.d, flash = FX.stormOn(W.storm) ? 1 : 0, step = View.lite ? 2 : 1;
     if (step > 1) d.fill(0);
     for (let j = 0; j < h; j += step) {
-      const y = j * 2 + 1, below = y > HZ, yy = Math.abs(y - HZ), row = j * w;
+      const y = j * 2 + 1, below = y > HZ, yy = Math.abs(y - HZ), row = (View.soft ? j / step : j) * w;
       if (yy < 2) { d.fill(0, row, row + w); continue; }
       const dist = (below ? 900 : 2200) / (yy + 3), sc = dist / 240, du = 2 * sc;
       const fade = Math.min(1, (yy - 1) / 26);
@@ -3557,7 +3582,7 @@ const Tiles = (() => {
       }
     }
     streamBuf.x.putImageData(streamBuf.img, 0, 0);
-    ctx.drawImage(streamBuf.c, 0, 0, w, h, 0, 0, w * 2, h * 2);
+    enlarge(ctx, streamBuf.c, w, h, 0, step);
   }
   // Brückenpfeiler unter dem Deck (Parallaxe 1): wuchtige Pfeiler mit Gewölbeansätzen, nach unten im Dunst verschwindend
   let pierImg = null;
@@ -3597,7 +3622,7 @@ const Tiles = (() => {
     }
     const HZ = 112, w = Math.ceil(View.w / 2), h = HZ >> 1;
     if (!cloudBuf || cloudBuf.w !== w) { const c = C(w, h), x = c.getContext('2d'), img = x.createImageData(w, h); cloudBuf = { w, c, x, img, d: new Int32Array(img.data.buffer) }; }
-    if (View.lite && (frame & 1) && cloudBuf.done) { ctx.drawImage(cloudBuf.c, 0, 0, w, h, 0, 0, w * 2, h * 2); return; }
+    if (View.lite && (frame & 1) && cloudBuf.done) { enlarge(ctx, cloudBuf.c, w, h, 0, 1); return; }
     cloudBuf.done = true;
     const d = cloudBuf.d;
     for (let j = 0; j < h; j++) {
@@ -3612,7 +3637,7 @@ const Tiles = (() => {
       }
     }
     cloudBuf.x.putImageData(cloudBuf.img, 0, 0);
-    ctx.drawImage(cloudBuf.c, 0, 0, w, h, 0, 0, w * 2, h * 2);
+    enlarge(ctx, cloudBuf.c, w, h, 0, 1);
   }
 
   // ---------------- Glasturm als Röhre (Mode 7): senkrechte Achse, Blick von innen auf die Wand ----------------
@@ -3636,9 +3661,9 @@ const Tiles = (() => {
     for (let x = 0; x < w; x++) { gx.fillStyle = `rgba(6,2,12,${(0.08 + sh[x] * 0.42).toFixed(3)})`; gx.fillRect(x, 0, 1, 1); } // ferne Wand im Dunst
     return (tubeTab = { w, u, s, sh, shade: gr });
   }
-  const tubeTxs = new Map(); let tubeOut = null; // je Röhrentextur eigene Leuchtstufen (Glasturm und Spiegelschacht verdrängen sich nicht)
+  const tubeTxs = Speicher.vorrat(1, () => {}); let tubeOut = null; // je Röhrentextur eigene Leuchtstufen (Glasturm und Spiegelschacht verdrängen sich nicht)
   function tubeTex(tex, glow) { // Textur in 5 Leuchtstufen (Glas + Leuchtebene × Stärke) – pro Bild nur nachschlagen
-    if (tubeTxs.has(tex)) return tubeTxs.get(tex);
+    const have = tubeTxs.get(tex); if (have) return have;
     const w = tex.width, h = tex.height, a = tex.getContext('2d').getImageData(0, 0, w, h).data, g = glow.getContext('2d').getImageData(0, 0, w, h).data;
     const levels = [0.1, 0.18, 0.26, 0.34, 0.8].map(k => {
       const out = new Int32Array(w * h);
@@ -3762,9 +3787,16 @@ const Tiles = (() => {
   // Spiegeltunnel: Mode-7-Röhre, die sich um ihre Längsachse dreht (wie der Seelenstrudel), aus riesigen Arkadenspiegeln (mode7.js)
   function drawMirrorTunnel(ctx, cam, frame) { Mirror.reflect(ctx, 'v'); Mode7.drawTunnel(ctx, View.w, frame, 1, 'mirror'); Mirror.drawLusters(ctx, cam, frame, 'v'); }
   // Spiegelschacht: gebaut wie der Glasturm – stehende Röhre, die sich auf den Treppen mitdreht – nur mit Spiegeln statt Buntglas
-  let mirrorTower = null;
+  const mirrorArt = Speicher.vorrat(2, (m) => { Speicher.shrink(m.c); Speicher.shrink(m.gc); });
+  const mirrorTowerArt = () => mirrorArt.get('turm') || mirrorArt.set('turm', buildMirrorTower());
+  // Große Bilder, die nur zu einem einzelnen Raum gehören (nicht zum ganzen Thema): während der Blende bauen statt im ersten Bild
+  function warmRoom(def) {
+    if (def.theme === 'mirror' && def.mtower) { const m = mirrorTowerArt(); tubeTex(m.c, m.gc); }
+    if (def.theme === 'theater') { if (def.round) { const R = Theater.roundTex(); tubeTex(R.c, R.gc); } else Theater.foyerTex(); }
+    if (def.theme === 'kaleido') Kaleido.prewarm();
+  }
   function drawMirrorTower(ctx, cam, frame) {
-    if (!mirrorTower) mirrorTower = buildMirrorTower();
+    const mirrorTower = mirrorTowerArt();
     Mirror.reflect(ctx, 'h');
     drawGlassTube(ctx, cam, frame, mirrorTower.c, mirrorTower.gc);
     Mirror.drawLusters(ctx, cam, frame, 'h');
@@ -3772,9 +3804,8 @@ const Tiles = (() => {
   // Spiegelkabinett: gerade Galerie wie die Galerie des Glaces – Rückwand aus riesigen Arkadenspiegeln zwischen Pilastern aus
   // Rance-Marmor, darüber Gesims und Deckenfresko in Goldrahmen, unten ein Sockel mit Goldleiste. Die Spiegel zeigen den ganzen
   // Saal noch einmal (Mirror.reflect 'hall'), samt Held und Doppelgänger; die Wand zieht mit halber Geschwindigkeit vorbei.
-  let mirrorHall = null;
   function drawMirrorHall(ctx, cam, frame) {
-    if (!mirrorHall) mirrorHall = buildMirrorHall();
+    const mirrorHall = (mirrorArt.get('halle') || mirrorArt.set('halle', { c: buildMirrorHall(), gc: null })).c;
     Mirror.reflect(ctx, 'hall');
     const off = ((Math.floor(cam.x * 0.5) % 512) + 512) % 512;
     for (let x = -off; x < View.w; x += 512) ctx.drawImage(mirrorHall, x, 0);
@@ -3902,7 +3933,7 @@ const Tiles = (() => {
   }
 
   // ---------------- Vordergrund-Silhouetten (Parallax 1.3) ----------------
-  const fronts = {};
+  const fronts = Speicher.vorrat(2);
   function buildFront(theme) {
     seed = 913;
     const c = C(640, 208), x = c.getContext('2d'), dark = '#05020a';
@@ -3976,7 +4007,7 @@ const Tiles = (() => {
     if (room.theme === 'ship') { drawShipFront(ctx, room, cam, W.frame); return; }
     if (room.theme === 'glass' || room.mtower) { drawGlassFront(ctx, room, cam); return; }
     frontA += ((W.arenaOn && !W.room.mini ? 0.2 : 1) - frontA) * 0.06; // im Bosskampf treten die Vordergrund-Silhouetten zurück
-    const c = fronts[room.theme] || (fronts[room.theme] = buildFront(room.theme));
+    const c = fronts.get(room.theme) || fronts.set(room.theme, buildFront(room.theme));
     const off = ((Math.floor(cam.x * 1.3) % 640) + 640) % 640;
     ctx.globalAlpha = frontA;
     for (let x = -off; x < View.w; x += 640) ctx.drawImage(c, x, 0);
@@ -4076,7 +4107,7 @@ const Tiles = (() => {
     }
   }
   // getönte Kopien der Kacheln (0 = Oberseite aufgehellt, 1 = Seite, 2 = Unterseite), einmal erzeugt
-  const tonedC = new Map();
+  const tonedC = new WeakMap(); // verschwinden mit ihrer Kachel
   function toned(img, tone) {
     let arr = tonedC.get(img);
     if (!arr) {
@@ -4147,5 +4178,5 @@ const Tiles = (() => {
     }
   }
 
-  return { build, drawBg, drawTiles, drawFront, layer, drawLayer, shipLights, drawCloud7, drawGlassRays, drawPortal, glassWins: () => glassWins, glassHi: glassWindowsHi, glassHiStep }; // glassWins: Fenster des Glasturms (das Kaleidoskop leiht sie sich)
+  return { build, drawBg, drawTiles, drawFront, layer, drawLayer, shipLights, drawCloud7, drawGlassRays, drawPortal, glassWins: () => glassWins, glassHi: glassWindowsHi, glassHiStep, glassHiFree, warmRoom }; // glassWins: Fenster des Glasturms (das Kaleidoskop leiht sie sich)
 })();

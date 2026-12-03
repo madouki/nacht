@@ -1,53 +1,77 @@
-// Riegeltür (Abkürzungen im Schloss, Logik in castle.js): Eichentür aus Blender (tools/blender/riegel_bl.py → pack_riegel.py →
-// img/riegel3d.png) in einem Steinbogen aus den Farben des Raums. Hinter der offenen Tür führt eine Wendeltreppe ins Licht.
-// o: { k: 0–1 Öffnung, slide: 0–1 Riegel geschoben, bolt: Riegel sichtbar, far: von dieser Seite verschlossen (Schild), t: Bildzähler }
+// Klappen (Abkürzungen im Schloss, Logik in castle.js): Falltür im Boden, Luke in der Decke und der Hebel, der sie öffnet. Bilder aus
+// Blender (tools/blender/klappe_bl.py → pack_klappe.py → img/klappe3d.png). Dazu die Torhäuser an Eis- und Sonnenturm (gate)
+// und die Dornenranken vor dem Wintergarten (vines).
+// o: { k: 0–1 Öffnung, far: von dieser Seite verschlossen, depth: Tiefe des Schachts in Pixeln, t: Bildzähler }
 'use strict';
 const Riegel = (() => {
-  const MAP = {"bolt_0":[0,0,28,9],"door_0":[29,0,34,48],"door_1":[64,0,34,48],"door_2":[99,0,34,48],"door_3":[134,0,34,48],"door_4":[169,0,34,48]};
+  const KMAP = {"ce_0":[0,0,40,30],"ce_1":[41,0,40,30],"ce_2":[82,0,40,30],"ce_3":[123,0,40,30],"cx_0":[164,0,40,30],"fl_0":[205,0,40,20],"fl_1":[246,0,40,20],"fl_2":[287,0,40,20],"fl_3":[328,0,40,20],"fx_0":[369,0,40,20],"lv_0":[410,0,32,32],"lv_1":[443,0,32,32],"lv_2":[476,0,32,32],"lv_3":[509,0,32,32],"lv_4":[542,0,32,32]};
   const C = {}, img = new Image();
-  img.onload = () => { for (const n in MAP) { const r = MAP[n], c = Sprites.canvas(r[2], r[3]); c.getContext('2d').drawImage(img, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); C[n] = c; } };
-  img.src = 'img/riegel3d.png?v=' + (window.BUILD || '');
-  // Rundbogen aus Pixelzeilen: Halbkreis oben (Radius r), darunter gerade Wangen bis zum Boden
-  const arch = (ctx, cx, top, r, bot, col) => {
-    ctx.fillStyle = col;
-    for (let y = 0; y < r; y++) { const h = Math.round(Math.sqrt(r * r - (r - y - 0.5) * (r - y - 0.5))); ctx.fillRect(cx - h, top + y, h * 2, 1); }
-    ctx.fillRect(cx - r, top + r, r * 2, bot - top - r);
+  img.onload = () => { for (const n in KMAP) { const r = KMAP[n], c = Sprites.canvas(r[2], r[3]); c.getContext('2d').drawImage(img, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); C[n] = c; } };
+  img.src = 'img/klappe3d.png?v=' + (window.BUILD || '');
+  const glint = (ctx, t, x0, w, y) => { // ein Glanz läuft über die Eisenbänder und zieht den Blick an
+    const ph = t % 170; if (ph < w) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff4d0'; ctx.fillRect(x0 + ph, y, 2, 3); ctx.globalAlpha = 1; }
   };
-  function stairs(ctx, cx, bot, k, t) { // Wendeltreppe hinter der Tür: Stufen steigen nach hinten an, Fackelschein von oben
-    arch(ctx, cx, bot - 46, 15, bot, '#0a0608');
-    const glow = (0.5 + 0.1 * Math.sin(t * 0.07)) * k;
-    for (let i = 0; i < 6; i++) { // von unten nach oben: jede Stufe schmaler, heller zum Licht hin
-      const w = 13 - i * 1.5, y = bot - 5 - i * 5, v = i / 5;
-      ctx.fillStyle = 'rgb(' + Math.round(34 + v * 96) + ',' + Math.round(24 + v * 58) + ',' + Math.round(22 + v * 26) + ')'; ctx.fillRect(Math.round(cx - w), y, Math.round(w * 2), 5);
-      ctx.fillStyle = 'rgb(' + Math.round(70 + v * 150) + ',' + Math.round(48 + v * 100) + ',' + Math.round(34 + v * 40) + ')'; ctx.fillRect(Math.round(cx - w), y, Math.round(w * 2), 1);
+  // Falltür: y = Bodenlinie. Offen hängen die Flügel nach unten, der Schacht darunter ist dunkel, von tief unten schimmert Licht
+  function floor(ctx, cx, y, o) {
+    const k = o.k || 0, t = o.t || 0, d = o.depth || 32;
+    if (k > 0) {
+      ctx.fillStyle = '#07050a'; ctx.fillRect(cx - 16, y, 32, d);
+      ctx.fillStyle = '#1c1620'; ctx.fillRect(cx - 16, y, 2, d); ctx.fillRect(cx + 14, y, 2, d); // Schachtwände
+      for (let i = 0; i < 4; i++) { ctx.globalAlpha = k * (0.07 + 0.015 * Math.sin(t * 0.06)) * (i + 1); ctx.fillStyle = '#fcb860'; ctx.fillRect(cx - 12 + i, y + d - 6 - (3 - i) * 5, 24 - i * 2, 6 + (3 - i) * 5); }
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = glow * 0.5; arch(ctx, cx, bot - 44, 9, bot - 28, '#fcb860');
-    ctx.globalAlpha = glow * 0.5; arch(ctx, cx, bot - 41, 5, bot - 31, '#fce8b0'); ctx.globalAlpha = 1;
+    const b = C[o.far && k === 0 ? 'fx_0' : 'fl_' + clamp(Math.round(k * 3), 0, 3)];
+    if (b) ctx.drawImage(b, cx - 20, y - 12); else if (k < 0.5) { ctx.fillStyle = '#4c3020'; ctx.fillRect(cx - 16, y - 1, 32, 5); ctx.fillStyle = '#2c1c14'; ctx.fillRect(cx, y - 1, 1, 5); } // bis das Bild geladen ist
+    if (!o.far && k === 0 && o.shine) glint(ctx, t, cx - 14, 28, y - 4);
   }
-  function draw(ctx, cx, bot, pc, o) {
-    const t = o.t || 0, k = o.k || 0, top = bot - 50;
-    arch(ctx, cx, top, 19, bot, pc.deep); arch(ctx, cx, top + 1, 18, bot, pc.light); arch(ctx, cx, top + 2, 17, bot, pc.mid); // Quaderring in den Steinfarben des Raums
-    ctx.fillStyle = pc.joint;
-    for (const a of [0.22, 0.62, 1.02, 1.42, 1.82, 2.22, 2.62, 3.0]) ctx.fillRect(Math.round(cx - Math.cos(a) * 17.5), Math.round(top + 19 - Math.sin(a) * 17.5), 1, 2);
-    for (let y = top + 22; y < bot - 3; y += 7) { ctx.fillRect(cx - 19, y, 3, 1); ctx.fillRect(cx + 16, y, 3, 1); }
-    ctx.fillStyle = pc.light; ctx.fillRect(cx - 3, top, 6, 4); ctx.fillStyle = pc.mid; ctx.fillRect(cx - 2, top + 1, 4, 3); // Schlussstein
-    arch(ctx, cx, bot - 47, 16, bot, pc.joint);
-    if (k > 0) stairs(ctx, cx, bot, k, t); else arch(ctx, cx, bot - 46, 15, bot, '#0a0608');
-    const fr = C['door_' + clamp(Math.round(k * 4), 0, 4)];
-    if (fr) ctx.drawImage(fr, cx - 17, bot - 48);
-    else if (k < 0.5) { arch(ctx, cx, bot - 46, 15, bot, '#4c3020'); ctx.fillStyle = '#2c1c14'; ctx.fillRect(cx - 1, bot - 46, 2, 46); } // bis das Bild geladen ist
-    if (o.far && k === 0) { // verschlossene Seite: Brett mit Warnzeichen, Spinnweben im Bogen
-      ctx.fillStyle = '#1c120c'; ctx.fillRect(cx - 9, bot - 37, 18, 11); ctx.fillStyle = '#8c6c44'; ctx.fillRect(cx - 8, bot - 36, 16, 9); ctx.fillStyle = '#a88858'; ctx.fillRect(cx - 8, bot - 36, 16, 1);
-      ctx.fillStyle = '#7c1c14'; for (let i = 0; i < 5; i++) { ctx.fillRect(cx - 3 + i, bot - 34 + i, 2, 1); ctx.fillRect(cx + 2 - i, bot - 34 + i, 2, 1); }
-      ctx.fillStyle = '#c8c8d0'; ctx.fillRect(cx - 7, bot - 35, 1, 1); ctx.fillRect(cx + 6, bot - 35, 1, 1); ctx.fillRect(cx - 7, bot - 29, 1, 1); ctx.fillRect(cx + 6, bot - 29, 1, 1);
-      ctx.globalAlpha = 0.34; ctx.fillStyle = '#d8d8e0'; for (let i = 0; i < 9; i++) { ctx.fillRect(cx - 13 + i, bot - 38 - i, 1, 1); ctx.fillRect(cx - 13, bot - 38 - i, i, 1 - (i % 3 ? 1 : 0)); } ctx.globalAlpha = 1;
+  // Luke: y = Unterkante der Decke. Darüber ein gemauerter Schacht, offen fällt warmes Licht herab
+  function ceil(ctx, cx, y, o) {
+    const k = o.k || 0, t = o.t || 0, d = Math.max(16, o.depth || 16);
+    ctx.fillStyle = '#07050a'; ctx.fillRect(cx - 16, y - d, 32, d);
+    ctx.fillStyle = '#2a222c'; ctx.fillRect(cx - 16, y - d, 2, d); ctx.fillRect(cx + 14, y - d, 2, d);
+    if (k > 0) {
+      const a = k * (0.15 + 0.05 * Math.sin(t * 0.06));
+      ctx.globalAlpha = a * 1.6; ctx.fillStyle = '#fcc878'; ctx.fillRect(cx - 13, y - d, 26, d);
+      for (let i = 0; i < 4; i++) { ctx.globalAlpha = a * (4 - i) / 5; ctx.fillStyle = '#fce0a8'; ctx.fillRect(cx - 14 + i * 2, y, 28 - i * 4, 8 + i * 7); }
+      ctx.globalAlpha = 1;
     }
-    if (o.bolt) { // Riegelbalken: rutscht nach rechts aus der linken Führung; ein Glanz läuft darüber und zieht den Blick an
-      const s = clamp(o.slide || 0, 0, 1), bx = Math.round(cx - 14 + s * 11), by = bot - 29, b = C.bolt_0;
-      if (b) ctx.drawImage(b, bx, by); else { ctx.fillStyle = '#5c5868'; ctx.fillRect(bx + 2, by + 3, 24, 3); }
-      if (!s) { const ph = t % 150; if (ph < 26) { ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff4d0'; ctx.fillRect(bx + 2 + ph, by + 3, 2, 3); ctx.globalAlpha = 1; } if (ph > 26 && ph < 42) { const r = ph < 34 ? ph - 26 : 42 - ph, x0 = bx + 14, y0 = by + 1; ctx.fillStyle = '#fff4d0'; ctx.fillRect(x0 - (r >> 1), y0, r | 1, 1); ctx.fillRect(x0, y0 - (r >> 1), 1, r | 1); } }
-    }
-    ctx.fillStyle = pc.joint; ctx.fillRect(cx - 19, bot - 2, 38, 2); ctx.fillStyle = pc.mid; ctx.fillRect(cx - 19, bot - 2, 38, 1); // Schwelle
+    const b = C[o.far && k === 0 ? 'cx_0' : 'ce_' + clamp(Math.round(k * 3), 0, 3)];
+    if (b) ctx.drawImage(b, cx - 20, y - 10); else if (k < 0.5) { ctx.fillStyle = '#4c3020'; ctx.fillRect(cx - 16, y - 5, 32, 6); ctx.fillStyle = '#2c1c14'; ctx.fillRect(cx, y - 5, 1, 6); }
+    if (!o.far && k === 0 && o.shine) glint(ctx, t, cx - 14, 28, y - 4);
   }
-  return { draw };
+  // Hebel: y = Boden, k = 0 (nach links gekippt) … 1 (umgelegt); wach: er lockt mit einem Funkeln am Knauf
+  function lever(ctx, cx, y, k, t, wach) {
+    const b = C['lv_' + clamp(Math.round(k * 4), 0, 4)];
+    if (b) ctx.drawImage(b, cx - 16, y - 31); else { ctx.fillStyle = '#5c5868'; ctx.fillRect(cx - 8, y - 6, 16, 6); ctx.fillRect(cx - 1, y - 20, 2, 14); }
+    if (!wach) return;
+    const ph = t % 110; if (ph < 18) { const r = ph < 9 ? ph : 18 - ph, x0 = cx - 11, y0 = y - 22; ctx.fillStyle = '#fff4d0'; ctx.fillRect(x0 - (r >> 1), y0, r | 1, 1); ctx.fillRect(x0, y0 - (r >> 1), 1, r | 1); }
+  }
+  // Torhaus an einem Turm (tools/blender/torhaus_bl.py → img/torhaus3d.png): y = Weg, x0 = Kachelgrenze, an der der Held vor dem Tor steht.
+  // Das Bild reicht 34 Pixel nach links (Mauerblock) und 22 nach rechts (Torwand, Schwelle)
+  const tor = new Image(); tor.src = 'img/torhaus3d.png?v=' + (window.BUILD || '');
+  function gate(ctx, x0, y, ice, t) {
+    if (tor.complete && tor.naturalWidth) ctx.drawImage(tor, ice ? 0 : 57, 0, 56, 84, x0 - 34, y - 80, 56, 84);
+    else { ctx.fillStyle = ice ? '#2c5c9c' : '#a88454'; ctx.fillRect(x0 - 30, y - 64, 30, 64); ctx.fillStyle = '#07050a'; ctx.fillRect(x0, y - 38, 10, 38); } // bis das Bild geladen ist
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.34 + 0.08 * Math.sin(t * 0.07) + 0.04 * Math.sin(t * 0.31); // Laterne und Schein aus dem Gang
+    ctx.drawImage(FX.disc(20, ice ? [120, 210, 255] : [255, 180, 90], [0.6, 0.4, 0.2, 0.06]), x0 - 4, y - 66);
+    ctx.drawImage(FX.disc(14, ice ? [60, 150, 255] : [255, 130, 50], [0.6, 0.4, 0.2, 0.06]), x0 - 5, y - 26);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  // Dornenranken vor dem Wintergarten (tools/blender/ranken_bl.py → img/ranken3d.png): x = Raumrand, y = Boden, k = 0 zu … 1 offen,
+  // left: am linken Rand. Beim Öffnen ziehen sich die Ranken streifenweise an den Rand zurück, dahinter blühen die Rosen auf
+  const thorns = new Image(); thorns.src = 'img/ranken3d.png?v=' + (window.BUILD || '');
+  const RW = 80, RH = 176;
+  function vines(ctx, x, y, k, left) {
+    if (!thorns.complete || !thorns.naturalWidth) { if (k < 1) { ctx.fillStyle = '#2c3c20'; ctx.fillRect(left ? x : x - 30, y - 120, 30, 120); } return; }
+    ctx.save(); ctx.translate(x, y - RH); if (left) ctx.scale(-1, 1);
+    if (k > 0.35) { ctx.globalAlpha = Math.min(1, (k - 0.35) / 0.45); ctx.drawImage(thorns, RW + 1, 0, RW, RH, -RW, 0, RW, RH); ctx.globalAlpha = 1; }
+    if (k <= 0) ctx.drawImage(thorns, 0, 0, RW, RH, -RW, 0, RW, RH);
+    else if (k < 1) for (let i = 0; i < 22; i++) { // unten und oben zuerst, die Mitte hält am längsten
+      const q = Math.max(0, Math.min(1, k * 2.1 - (1 - Math.abs(i - 12) / 12) * 0.9)), e = q * q * (3 - 2 * q);
+      if (e >= 1) continue;
+      ctx.globalAlpha = 1 - e * 0.85; ctx.drawImage(thorns, 0, i * 8, RW, 8, Math.round(-RW + e * (RW + 6)), i * 8, RW, 8);
+    }
+    ctx.restore();
+  }
+  return { floor, ceil, lever, gate, vines };
 })();

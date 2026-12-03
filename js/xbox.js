@@ -13,7 +13,7 @@ const XboxSafe = (() => {
   const recover = () => {
     if (on || reloading) return;
     try { const last = +sessionStorage.getItem('nachtmahr.gpuReload') || 0; if (Date.now() - last < 60000) return; sessionStorage.setItem('nachtmahr.gpuReload', String(Date.now())); } catch (e) { return; }
-    reloading = true;
+    reloading = true; try { if (typeof Flug !== 'undefined') Flug.mark('g'); } catch (e) { /* weiter */ }
     setTimeout(() => { try { if (typeof Game !== 'undefined' && Game.saveResume) Game.saveResume(); } catch (e) { /* weiter */ } location.reload(); }, 300);
   };
   if (typeof HTMLCanvasElement !== 'undefined') {
@@ -24,6 +24,7 @@ const XboxSafe = (() => {
       const ctx = gc.call(this, type, opts);
       if (side && ctx && !this.__xb) {
         this.__xb = 1;
+        if (typeof Speicher !== 'undefined') Speicher.add(this); // kurz nach dem Bemalen auswaschen (js/speicher.js)
         this.addEventListener('contextlost', () => { lost++; if (lostList.length < 24) lostList.push(this.width + 'x' + this.height); recover(); });
       }
       return ctx;

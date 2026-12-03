@@ -1,17 +1,17 @@
-// Licht, Vignette, Nebel und Umgebungspartikel. Alles gestuft + gedithert, damit es pixelig bleibt.
+// Licht, Vignette, Nebel und Umgebungspartikel. Im Pixelbild gestuft + gedithert, im HD-Bild (View.soft) weich.
 'use strict';
 
 const FX = (() => {
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
   const bayer = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
-  const cache = new Map();
+  const cache = Speicher.vorrat(2);
   const MASK = [1, 0.85, 0.62, 0.38, 0.16];
   const GLOW = [0.55, 0.34, 0.18, 0.07];
 
   // Gestufte Lichtscheibe mit gedithertem Übergang zwischen den Ringen.
   function disc(r, rgb, levels) {
     r = Math.max(2, r);
-    const key = r + '|' + rgb + '|' + levels.length + levels[0];
+    const soft = View.soft, key = (soft ? 's' : '') + r + '|' + rgb + '|' + levels.length + levels[0], N = levels.length;
     let c = cache.get(key);
     if (c) return c;
     const size = r * 2;
@@ -20,9 +20,13 @@ const FX = (() => {
     for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
       const dist = Math.hypot(px + 0.5 - r, py + 0.5 - r) / r;
       if (dist >= 1) continue;
-      const k = Math.floor(dist * levels.length + (bayer(px, py) - 0.5) * 0.95);
-      if (k >= levels.length) continue;
       const i = (py * size + px) * 4;
+      if (soft) { // zwischen den Stufenmitten weich überblendet, am Rand bis auf null
+        const q = dist * N - 0.5, k = Math.floor(q), f = q - k, a = k < 0 ? levels[0] : k >= N - 1 ? levels[N - 1] * Math.max(0, 1 - f * 2) : levels[k] + (levels[k + 1] - levels[k]) * f * f * (3 - 2 * f);
+        d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = Math.round(a * 255); continue;
+      }
+      const k = Math.floor(dist * N + (bayer(px, py) - 0.5) * 0.95);
+      if (k >= N) continue;
       d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = Math.round(levels[Math.max(0, k)] * 255);
     }
     x.putImageData(img, 0, 0);
@@ -33,14 +37,14 @@ const FX = (() => {
   const AMB = { kaleido: 0.3, expo: 0.3, forest: 0.36, cathedral: 0.06, spire: 0.05, gallery: 0.38, bridge: 0.26, library: 0.5, foyer: 0.6, glass: 0.24, ship: 0.32, vortex: 0.2, courtyard: 0.3, hall: 0.34, cave: 0.42, crypt: 0.42, tower: 0.36, throne: 0.3, ballroom: 0.34, ice: 0.36, hotel: 0.46, station: 0.42, mirror: 0.2, theater: 0.22, lab: 0.5, werk: 0.36, passage: 0.46 };
   const TINT = { kaleido: '24,6,40', expo: '0,12,30', forest: '0,12,18', cathedral: '40,10,0', spire: '40,10,0', gallery: '10,6,30', bridge: '18,0,34', library: '20,8,2', foyer: '8,4,26', glass: '20,8,40', ship: '4,6,30', vortex: '26,0,40', courtyard: '12,0,32', hall: '24,0,12', cave: '10,4,0', crypt: '0,6,28', tower: '8,8,20', throne: '28,0,14', ballroom: '26,4,32', ice: '0,14,40', hotel: '22,10,4', station: '8,10,26', mirror: '30,12,22', theater: '30,16,12', lab: '4,12,16', werk: '6,8,24', passage: '14,10,30' };
   const lc = Sprites.canvas(256, 208), lx = lc.getContext('2d');
-  let vignette = null;
+  let vignette = null, vigSoft = false;
 
   function makeVignette(w) {
     const c = Sprites.canvas(w, 208), x = c.getContext('2d'), img = x.createImageData(w, 208), d = img.data;
     for (let py = 0; py < 208; py++) for (let px = 0; px < w; px++) {
       const nx = (px - w / 2) / (w / 2), ny = (py - 104) / 104;
       const v = Math.max(0, Math.hypot(nx * 0.9, ny) - 0.62) * 1.4;
-      const a = Math.min(0.7, Math.floor((v + bayer(px, py) * 0.18) * 5) / 5);
+      const a = View.soft ? Math.min(0.7, v) : Math.min(0.7, Math.floor((v + bayer(px, py) * 0.18) * 5) / 5);
       d[(py * w + px) * 4 + 3] = Math.round(a * 255);
     }
     x.putImageData(img, 0, 0);
@@ -50,7 +54,7 @@ const FX = (() => {
   // lights: [{x, y, r, c:[r,g,b], a}] in Bildschirmkoordinaten (Spielfeld).
   let gc = null, gx = null; // Puffer für den Farbschein (nur wenn Figuren darin ausgespart werden)
   function render(ctx, lights, theme, amb, tint, figs) { // amb: Dunkelheit überschreiben (Gewitter: dunkel ↔ Blitz), tint: Farbe der Dunkelheit, figs: Figurenschutz (Rim.shield)
-    if (!vignette || lc.width !== View.w) { lc.width = View.w; vignette = makeVignette(View.w); }
+    if (!vignette || lc.width !== View.w || vigSoft !== View.soft) { lc.width = View.w; vigSoft = View.soft; vignette = makeVignette(View.w); }
     lx.globalCompositeOperation = 'source-over';
     lx.clearRect(0, 0, View.w, 208);
     lx.fillStyle = `rgba(${tint || TINT[theme] || '0,0,0'},${amb ?? AMB[theme] ?? 0.3})`;
@@ -85,7 +89,7 @@ const FX = (() => {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
-  const halos = new Map();
+  const halos = Speicher.vorrat(2);
   function halo(r, rgb) {
     const key = r + '|' + rgb;
     let c = halos.get(key);
@@ -99,10 +103,10 @@ const FX = (() => {
   }
 
   // ---------------- Nebel ----------------
-  const fogCache = {};
+  const fogCache = Speicher.vorrat(3);
   const FOG = { kaleido: [150, 110, 200, 0.26], expo: [150, 200, 180, 0.24], forest: [60, 116, 100, 0.42], bridge: [130, 90, 170, 0.42], ship: [90, 110, 180, 0.3], vortex: [160, 60, 220, 0.45], courtyard: [120, 70, 170, 0.5], cave: [70, 110, 60, 0.32], crypt: [90, 120, 220, 0.42], tower: [110, 110, 130, 0.22], ballroom: [150, 170, 236, 0.26], ice: [170, 220, 250, 0.3], lab: [110, 200, 170, 0.18], werk: [150, 146, 170, 0.26], passage: [170, 160, 200, 0.16] }; // Ballsaal: fahler Geisternebel über dem Parkett
   function fogStrip(theme) {
-    if (fogCache[theme]) return fogCache[theme];
+    const fk = (View.soft ? 's' : '') + theme, have = fogCache.get(fk); if (have) return have;
     const f = FOG[theme];
     if (!f) return null;
     const c = Sprites.canvas(512, 56), x = c.getContext('2d'), img = x.createImageData(512, 56), d = img.data;
@@ -119,14 +123,13 @@ const FX = (() => {
         }
       }
       v = Math.min(1, v * 0.8) * Math.min(1, py / 14);
-      const a = Math.floor((v + (bayer(px, py) - 0.5) * 0.35) * 4) / 4;
+      const a = View.soft ? v - 0.11 : Math.floor((v + (bayer(px, py) - 0.5) * 0.35) * 4) / 4;
       if (a <= 0) continue;
       const i = (py * 512 + px) * 4;
       d[i] = f[0]; d[i + 1] = f[1]; d[i + 2] = f[2]; d[i + 3] = Math.round(Math.min(1, a) * f[3] * 255);
     }
     x.putImageData(img, 0, 0);
-    fogCache[theme] = c;
-    return c;
+    return fogCache.set(fk, c);
   }
   // bottomY: Bildschirm-y der Raumunterkante (Nebel liegt am Boden des Raums)
   function drawFog(ctx, theme, cam, frame, bottomY = 208) {

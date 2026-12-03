@@ -1,5 +1,6 @@
 // Aufzug als Abkürzung (Schloss-Modus): ein Schachtraum mit einer Kabine, die man mit ↑/↓ fährt, und Haltestellen mit
-// Seitenausgängen in jedem Stockwerk. Steht der Held an einer Haltestelle neben dem leeren Schacht, holt ↑ die Kabine her.
+// Seitenausgängen in jedem Stockwerk. Nähert sich der Held einer Haltestelle, kommt die Kabine von selbst: beim Betreten des Raums
+// wartet sie schon dort, sonst fährt sie ab dem Bildrand herein (20261202: kein Warten mehr). ↑ ruft sie weiterhin.
 // Wie eine Abkürzung in SotN: von der verriegelten Seite aus (lock: 'top' | 'bottom') rührt sie sich erst, wenn man sie
 // einmal von der anderen Seite aus benutzt hat (Castle-Flag lift_<id>, bleibt im Spielstand).
 // Bau: .lift(x, [Standreihen der Haltestellen von oben nach unten], { id, start, lock, speed }) – die Kabine ist 3 Kacheln breit
@@ -11,7 +12,7 @@ class ShortcutLift extends Ent {
     const stops = d.stops.map(r => (r + 1) * T); // Kabinenboden je Haltestelle (px) = Füße des Helden
     const i0 = clamp(ShortcutLift.mem[d.id] ?? d.start ?? (d.lock === 'bottom' ? 0 : stops.length - 1), 0, stops.length - 1); // die Kabine bleibt, wo sie zuletzt hielt
     super(d.x * T, stops[i0], 48, 8);
-    this.kind = 'platform'; this.d = d; this.stops = stops; this.at = i0; this.to = i0; this.dx = 0; this.dy = 0; this.v = 0; this.hum = 0; this.lockT = 0;
+    this.kind = 'platform'; this.d = d; this.stops = stops; this.at = i0; this.to = i0; this.dx = 0; this.dy = 0; this.v = 0; this.hum = 0; this.lockT = 0; this.ready = false; this.holdT = 0;
   }
   get unlocked() { return !this.d.lock || typeof Castle === 'undefined' || !Castle.on || !!Castle.flags['lift_' + this.d.id]; }
   riding() { const p = W.player; return p && p.alive && p.onGround && Math.abs(p.feet - this.y) < 3 && p.cx > this.x - 2 && p.cx < this.x + this.w + 2; }
@@ -21,28 +22,40 @@ class ShortcutLift extends Ent {
     this.to = j; Audio8.sfx('chain'); Input.rumble(0.25, 0.2, 120);
     if (!this.unlocked && typeof Castle !== 'undefined' && Castle.on) { Castle.setFlag('lift_' + this.d.id); Game.note('liftOpen'); } // einmal gefahren: die Abkürzung ist offen
   }
+  stopOf(p) { return this.stops.findIndex(y => Math.abs(p.feet - y) < 12); } // Haltestelle, auf deren Höhe der Held steht
+  set(i) { this.y = this.stops[i]; this.at = this.to = i; this.v = 0; ShortcutLift.mem[this.d.id] = i; }
+  come(i) { // zur Haltestelle i: außer Sicht beginnt die Fahrt knapp vor dem Bildrand
+    const top = W.cam.y - 10, bot = W.cam.y + View.fh + 54, goal = this.stops[i];
+    if (this.y < top && goal > this.y) this.y = Math.min(goal, top); else if (this.y > bot && goal < this.y) this.y = Math.max(goal, bot);
+    this.go(i); if (this.to === i) this.v = Math.max(this.v, 5);
+  }
   update() {
     this.t++; this.dy = 0;
-    const p = W.player, P = Input.pressed;
+    const p = W.player, P = Input.pressed, I = Input.held;
     if (this.lockT > 0) this.lockT--;
+    if (!this.ready && p) { // Raum betreten: die Kabine wartet schon an der nächsten Haltestelle
+      this.ready = true;
+      if (this.unlocked && !this.riding()) { let b = 0; this.stops.forEach((y, i) => { if (Math.abs(y - p.feet) < Math.abs(this.stops[b] - p.feet)) b = i; }); this.set(b); }
+    }
     if (this.to === this.at) {
-      if (this.riding() && p.state === 'normal') { // auf der Kabine: ↑ hinauf, ↓ hinab zur nächsten Haltestelle
-        if (P.up) this.go(this.at - 1); else if (P.down && Input.held.down) this.go(this.at + 1);
-      } else if (p && p.alive && p.onGround && P.up) { // an einer Haltestelle neben dem Schacht: Kabine rufen
-        const i = this.stops.findIndex(y => Math.abs(p.feet - y) < 4);
-        if (i >= 0 && i !== this.at && Math.abs(p.cx - (this.x + this.w / 2)) < this.w / 2 + 5 * T) {
-          if (this.lockedSide(i)) { if (!this.lockT) { this.lockT = 90; Game.note('liftLocked'); Audio8.sfx('wall'); } }
-          else this.go(i);
+      if (this.riding() && p.state === 'normal') { // auf der Kabine: ↑ hinauf, ↓ hinab zur nächsten Haltestelle (halten: gleich weiter)
+        this.holdT = I.up || I.down ? this.holdT + 1 : 0;
+        if (P.up || (I.up && this.holdT > 12)) this.go(this.at - 1); else if ((P.down && I.down) || (I.down && this.holdT > 12)) this.go(this.at + 1);
+      } else if (p && p.alive && p.onGround) { // auf Höhe einer Haltestelle: die Kabine kommt von selbst
+        const i = this.stopOf(p);
+        if (i >= 0 && i !== this.at && Math.abs(p.cx - (this.x + this.w / 2)) < this.w / 2 + 13 * T) {
+          if (!this.lockedSide(i)) this.come(i);
+          else if (P.up && Math.abs(p.cx - (this.x + this.w / 2)) < this.w / 2 + 5 * T && !this.lockT) { this.lockT = 90; Game.note('liftLocked'); Audio8.sfx('wall'); }
         }
       }
       return;
     }
     const goal = this.stops[this.to], dist = goal - this.y, dir = Math.sign(dist);
-    this.v = Math.min((this.d.speed || 4.2) * 1.6, this.v + 0.24, Math.max(0.8, Math.abs(dist) * 0.085)); // anfahren, gleiten, sanft halten (speed: Höchsttempo, seit 20261120 × 1,6)
+    this.v = Math.min((this.d.speed || 4.2) * 2.3, this.v + 0.4, Math.max(0.9, Math.abs(dist) * 0.11)); // anfahren, gleiten, sanft halten
     const ny = Math.abs(dist) <= this.v ? goal : this.y + dir * this.v;
     this.dy = ny - this.y; this.y = ny; this.hum++;
     if (this.hum % 24 === 0) Audio8.sfx('cog');
-    if (ny === goal) { this.at = this.to; this.v = 0; ShortcutLift.mem[this.d.id] = this.at; Audio8.sfx('latch'); W.shake = Math.max(W.shake, 2); }
+    if (ny === goal) { this.at = this.to; this.v = 0; this.holdT = 0; ShortcutLift.mem[this.d.id] = this.at; Audio8.sfx('latch'); W.shake = Math.max(W.shake, 2); }
   }
   lightUp(L, cx, cy) { L.push({ x: this.x + this.w / 2 - cx, y: this.y - 34 - cy, r: 40, c: [252, 200, 120], a: 0.42 }); }
   draw(ctx) {

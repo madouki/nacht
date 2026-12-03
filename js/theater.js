@@ -19,10 +19,10 @@ const Theater = (() => {
   }
 
   // ---------------- Zuschauerraum: Mantel des Runds (1024 × 400, einmal herum; Bühne bei u 512, Kaiserloge bei u 0) ----------------
-  let round = null;
+  const round = Speicher.vorrat(1, (r) => { Speicher.shrink(r.c); Speicher.shrink(r.gc); });
   const TW = 1024, TH = 400, TOP = 104, TIER = 70, PITCH = 48;
   function roundTex() {
-    if (round) return round;
+    const have = round.get('r'); if (have) return have;
     const c = canvas(TW, TH), x = c.getContext('2d'), img = x.createImageData(TW, TH), d = img.data;
     const gc = canvas(TW, TH), gx = gc.getContext('2d'), gimg = gx.createImageData(TW, TH), gd = gimg.data;
     const put = (X, Y, col, glow) => {
@@ -111,14 +111,14 @@ const Theater = (() => {
       put(X, Y, mix(mix([86, 8, 22], [34, 2, 8], ty / 48), [150, 70, 40], lamp * 0.6), lamp > 0.2 ? [60 * lamp, 30 * lamp, 10 * lamp] : null);
     }
     x.putImageData(img, 0, 0); gx.putImageData(gimg, 0, 0);
-    return (round = { c, gc });
+    return round.set('r', { c, gc });
   }
 
   // ---------------- Foyer: weiße Marmorwand mit riesigen Rundbogenfenstern (512 × 208, Parallaxe 0.5) ----------------
-  let foyer = null;
+  const foyer = Speicher.vorrat(2);
   const WINX = [64, 192, 320, 448]; // Fenstermitten (für die Lichtstrahlen in grand.js Rays: 32, 160, 288, 416 bis Unterkante 176)
   function foyerTex() {
-    if (foyer) return foyer;
+    const have = foyer.get('f'); if (have) return have;
     const Wd = 512, Hd = 208, c = canvas(Wd, Hd), x = c.getContext('2d'), img = x.createImageData(Wd, Hd), d = img.data;
     const put = (X, Y, col) => { const i = (Y * Wd + X) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255; };
     for (let Y = 0; Y < Hd; Y++) for (let X = 0; X < Wd; X++) {
@@ -147,7 +147,7 @@ const Theater = (() => {
     }
     x.putImageData(img, 0, 0);
     x.globalCompositeOperation = 'multiply'; x.fillStyle = '#a89c98'; x.fillRect(0, 0, Wd, Hd); x.globalCompositeOperation = 'source-over'; // Marmor im Abendlicht: hell, aber nicht grell
-    return (foyer = c);
+    return foyer.set('f', c);
   }
   return { roundTex, foyerTex, WINX, TW, TH };
 })();

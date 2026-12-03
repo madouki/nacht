@@ -297,7 +297,7 @@ const PS2 = (() => {
   // jede Bildspalte zeigt die Wand unter dem Winkel asin(dx/R); Vorsprünge sind kleine Kästen mit Seitenflächen,
   // Gegner hinter dem Turm verschwinden. Dahinter kreist die Stadt (eine volle Turmrunde = ein voller Kreis).
   const Tower = (() => {
-    let tex = null, texKey = '', shade = null, shadeW = 0, shadeKey = '';
+    let tex = null, shade = null, shadeW = 0, shadeKey = '';
     const R = (room) => room.w * T / (Math.PI * 2);
     // Eisturm (Kapitel 3, abwärts): Mantel aus blauem Gletschereis – unregelmäßige Eisquader mit Lichtkante und Schattenfuge,
     // Risse, Reif, leuchtende Adern wie in der Eishöhle, alle 192 px ein vereister Ring mit Eiszapfen; die Textur schließt
@@ -442,16 +442,16 @@ const PS2 = (() => {
     function angleOf(room, cam, wx) { const C = room.w * T, rel = wrap(wx - (cam.x + View.w / 2) + C / 2, C) - C / 2; return rel / C * Math.PI * 2; }
     // Mantel-Texturen je Raum merken (bis zu vier): Eisturm, Eisrutsche & Co. wechseln sonst bei jedem Betreten den Mantel und
     // rechnen ihn im ersten Bild neu (~0,15–0,3 s Hänger); prewarm baut sie schon während der Regionskarte
-    const texC = new Map(), keyOf = (room) => room.w + 'x' + room.h + room.theme + (room.towerTex || '');
+    const texC = Speicher.vorrat(1), keyOf = (room) => room.w + 'x' + room.h + room.theme + (room.towerTex || '');
     function texFor(room, key = keyOf(room)) {
       let c = texC.get(key);
-      if (!c) { c = buildTex(room); texC.set(key, c); if (texC.size > 4) texC.delete(texC.keys().next().value); }
+      if (!c) { c = texC.set(key, buildTex(room)); if (texC.size > 4) texC.delete(texC.keys()[0]); }
       return c;
     }
     function prewarm(room) { texFor(room); }
     function draw(ctx, room, cam, frame, t) {
       const key = keyOf(room), ice = room.theme === 'ice';
-      if (!tex || texKey !== key) { tex = texFor(room, key); texKey = key; }
+      tex = texFor(room, key); // jedes Bild holen: hält den Mantel im Vorrat, solange man im Turm ist
       const w = View.w, r = R(room), cx = w / 2, C = room.w * T, camC = cam.x + w / 2;
       if (!shade || shadeW !== w || shadeKey !== key) { shadeFor(w, r, ice); shadeKey = key; }
       // Turmmantel: jede Spalte aus der abgewickelten Wand, zum Rand hin perspektivisch gestaucht (Ober- und Unterkante wölben sich)
@@ -470,7 +470,7 @@ const PS2 = (() => {
       // Vorsprünge: Kästen, die aus dem Mantel ragen (Vorderfläche, Seitenfläche zur Mitte, angedeutete Oberseite)
       const g = room.grid, y0 = Math.max(0, Math.floor(cam.y / T) - 2), y1 = Math.min(room.h - 1, Math.floor(cam.y / T) + 16), D = 14, items = [];
       for (let cy = y0; cy <= y1; cy++) for (let cxT = 0; cxT < room.w; cxT++) {
-        const ch = g[cy][cxT]; if (ch === '.') continue;
+        const ch = g[cy][cxT]; if (ch === '.' || ch === 'G') continue; // G: unsichtbar fest (Torhaus)
         const a0 = angleOf(room, cam, cxT * T), a1 = a0 + T / C * Math.PI * 2, am = (a0 + a1) / 2;
         if (Math.cos(am) < 0.08) continue;
         items.push([Math.cos(am), ch, cxT, cy, a0, a1]);
@@ -944,7 +944,7 @@ const PS2 = (() => {
   const chandView = (R) => { const S = 2, D = R * 9; return { S, Wc: Math.ceil((R * 2.3 + 16) * S), Hc: Math.ceil((R * 2.1 + 16) * S), cam: { x: 0, y: D * Math.tan(0.5), z: -D, yaw: 0, pitch: -0.5, f: D * 1.13 * S, near: 4, hy: 0.42 } }; };
   // Kleine Kronleuchter (6 Arme, 3 Ketten, Reif aus 18 Gliedern) sehen nach einer Dritteldrehung wieder gleich aus: jede der
   // CH_N Drehstellungen wird nur einmal gerastert – geteilt von allen Kronleuchtern gleicher Bauart – und danach nur kopiert
-  const CHC = new Map(), chN = (R) => (R > 30 ? 24 : 60), chPer = (R) => Math.PI * 2 / (R > 30 ? 5 : 3);
+  const CHC = Speicher.vorrat(2, (set) => set.f.forEach(c => Speicher.shrink(c))), chN = (R) => (R > 30 ? 24 : 60), chPer = (R) => Math.PI * 2 / (R > 30 ? 5 : 3);
   function chandFrame(R, tiers, lit, i) {
     const k = R + '|' + tiers + '|' + (lit ? 1 : 0);
     let set = CHC.get(k);

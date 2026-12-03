@@ -73,12 +73,18 @@ const Sprites = (() => {
   }
 
   function finish(c, outline = true) {
-    const w = c.width, h = c.height;
     const src = outline ? outlined(c) : c;
-    const f = canvas(src.width, src.height);
-    const fx = f.getContext('2d');
-    fx.translate(src.width, 0); fx.scale(-1, 1); fx.drawImage(src, 0, 0);
-    return { w, h, c: src, f, pad: outline ? 1 : 0, white: null };
+    return later({ w: c.width, h: c.height, c: src, f: null, pad: outline ? 1 : 0, white: null }, 'f', () => {
+      const f = canvas(src.width, src.height), fx = f.getContext('2d');
+      fx.translate(src.width, 0); fx.scale(-1, 1); fx.drawImage(src, 0, 0);
+      return f;
+    });
+  }
+  // Feld erst beim ersten Zugriff bauen (Spiegelbild, Weißblitz): die Hälfte aller Posen wird nie nach links oder weiß gezeichnet
+  function later(o, k, mk) {
+    let v = null;
+    Object.defineProperty(o, k, { enumerable: true, configurable: true, get: () => v || (v = mk()), set: (n) => { v = n; } });
+    return o;
   }
 
   // Bedarfs-Sprite: Leinwand, Kontur und Spiegelbild entstehen erst beim ersten Zugriff auf c/f (beim Zeichnen) – beim
@@ -116,7 +122,7 @@ const Sprites = (() => {
       x.fillStyle = '#fcfcfc'; x.fillRect(0, 0, c.width, c.height);
       return c;
     };
-    spr.white = { c: mk(spr.c), f: mk(spr.f), pv: spr.pv }; // pv: Drehpunkt (Salto-Nachbilder)
+    spr.white = later(later({ c: null, f: null, pv: spr.pv }, 'c', () => mk(spr.c)), 'f', () => mk(spr.f)); // pv: Drehpunkt (Salto-Nachbilder)
     return spr.white;
   }
 

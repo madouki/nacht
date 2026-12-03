@@ -47,7 +47,7 @@ const Trakt = (() => {
       // Eilgang: fährt der Held mit, läuft der ganze Umlauf gut dreimal so schnell (sonst steht man für vier Stockwerke zehn
       // Sekunden in der Kabine); in den Wenden gemächlicher. Wer eine Richtung hält, will aussteigen: dann bremst der Umlauf,
       // und die Aussteighilfe setzt den Helden am nächsten Stockwerk hinaus.
-      { const on = !!(c && c.pater === this), I = Input.held, want = !on ? this.speed : I.left || I.right ? 1.5 : c.seg === 1 || c.seg === 3 ? 2.8 : (this.d.fast || 4.4);
+      { const on = !!(c && c.pater === this), I = Input.held, near = p && p.alive && !on && p.cx > this.xu - 90 && p.cx < this.xd + 138, want = !on ? (near ? this.speed * 2.1 : this.speed) : I.left || I.right ? 1.5 : c.seg === 1 || c.seg === 3 ? 2.8 : (this.d.fast || 4.4);
         this.v += clamp(want - this.v, -0.16, 0.14); }
       if (c && c.pater === this) {
         // in der Kabine bleiben, solange daneben eine Decke vorbeizieht (sonst trüge die Kabine den Helden in die Mauer)

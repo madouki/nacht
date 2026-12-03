@@ -8,8 +8,8 @@ d, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
 JOBS = {
     'crypt_wall':   dict(sat=0.85, gain=1.28, top=0.82),
     'crypt_far':    dict(sat=0.7, gain=0.95, top=0.8, fog=(20, 30, 64), fk=0.36, ground=True),
-    'cave_far':     dict(sat=0.8, gain=0.72, top=0.85, fog=(14, 10, 8), fk=0.15),
-    'cave_pillars': dict(sat=0.75, gain=0.8, top=0.9),
+    'cave_far':     dict(sat=0.8, gain=0.72, top=0.85, fog=(14, 10, 8), fk=0.15, fine=True),
+    'cave_pillars': dict(sat=0.75, gain=0.8, top=0.9, fine=True),
     'tower_wall':   dict(sat=0.85, gain=1.0, top=0.85),
 }
 def small(name):
@@ -24,7 +24,7 @@ def small(name):
             r, g, b, a = q[x, y]
             q[x, y] = (min(255, r * 255 // a), min(255, g * 255 // a), min(255, b * 255 // a), 255) if a >= 128 else (0, 0, 0, 0)
     return sm
-def grade(im, sat=1.0, gain=1.0, top=1.0, fog=None, fk=0.0, **_):
+def grade(im, sat=1.0, gain=1.0, top=1.0, fog=None, fk=0.0, fine=False, **_):
     q = im.load(); W, H = im.size
     for y in range(H):
         g = gain * (top + (1 - top) * min(1.0, y / (H * 0.6)))
@@ -33,7 +33,7 @@ def grade(im, sat=1.0, gain=1.0, top=1.0, fog=None, fk=0.0, **_):
             if not a: continue
             l = 0.3 * r + 0.59 * gg + 0.11 * b; v = [(l + (c - l) * sat) * g for c in (r, gg, b)]
             if fog: v = [c * (1 - fk) + f * fk for c, f in zip(v, fog)]
-            q[x, y] = tuple(max(0, min(255, round(c / 4) * 4)) for c in v) + (255,)
+            q[x, y] = tuple(max(0, min(255, round(c) if fine else round(c / 4) * 4)) for c in v) + (255,)
     return im
 for name in sys.argv[3:] or JOBS:
     if not os.path.exists(os.path.join(d, name + '.png')): print('fehlt:', name); continue

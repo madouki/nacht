@@ -1,6 +1,6 @@
 // Schloss-Modus (Standard; ?arcade = lineares Arcade-Spiel – Plan in docs/SOTN-PLAN.md): aus den Kapiteln wird ein zusammenhängendes Schloss im Stil
 // von Symphony of the Night. Die Kapitel sind Regionen, jeder Raum hat Türen in beide Richtungen (zurück durch den linken
-// Rand, in Turmräumen mit ↑ an der Starttür), die Eingangshalle ist der Knoten: Kellerschacht hinab in die Katakomben (Aufzug
+// Rand, an den Türmen durch das Torhaus – nirgends muss man „hoch“ drücken), die Eingangshalle ist der Knoten: Kellerschacht hinab in die Katakomben (Aufzug
 // zurück), Turmschacht über dem Sims hinauf zum Bergfried, Siegelschacht über der oberen Galerie zum Thron – auf der Karte liegen
 // verbundene Räume Rand an Rand (Seitenausgänge links/rechts, Schächte oben/unten). Hinter besiegten Bossen öffnen sich neue Wege; Bosse bleiben
 // besiegt und geben je ein Siegel. Kein Zeitlimit.
@@ -41,23 +41,25 @@ const Castle = (() => {
     [[0, 1], CELLAR, [1, 0], { e: 'T', x: 18 }, {}],               // Eingangshalle: Kellerschacht → Katakomben (Aufzug am Ufer wieder hinauf)
     [[0, 1], SILL, [2, 0], { e: 'B', x: 48 }, {}],                 // Eingangshalle: Turmschacht über dem Sims → Bergfried (Luke im Boden)
     [[0, 1], SEAL, [3, 0], { e: 'B', x: 0 }, { seals: true }],     // Eingangshalle: Siegelschacht über der oberen Galerie → Thron
-    [[0, -1], 'right', ['expo', 0], 'start', { boss: true }],      // Große Halle hinter der Riesenfledermaus → Wintergarten
+    [[0, -1], 'right', ['expo', 0], 'start', { boss: true, vines: 1 }], // Große Halle hinter der Riesenfledermaus → Wintergarten (Dornenranken, bis die Sonne siegt)
     [[2, -1], 'right', ['sun', 0], 'start', { boss: true }],       // Marmorgalerie hinter Medusa → Sonnenkathedrale
   ];
-  // Abkürzungen: Riegeltüren zwischen Räumen, die auf der Karte beieinanderliegen, zu Fuß aber weit auseinander sind. Geöffnet wird
-  // nur von der Riegelseite (↑ oder Peitsche), danach gilt die Tür für immer in beide Richtungen. Die Riegelseite ist stets die, die
-  // man später erreicht: so überspringt keine Tür einen Boss, ein Siegel oder ein Relikt. [id, Riegelseite, x, y, Gegenseite, x, y]
+  // Abkürzungen: Klappen zwischen Räumen, die auf der Karte übereinanderliegen, zu Fuß aber weit auseinander sind. Die Seite mit dem
+  // Hebel öffnet sie (Peitsche; auch ↓ auf der Falltür oder ein Kopfstoß unter der Luke), danach gilt die Klappe für immer in beide
+  // Richtungen: durch die Luke in der Decke springt man hinauf, auf der Falltür hält man ↓ und fällt hinab. Der Hebel steht stets auf
+  // der Seite, die man später erreicht: so überspringt keine Klappe einen Boss, ein Siegel oder ein Relikt.
+  // [id, Hebelseite, Stelle, Gegenseite, Stelle]; lever: Hebel (Kachelmitte), lrow: seine Standreihe (unter einer Luke)
   const BOLTS = [
-    ['kolo', ['side', 'kolosseum'], 66, 10, [0, 1], 12, 17],                      // Kolosseum (hinter dem ersten Relikt) → Eingangshalle
-    ['well', [1, 1], 17, 4, [0, 3], 18, 10],                                      // Brunnenschacht (oberer Steg) → Große Halle
-    ['palm', ['expo', 0], 21, 27, [1, 2], 90, 10],                                // Palmenhaus → Eishöhle
-    ['verl', ['side', 'verlies'], 85, 10, ['expo', 0], 30, 12],                   // Verlies (Sackgasse) → Palmenhaus
-    ['werk', ['side', 'automatenwerk'], 8, 21, ['side', 'fundbuero'], 52, 17],    // Automatenwerk (Hallenende) → Fundbüro
-    ['test', ['side', 'versuchsstrecke'], 10, 10, ['side', 'heldenamt'], 33, 17], // Versuchsstrecke (am Prellbock) → Amt für Heldentaten
-    ['spie', [3, 2], 33, 8, ['side', 'spiegeltunnel'], 12, 10],                   // Thronregion → Spiegeltunnel
-    ['thea', ['side', 'theater'], 92, 20, ['expo', -1], 23, 10],                 // Zuschauerraum (hinter den Rängen) → Menschenfalle
+    ['kolo', ['side', 'kolosseum'], { e: 'T', x: 80, lever: 82.6, lrow: 2 }, [0, 1], { e: 'B', x: 12 }],          // Kolosseum (über der Bahn) → Eingangshalle
+    ['well', [1, 1], { e: 'T', x: 21, lever: 23.5, lrow: 4 }, [0, 3], { e: 'B', x: 21 }],                          // Brunnenschacht (oberer Steg) → Große Halle
+    ['palm', ['expo', 0], { e: 'B', x: 14, lever: 12.6 }, [1, 2], { e: 'T', x: 91 }],                              // Palmenhaus → Eishöhle
+    ['verl', ['side', 'verlies'], { e: 'B', x: 86, lever: 89.5 }, ['expo', 0], { e: 'T', x: 8 }],                  // Verlies (Sackgasse) → Palmenhaus
+    ['werk', ['side', 'automatenwerk'], { e: 'B', x: 8, lever: 6 }, ['side', 'fundbuero'], { e: 'T', x: 54 }],     // Automatenwerk (Hallenende) → Fundbüro
+    ['test', ['side', 'versuchsstrecke'], { e: 'B', x: 10, lever: 6.6 }, ['side', 'heldenamt'], { e: 'T', x: 44 }], // Versuchsstrecke (am Prellbock) → Amt für Heldentaten
+    ['spie', [3, 2], { e: 'T', x: 61, lever: 64.5, lrow: 2 }, ['side', 'spiegeltunnel'], { e: 'B', x: 24 }],       // Brücke (über dem Engel) → Spiegeltunnel
+    ['thea', ['side', 'theater'], { e: 'B', x: 108, lever: 110.6 }, ['expo', -1], { e: 'T', x: 8 }],               // Zuschauerraum (hinter den Rängen) → Menschenfalle
   ];
-  for (const [id, A, ax, ay, B, bx, by] of BOLTS) LINKS.push([A, { x: ax, y: ay, door: 'bolt' }, B, { x: bx, y: by, door: 'bolt' }, { bolt: id, back: { bolt: id, far: true } }]);
+  for (const b of BOLTS) { b[2].door = 'bolt'; b[4].door = 'bolt'; }
 
   // ---------------- Spielstand: aufgedeckte Zellen, besiegte Bosse und Zwischengegner, freigeschaltete Warpkammern ----------------
   // seen: Raumschlüssel "<kapitel-id>:<raum>" → Set der Zellnummern; boss/mini/warp/vessel/relic/crack/flag: Schlüssel → 1;
@@ -122,7 +124,7 @@ const Castle = (() => {
   const ref = ([id, r]) => { if (id === 'side') return SIDE[r] || null; const s = sIdx(id); return s < 0 ? null : { s, r: r < 0 ? mainCount(s) + r : r }; };
   const same = (a, s, r) => a && a.s === s && a.r === r;
   const dims = (def) => ({ cw: def.mapW || Math.ceil(def.w / CW), ch: def.mapH || Math.ceil(def.h / CH) }); // mapW/mapH: Kartenbreite/-höhe in Zellen (statt aufgerundet)
-  const cellX = (x, cw) => clamp(Math.floor(x / CW), 0, cw - 1);
+  const cellX = (x, cw, def) => clamp(Math.floor(def && def.mapW ? x * cw / def.w : x / CW), 0, cw - 1); // mapW: anteilig über die verkürzte Breite
   const cellY = (y, ch) => clamp(Math.floor(y / CH), 0, ch - 1);
   const floorRow = (def, col, from) => { for (let y = Math.max(0, from); y < def.h; y++) if (SOLID.includes(def.grid[y][col])) return y; return def.h - 1; };
   // Einbahn: vom Schiff (Prolog), vom Eisturm (Rutschpartie) und von der einstürzenden Brücke führt kein Weg zurück
@@ -196,7 +198,30 @@ const Castle = (() => {
     if (trap) stair(trap, 11, 10, 11, 1);                                         // Menschenfalle: Treppe hinauf zur Luke
     if (vortex) { stair(vortex, 59, 10, 4, -1); ledge(vortex, 53, 55, 7); stair(vortex, 53, 6, 7, 1); } // Seelenstrudel: Treppe mit Podest hinauf ins Vorzimmer (Fuß vor dem Ausgang rechts)
     if (spire) spire.crumbleLedges = true;                                        // Sonnenturm: die Simse bröckeln unter den Füßen weg
+    const itower = room(1, 3), dome = room('expo', 2);
+    for (const def of [itower, spire]) if (def) { // Torhaus links vom Start (unsichtbar fest, gezeichnet von CastleDoor): der Held läuft nach links hinein
+      for (let y = def.start.y - 3; y <= def.start.y; y++) def.grid[y][def.w - 1] = def.grid[y][def.w - 2] = 'G';
+      for (const x of [def.w - 2, def.w - 1]) if (def.grid[def.start.y + 1][x] === '.') def.grid[def.start.y + 1][x] = '=';
+    }
+    if (dome) dome.start = { x: 2, y: dome.start.y };                              // Kuppel: Eingang am linken Rand statt mitten im Raum
     const mach = room('expo', 1); if (mach) open(mach, 70, mach.h - 2, 71, mach.h - 1); // Maschinenhalle: Luke hinab ins Galvani-Laboratorium
+  }
+  // Klappen (BOLTS): Simse und Treppen zu den Luken; wo die Decke offen ist, hält ein gemauerter Sturz die Luke
+  function edgeHatch() {
+    const room = (id, i) => { const s = sIdx(id); return s >= 0 ? S()[s].rooms[i] : null; }, side = (k) => SIDE[k] && S()[SIDE[k].s].rooms[SIDE[k].r];
+    const ledge = (def, x0, x1, y) => { for (let x = x0; x <= x1; x++) def.grid[y][x] = '='; };
+    const stair = (def, c0, r0, len, dir) => { for (let i = 0; i < len; i++) def.grid[r0 - i][c0 + i * dir] = dir > 0 ? '/' : '\\'; }; // wie levels.js
+    const lintel = (def, x) => { for (const k of [-2, -1, 2, 3]) if (def.grid[0][x + k] === '.') def.grid[0][x + k] = '#'; };
+    const kolo = side('kolosseum'), well = room(1, 1), ice = room(1, 2), palm = room('expo', 0), fund = side('fundbuero'), amt = side('heldenamt'), bridge = room(3, 2), trap = room('expo', 3), track = side('versuchsstrecke');
+    if (kolo) { stair(kolo, 75, 7, 5, 1); ledge(kolo, 80, 83, 3); lintel(kolo, 80); }                                        // Kolosseum: vom letzten Steg die Treppe hinauf
+    if (well) lintel(well, 21);
+    if (ice) { stair(ice, 86, 7, 5, 1); ledge(ice, 91, 93, 3); lintel(ice, 91); ice.ents = ice.ents.filter(e => !(e.type === 'icicle' && (e.x === 89 || e.x === 92))); } // Eishöhle: Treppe hinter dem letzten Steg
+    if (palm) { ledge(palm, 13, 15, 9); ledge(palm, 7, 10, 5); lintel(palm, 8); const c = palm.ents.find(e => e.type === 'candle' && e.x === 12 && e.y === 27); if (c) { c.x = 6; c.y = 25; } } // Palmenhaus: zwei Simse hinauf, Kerze macht dem Hebel Platz
+    if (fund) { ledge(fund, 58, 60, 14); ledge(fund, 51, 53, 10); ledge(fund, 57, 59, 7); ledge(fund, 53, 56, 5); }           // Fundbüro: Regalböden hinauf
+    if (amt) ledge(amt, 43, 46, 5);
+    if (bridge) { ledge(bridge, 61, 65, 3); lintel(bridge, 61); }                                                             // Brücke: Sims über dem Engel
+    if (trap) { ledge(trap, 2, 4, 7); ledge(trap, 6, 10, 3); lintel(trap, 8); }
+    if (track) track.mapW = 8; // Versuchsstrecke: auf der Karte acht Zellen (ihr Ende liegt über dem Amt)
   }
   function buildSide() {
     const R = Levels.room;
@@ -665,7 +690,7 @@ const Castle = (() => {
       [[1, 4], { e: 'R', y: 10 }, ['side', 'kanal'], 'start', { crack: 'kanal', back: { beat: [1, -1] } }], // Gruft (hinter dem Knochenriesen) → Kanal
       [['side', 'kanal'], { e: 'B', x: 6 }, ['side', 'kapelle'], { e: 'T', x: 3 }, {}],              // Kanal: Loch am Anfang → versunkene Kapelle
       [['side', 'kanal'], { e: 'T', x: 48 }, ['side', 'pumpenschacht'], { e: 'B', x: 11 }, {}],      // Kanal: Aufzug → Pumpenschacht
-      [['side', 'pumpenschacht'], { e: 'L', y: 10 }, ['expo', 2], { e: 'R', y: 53 }, {}],           // ... oben zur Kuppel (rechts unten)
+      [['side', 'pumpenschacht'], { e: 'L', y: 10 }, ['expo', 2], { e: 'R', y: 53 }, { vines: 1 }],  // ... oben zur Kuppel (rechts unten; auch hier Dornenranken)
       [['side', 'himmel'], 'right', ['side', 'himmelsaufzug'], { e: 'L', y: 8 }, { beat: ['expo', -1] }], // Himmelsbrücke → Himmelsaufzug
       [['side', 'himmelsaufzug'], { e: 'B', x: 11 }, ['expo', -1], { e: 'T', x: 20 }, {}],          // ... Luke hinab zur Menschenfalle
       [[1, 1], { e: 'R', y: 21 }, ['side', 'felsenkammer'], { e: 'L', y: 10 }, {}],                 // Kammern: Brunnenschacht → Felsenkammer → Grottenportal
@@ -1204,7 +1229,8 @@ const Castle = (() => {
       [['side', 'mondmeer'], { e: 'R', y: 25 }, ['side', 'krater'], { e: 'L', y: 16 }, {}],                                   // Mondmeer → Krater
     );
   }
-  if (on && Levels.room) buildSide();
+  if (on && Levels.room) { buildSide(); edgeHatch(); }
+  for (const [id, A, pa, B, pb] of BOLTS) LINKS.push([A, pa, B, pb, { bolt: id, back: { bolt: id, far: true } }]); // zuletzt: keine Klappe bestimmt die Lage eines Raums
   // Gefahrenstufe je Region: tiefer im Schloss mehr Lebensenergie, Schaden und EXP der Gegner
   const TIER = { arrival: 1, 0: 1, 1: 2, 2: 3, sun: 4, expo: 5, 3: 6 };
   const tierOf = (s, r) => { const d = S()[s].rooms[r]; return ((d && d.tier) || TIER[S()[s].id] || 1) + 2 * (flag.ngp || 0); }; // Neues Spiel+: je Runde zwei Stufen mehr
@@ -1213,7 +1239,7 @@ const Castle = (() => {
   // reine Himmelszellen über Schiff und Abgründen zählen nicht, damit 100 % erreichbar bleiben
   function countable(def) {
     const { cw, ch } = dims(def), out = new Uint8Array(cw * ch), g = def.grid;
-    const mark = (x, y) => { out[cellY(y, ch) * cw + cellX(x, cw)] = 1; };
+    const mark = (x, y) => { out[cellY(y, ch) * cw + cellX(x, cw, def)] = 1; };
     for (let y = 0; y < def.h - 1; y++) for (let x = 0; x < def.w; x++) {
       const c = g[y][x];
       if (c === '/' || c === '\\' || (!SOLID.includes(c) && SOLID.includes(g[y + 1][x]))) mark(x, y);
@@ -1227,7 +1253,7 @@ const Castle = (() => {
     const { cw, ch } = dims(def), ex = def.exit;
     if (!ex) return { x: cw - 1, y: cellY(def.start.y, ch), dir: 'right' };
     const col = Math.min(ex.x1, ex.x0 + 1), stand = clamp(floorRow(def, col, ex.y0) - 1, ex.y0, ex.y1);
-    return { x: cellX(col, cw), y: cellY(stand, ch), dir: ex.x1 >= def.w - 1 || ex.y1 > def.h / 3 ? 'right' : 'up' };
+    return { x: cellX(col, cw, def), y: cellY(stand, ch), dir: ex.x1 >= def.w - 1 || ex.y1 > def.h / 3 ? 'right' : 'up' };
   }
 
   // Anordnung einer Region: jeder Raum schließt mit seiner Startzelle an die Ausgangszelle des vorigen an
@@ -1241,7 +1267,7 @@ const Castle = (() => {
       return true;
     };
     S()[s].rooms.forEach((def, i) => {
-      const { cw, ch } = dims(def), sc = { x: cellX(def.start.x, cw), y: cellY(def.start.y, ch) };
+      const { cw, ch } = dims(def), sc = { x: cellX(def.start.x, cw, def), y: cellY(def.start.y, ch) };
       if (def.offmap) { out.push({ def, s, i, key: roomKey(s, i), gx: NaN, gy: NaN, cw, ch, start: sc, exit: sc, link: null, count: new Uint8Array(cw * ch), marks: [] }); return; } // Kampfplatz im Umland: nicht auf der Karte
       let gx = 0, gy = 0, link = null;
       if (def.side && !def.mapAt) { gx = NaN; gy = NaN; } // Zusatzraum ohne festen Platz: castle() legt ihn an seinen Randausgang
@@ -1254,9 +1280,9 @@ const Castle = (() => {
       }
       if (!Number.isNaN(gx)) for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) used.add((gx + x) + ',' + (gy + y));
       const marks = [];
-      def.ents.forEach(e => { if (e.type === 'statue') marks.push({ x: cellX(e.x, cw), y: cellY(e.y, ch), c: '#5cb8f8' }); }); // Engel: blau wie ihr Schein (rot = Speicherkammer)
+      def.ents.forEach(e => { if (e.type === 'statue') marks.push({ x: cellX(e.x, cw, def), y: cellY(e.y, ch), c: '#5cb8f8' }); }); // Engel: blau wie ihr Schein (rot = Speicherkammer)
       if (def.arena) marks.push({ x: cw - 1, y: cellY(def.start.y, ch), boss: true });
-      if (def.mini) marks.push({ x: cellX((def.mini.x0 + def.mini.x1) / 2, cw), y: cellY(def.mini.minRow, ch), boss: true });
+      if (def.mini) marks.push({ x: cellX((def.mini.x0 + def.mini.x1) / 2, cw, def), y: cellY(def.mini.minRow, ch), boss: true });
       out.push({ def, s, i, key: roomKey(s, i), gx, gy, cw, ch, start: sc, exit: exitCell(def), link, count: countable(def), marks });
     });
     return (lay[s] = out);
@@ -1299,14 +1325,40 @@ const Castle = (() => {
   }
   const roomAt = (s, r) => castle().find(x => x.s === s && x.i === r);
 
+  // ---------------- Schlossteile: das Vorspiel, die sechs Akte des Hauptwegs und der Westflügel ----------------
+  // 0 Ankunft, 1–6 Burghof bis Thron (je Region ein Akt), 7 der Westflügel: Hotel, Bahnhof, Behörde, Sternwarte und Umland – lauter
+  // Nebenwege. Auf der Karte hat jeder Teil seine Farbe, der Hauptweg kräftig, Nebenräume dunkler; beim Wechsel steht der Name im Bild.
+  const WEST = new Set('hotelaufzug hotel zimmer13 bahnhof schuppen automatenwerk versuchsstrecke passage fundbuero rohrpost heldenamt paternoster kantine aktenkeller registratur hauptpost chefetage planetarium sternkuppel mondmeer krater'.split(' '));
+  const WING_OF = { arrival: 0, 0: 1, 1: 2, 2: 3, sun: 4, expo: 5, 3: 6 }, WEST_W = 7;
+  const WING = [ // Farben auf der Karte: [Hauptweg, Nebenraum, Raum des Helden, nur auf dem Plan]
+    ['#5c648c', '#3a4060', '#98a2d0', '#1c2034'], ['#2450c8', '#1a2e74', '#6c94fc', '#121c40'], ['#128892', '#0c5058', '#34c8d8', '#0a2a30'], ['#7c3ec4', '#482874', '#b880fc', '#261640'],
+    ['#b4861c', '#6a5214', '#f4c858', '#362a0e'], ['#2c8e3e', '#1c5628', '#60d474', '#102c18'], ['#b0243c', '#6c1828', '#f46480', '#380f1a'], ['#70543f', '#70543f', '#c09c80', '#2a1f18'],
+  ];
+  const wingOf = (s, r) => { const st = S()[s], d = st && st.rooms[r]; return d && d.side && (d.offmap || WEST.has(d.side)) ? WEST_W : st ? WING_OF[st.id] ?? 0 : 0; };
+  const wingName = (w) => { const st = w !== WEST_W && S().find(x => WING_OF[x.id] === w); return st ? tr(st.nameKey) : tr('wingWest'); };
+  const actName = (w) => (w === 0 ? tr('actPrologue') : w === WEST_W ? tr('actWest') : tr('actNo', I18N.cjk ? '一二三四五六'[w - 1] : ['I', 'II', 'III', 'IV', 'V', 'VI'][w - 1]));
+  let wingNow; // Schlossteil, in dem der Held zuletzt war
+  const wingShown = new Set(); // in dieser Sitzung schon groß angesagt
+  function wingEnter(s, r) { // Teil gewechselt: beim ersten Mal groß, später als kleine Zeile oben rechts
+    const w = wingOf(s, r), was = wingNow;
+    wingNow = w;
+    if (was === w || inPrologue()) { wingShown.add(w); return; }
+    Game.areaTitle(w, !wingShown.has(w)); wingShown.add(w);
+  }
+  function wingPercent(w) { // Erkundungsgrad eines Schlossteils
+    let a = 0, n = 0;
+    for (const r of castle()) if (wingOf(r.s, r.i) === w) { const set = seen[r.key]; r.count.forEach((c, i) => { if (c) { n++; if (set && set.has(i)) a++; } }); }
+    return pct(a, n);
+  }
+
   // Kartenzelle einer Türstelle (für Türmarken und Verbindungen auf der Karte)
   function placeCell(rm, place) {
     if (place === 'start') return rm.start;
     if (place === 'exit') return rm.exit;
     if (place === 'right') return { x: rm.cw - 1, y: cellY(rm.def.start.y, rm.ch) };
     if (isEdge(place)) return place.e === 'L' ? { x: 0, y: cellY(place.y, rm.ch) } : place.e === 'R' ? { x: rm.cw - 1, y: cellY(place.y, rm.ch) }
-      : { x: cellX(place.x, rm.cw), y: place.e === 'T' ? 0 : rm.ch - 1 };
-    return { x: cellX(place.x, rm.cw), y: cellY(place.y, rm.ch) };
+      : { x: cellX(place.x, rm.cw, rm.def), y: place.e === 'T' ? 0 : rm.ch - 1 };
+    return { x: cellX(place.x, rm.cw, rm.def), y: cellY(place.y, rm.ch) };
   }
 
   // ---------------- Türen ----------------
@@ -1339,10 +1391,14 @@ const Castle = (() => {
   // gestempelt öffnet er die Tür zur Chefetage (rechts an der Frankierstelle); jeder neue Stempel wird kurz eingeblendet
   const LAUF = [() => !!best.Amtsschimmel, () => !!flag.ate, () => !!best.Reisswolf, () => !!flag.express_done, () => !!best.Frankiermaschine];
   const lauf = () => LAUF.filter(f => f()).length;
+  // Wintergarten: Dornenranken versperren ihn, bis der Sonnenwächter besiegt ist – so bleibt der Hauptweg in seiner Reihenfolge
+  // (Akt I bis VI). Wer schon einmal drin war (alter Spielstand), findet sie offen.
+  const vinesOpen = () => { const a = ref(['sun', -1]), e = ref(['expo', 0]); return !!((a && boss[roomKey(a.s, a.r)]) || (e && seen[roomKey(e.s, e.r)] && seen[roomKey(e.s, e.r)].size)); };
   function gateOk(g, s, r) { // Bedingung g einer Tür im Raum (s, r) erfüllt? (boss: der Boss dieses Raums)
     if (!g) return true;
     if (g.bolt) return !!flag['bolt_' + g.bolt];      // Abkürzung: einmal entriegelt, für immer offen
-    if (g.boss) return !!boss[roomKey(s, r)];
+    if (g.boss && !boss[roomKey(s, r)]) return false;
+    if (g.vines && !vinesOpen()) return false;
     if (g.seals) return seals() >= sealRooms().length;
     if (g.crack) return !!crack[g.crack];
     if (g.beat) { const a = ref(g.beat); return !!(a && boss[roomKey(a.s, a.r)]); }
@@ -1363,7 +1419,7 @@ const Castle = (() => {
   }
   function edgeDir(def, place) { // Richtung, in der der Nachbarraum auf der Karte liegt (null: ↑-Tür, keine feste Lage)
     const k = kindOf(def, place);
-    return k === 'edgeR' ? [1, 0] : k === 'edgeL' ? [-1, 0] : k === 'edgeT' ? [0, -1] : k === 'edgeB' ? [0, 1] : null;
+    return k === 'edgeR' ? [1, 0] : k === 'edgeL' || k === 'gateL' ? [-1, 0] : k === 'edgeT' ? [0, -1] : k === 'edgeB' ? [0, 1] : null;
   }
   function holeSpot(def, x) { // aus dem Schacht unten heraufgekommen: neben der Öffnung auf dem untersten festen Boden stehen
     for (const dx of [2, -1, 3, -2, 4, -3, 5, -4]) { // (von unten gesucht: über einer Landestelle im Schacht kann massive Wand liegen)
@@ -1372,11 +1428,12 @@ const Castle = (() => {
     }
     return { cx: (x + 1) * T, feet: (def.h - 1) * T, face: 1 };
   }
-  // Art einer Tür: Rand (links/rechts durchgehen, oben/unten durch einen Schacht) oder ↑-Tür
+  // Art einer Tür: Rand (links/rechts durchgehen, oben/unten durch einen Schacht) oder Torhaus am Turm (gateL: nach links hineinlaufen).
+  // 'up' (↑ davor drücken) kommt im Schloss nicht mehr vor – selfCheck meldet solche Türen
   function kindOf(def, place) {
     if (isEdge(place)) return 'edge' + place.e;
     if (place === 'right') return 'edgeR';
-    if (place === 'start') return !def.wrap && def.start.x <= 3 ? 'edgeL' : 'up';
+    if (place === 'start') return def.wrap ? 'gateL' : def.start.x <= 3 ? 'edgeL' : 'up';
     return 'up';
   }
   function edgeSpot(def, place) { // Seitenausgang: Mitte (px) und Standhöhe (Füße, px) knapp innerhalb des Rands (rissiges Gestein)
@@ -1440,10 +1497,21 @@ const Castle = (() => {
     }
     ctx.fillStyle = '#fce0a8'; for (let k = 3; k < 10; k++) { const d = 6 - Math.abs(k - 6); ctx.fillRect(x + dir * d + (dir < 0 ? -2 : 2), y + k, 1, 1); } // Lichtkante
   }
-  // Abkürzung: Ablauf des Öffnens in Bildern (Riegel gleitet, Pause, Flügel schwingen)
-  const BOLT_SLIDE = 16, BOLT_SWING = 26, BOLT_END = 60;
-  let boltBusy = 0, boltFarN = 0; // boltBusy: bis zu diesem Bild läuft das Öffnen, die Tür nimmt noch niemanden an
+  // Abkürzung: Ablauf des Öffnens in Bildern (Hebel kippt, Ketten rasseln, Flügel schwingen)
+  const BOLT_SLIDE = 16, BOLT_SWING = 26, BOLT_END = 60, HATCH_DROP = 46;
+  let boltBusy = 0, boltFarN = 0; // boltBusy: bis zu diesem Bild läuft das Öffnen, die Klappe nimmt noch niemanden an
   const boltsOpen = () => BOLTS.filter(b => flag['bolt_' + b[0]]).length;
+  const isHatch = (d) => !!(d.place && d.place.door === 'bolt');
+  const GATE_W = 48; // Torhaus: Breite des Bildes, der Held betritt es von rechts
+  function hatchRows(def, pl) { // Kachelreihen der Klappe: Luke = Decke (mindestens eine Reihe), Falltür = Boden bis unten
+    if (pl.e === 'T') { let n = 0; while (n < 4 && SOLID.includes(def.grid[n][pl.x])) n++; return [0, Math.max(0, n - 1)]; }
+    let y = def.h - 1; while (y > 1 && SOLID.includes(def.grid[y - 1][pl.x])) y--;
+    return [y, def.h - 1];
+  }
+  function hatchSet(d, open) { // Kacheln freigeben oder schließen (Luke: unsichtbar fest, das Bild zeigt die Klappe)
+    const def = S()[W.stage].rooms[W.roomIdx], pl = d.place, [y0, y1] = hatchRows(def, pl);
+    for (let y = y0; y <= y1; y++) for (let k = 0; k < 2; k++) W.room.grid[y][pl.x + k] = open ? '.' : pl.e === 'T' ? 'G' : def.grid[y][pl.x + k];
+  }
   function openBolt(d) {
     const id = d.gate.bolt;
     if (flag['bolt_' + id]) return;
@@ -1454,27 +1522,43 @@ const Castle = (() => {
     Audio8.sfx('latch'); Input.rumble(0.3, 0.2, 100);
     Game.note('boltOpen', boltsOpen(), BOLTS.length, tr('boltSay_' + id));
   }
-  class BoltLatch extends Ent { // der Riegel als Ziel: ein Peitschenhieb schiebt ihn auf (↑ vor der Tür geht auch)
-    constructor(d, cx, feet) { super(cx - 15, feet - 38, 30, 26); this.kind = 'candle'; this.d = d; }
-    update() { this.t++; if (flag['bolt_' + this.d.gate.bolt]) this.dead = true; }
-    hit() { openBolt(this.d); this.dead = true; }
-    draw() {}
+  class BoltLever extends Ent { // Hebel der Klappe: ein Peitschenhieb legt ihn um
+    constructor(d, def) {
+      const pl = d.place, row = pl.e === 'T' ? pl.lrow + 1 : hatchRows(def, pl)[0];
+      super(pl.lever * T - 10, row * T - 28, 20, 28);
+      this.d = d; this.done = !!flag['bolt_' + d.gate.bolt]; this.n = this.done ? 12 : 0; this.kind = this.done ? 'prop' : 'candle';
+    }
+    update() { this.t++; if (!this.done && flag['bolt_' + this.d.gate.bolt]) { this.done = true; this.kind = 'prop'; } if (this.done && this.n < 12) this.n++; }
+    hit() { if (!this.done) { this.done = true; this.kind = 'prop'; Audio8.sfx('stamp', this.cx); openBolt(this.d); } }
+    lightUp(L, cx, cy) { if (!this.done) L.push({ x: this.cx - 8 - cx, y: this.y + 6 - cy, r: 20 + Math.sin(this.t * 0.07) * 2, c: [252, 214, 160], a: 0.26 }); }
+    draw(ctx) {
+      const x = Math.round(this.cx - W.cam.x), y = Math.round(this.y + this.h - W.cam.y), p = W.player;
+      Riegel.lever(ctx, x, y, this.n / 12, this.t, !this.done);
+      if (!this.done && Math.abs(p.cx - this.cx) < 46 && Math.abs(p.feet - this.y - this.h) < 20) Font.draw(ctx, tr('boltHint'), x, y - 44 + Math.round(Math.sin(this.t * 0.12) * 2), '#fce0a8', { align: 'center', shadow: '#000' });
+    }
   }
-  function drawBoltDoor(d, ctx) {
-    const x = Math.round(d.x - W.cam.x), y = Math.round(d.y - W.cam.y), cx = x + 20, bot = y + d.h, p = W.player, g = d.d.gate, open = gateOpen(d.d), n = d.boltT;
-    const anim = open && n > 0 && n < BOLT_END, ease = (v) => v * v * (3 - 2 * v);
-    const pc = doorBlock(ctx, cx, bot, 3, 4);
-    Riegel.draw(ctx, cx + (d.rattle > 0 ? ((d.rattle >> 1) & 1 ? 1 : -1) : 0), bot, pc, { t: d.t, far: !open && !!g.far, bolt: !g.far && (!open || (anim && n < BOLT_SWING)), slide: anim ? ease(clamp(n / BOLT_SLIDE, 0, 1)) : 0, k: !open ? 0 : anim ? ease(clamp((n - BOLT_SWING) / (BOLT_END - BOLT_SWING), 0, 1)) : 1 });
-    if (Math.abs(p.cx - d.cx) >= 18 || Math.abs(p.feet - (d.y + d.h)) >= 8 || anim) return;
-    const by = y - 22 + Math.round(Math.sin(d.t * 0.12) * 2);
-    if (open) Font.draw(ctx, '↑', cx - 2, by, '#fcfcfc', { shadow: '#000' });
-    else if (!g.far) Font.draw(ctx, '↑ ' + tr('boltHint'), cx, by, '#fce0a8', { align: 'center', shadow: '#000' });
+  function drawHatch(d, ctx) { // Klappe in Decke oder Boden; die Winkelpfeile zeichnet CastleDoor
+    const cx = Math.round(d.x - W.cam.x) + 20, ey = Math.round(d.edge - W.cam.y), p = W.player, g = d.d.gate, open = gateOpen(d.d), n = d.boltT, up = d.k === 'edgeT';
+    const anim = open && n > 0 && n < BOLT_END, ease = (v) => v * v * (3 - 2 * v), jig = d.rattle > 0 ? ((d.rattle >> 1) & 1 ? 1 : -1) : 0;
+    const o = { t: d.t, far: !open && !!g.far, shine: !open && !g.far, depth: (d.rows[1] - d.rows[0] + 1) * T, k: 0 };
+    if (up) { o.k = !open ? 0 : anim ? ease(clamp((n - BOLT_SWING) / (BOLT_END - BOLT_SWING), 0, 1)) : 1; Riegel.ceil(ctx, cx + jig, ey, o); }
+    else {
+      o.k = d.drop > 0 ? ease(clamp(Math.min((HATCH_DROP - d.drop) / 7, d.drop / 9), 0, 1)) : 0; Riegel.floor(ctx, cx + jig, ey + (anim && n > BOLT_SWING && n < BOLT_END - 14 ? (n >> 1) & 1 : 0), o);
+      const near = Math.abs(p.cx - d.cx) < 18 && Math.abs(p.feet - d.edge) < 6 && !anim && !d.drop;
+      if (near && (open || !g.far)) Font.draw(ctx, '↓', cx, ey - 46 + Math.round(Math.sin(d.t * 0.12) * 2), open ? '#fcfcfc' : '#fce0a8', { align: 'center', shadow: '#000' }); // was der Hebel tut, steht am Hebel
+      if (near && d.dn > 0) { ctx.fillStyle = '#1c1008'; ctx.fillRect(cx - 9, ey - 34, 18, 3); ctx.fillStyle = '#f8b800'; ctx.fillRect(cx - 8, ey - 33, Math.round(16 * Math.min(1, d.dn / 13)), 1); } // ↓ gedrückt: Balken füllt sich
+    }
   }
   class CastleDoor extends Ent {
     constructor(d, def) {
       const seal = !!(d.place && d.place.door === 'seal'), bolt = !!(d.place && d.place.door === 'bolt');
-      super(0, 0, seal || bolt ? 40 : 32, seal || bolt ? 52 : 44); this.kind = 'prop'; this.d = d; this.k = kindOf(def, d.place); this.seal = seal; this.bolt = bolt; this.boltT = 0; this.rattle = 0;
+      super(0, 0, seal || bolt ? 40 : 32, seal ? 52 : bolt ? 30 : 44); this.kind = 'prop'; this.d = d; this.k = kindOf(def, d.place); this.seal = seal; this.bolt = bolt; this.boltT = 0; this.rattle = 0; this.dn = 0; this.drop = 0; this.bumpT = 0;
+      this.vines = !!(d.gate && d.gate.vines); this.vt = 0; this.vk = this.vines && vinesOpen() && flag.vines ? 1 : 0; // Dornenranken (0 zu … 1 offen)
+      if (bolt) { // Klappe: edge = Unterkante der Decke bzw. Bodenlinie
+        this.rows = hatchRows(def, d.place); this.x = (d.place.x + 1) * T - 20; this.edge = this.k === 'edgeT' ? (this.rows[1] + 1) * T : this.rows[0] * T; this.y = this.k === 'edgeT' ? this.edge - 10 : this.edge - 12; return;
+      }
       if (this.k === 'up') { const u = upSpot(def, d.place); this.x = u.cx - this.w / 2; this.y = u.feet - this.h; }
+      else if (this.k === 'gateL') { this.w = GATE_W; this.h = 64; this.x = -32; this.y = (edgeRow(def, d.place) + 1) * T - this.h; } // Torhaus am Turm (dreht sich mit)
       else if (this.k === 'edgeR') { this.x = def.w * T - this.w; this.y = (edgeRow(def, d.place) + 1) * T - this.h; }
       else if (this.k === 'edgeT' || this.k === 'edgeB') { this.x = (d.place.x + 1) * T - this.w / 2; this.y = this.k === 'edgeT' ? 0 : def.h * T - this.h; } // Schacht oben/unten
       else { this.x = 0; this.y = (edgeRow(def, d.place) + 1) * T - this.h; this.noWrap = true; }
@@ -1482,21 +1566,71 @@ const Castle = (() => {
     update() {
       this.t++;
       if (this.rattle > 0) this.rattle--;
-      if (this.boltT > 0 && this.boltT < BOLT_END) { // Abkürzung geht auf: Riegel gleitet, fällt, dann schwingen die Flügel nach hinten
+      if (this.vines) this.vineTick();
+      if (this.bolt) this.hatchTick();
+      if (this.boltT > 0 && this.boltT < BOLT_END) { // Abkürzung geht auf: der Riegel fällt, dann schwingen die Flügel
         const n = ++this.boltT;
-        if (n === BOLT_SLIDE) { Audio8.sfx('stamp', this.cx); W.shake = Math.max(W.shake, 3); Input.rumble(0.4, 0.3, 120); }
+        if (n === BOLT_SLIDE) { Audio8.sfx('stamp', this.cx); this.rattle = 10; W.shake = Math.max(W.shake, 3); Input.rumble(0.4, 0.3, 120); }
         if (n === BOLT_SWING) { Audio8.sfx('creak', this.cx); Audio8.sfx('crumble', this.cx); for (let i = 0; i < 16; i++) W.spawn(new Particle(this.x + rnd(2, this.w - 2), this.y + rnd(0, 8), rnd(-0.4, 0.4), rnd(0.2, 1.1), i % 3 ? '#a89478' : '#6c5c48', 44, 1, 0.05)); }
-        if (n === BOLT_END) { Audio8.sfx('bigItem'); for (let i = 0; i < 18; i++) W.spawn(new Particle(this.cx + rnd(-13, 13), this.y + rnd(8, this.h), rnd(-0.5, 0.5), rnd(-1.3, -0.3), i % 2 ? '#fce0a8' : '#f8b800', 42, 1, 0)); }
+        if (n === BOLT_END) { if (this.k === 'edgeT') hatchSet(this.d, true); Audio8.sfx('bigItem'); for (let i = 0; i < 18; i++) W.spawn(new Particle(this.cx + rnd(-13, 13), this.y + rnd(8, this.h), rnd(-0.5, 0.5), rnd(-1.3, -0.3), i % 2 ? '#fce0a8' : '#f8b800', 42, 1, 0)); }
       }
     }
+    vineTick() { // Dornenranken: ist die Sonne befreit, weichen sie, sobald der Held sich nähert (einmal)
+      const p = W.player, edge = this.k === 'edgeL' ? this.x : this.x + this.w, bot = this.y + this.h;
+      if (this.vk >= 1 || !vinesOpen()) return;
+      if (flag.vines) { this.vk = 1; return; }
+      if (!this.vt && (W.arenaOn || Math.abs(p.cx - edge) > 13 * T)) return;
+      if (!this.vt++) { Audio8.sfx('holy', this.cx); Game.note('castleVinesGo'); Input.rumble(0.3, 0.2, 500); }
+      if (this.vt > 26) this.vk = Math.min(1, (this.vt - 26) / 96);
+      if (this.vt === 30 || this.vt === 62) Audio8.sfx('crumble', this.cx);
+      const dir = this.k === 'edgeL' ? 1 : -1;
+      if (this.vt % 3 === 0) W.spawn(new Particle(edge + dir * rnd(4, 70), bot - rnd(4, 160), rnd(-0.5, 0.5), rnd(0.1, 0.7), this.vt % 2 ? '#b01838' : '#3c7438', 70, 1, 0.01)); // Blütenblätter und Laub
+      if (this.vt % 2 === 0) W.spawn(new Particle(edge + dir * rnd(0, 60), bot - rnd(60, 170), dir * rnd(-0.2, 0.3), rnd(0.3, 0.9), '#fce8a0', 50, 1, 0)); // Goldstaub im Sonnenstrahl
+      if (this.vk >= 1) { flag.vines = 1; save(); Audio8.sfx('bigItem'); for (let i = 0; i < 26; i++) W.spawn(new Particle(edge + dir * rnd(2, 74), bot - rnd(10, 160), rnd(-0.7, 0.7), rnd(-0.6, 0.4), i % 3 ? '#e04060' : '#fce890', 70, 1, 0.015)); }
+    }
+    locked() { // Gegenseite: rüttelt, bleibt zu
+      if (lockT) return; lockT = 90; Game.note('boltFar' + (boltFarN++ % 3)); Audio8.sfx('wall'); this.rattle = 14;
+    }
+    hatchTick() { // Luke: Kopfstoß; Falltür: ↓ halten – verriegelt öffnet sie sich (Hebelseite), offen klappt sie weg
+      const p = W.player, g = this.d.gate, open = gateOpen(this.d), over = Math.abs(p.cx - this.cx) < 16;
+      if (this.bumpT > 0) this.bumpT--;
+      if (this.drop > 0) { // Flügel hängen, der Held rutscht zur Mitte und fällt
+        if (p.alive && over && p.feet < this.edge + 10) p.x += clamp(this.cx - p.cx, -2, 2);
+        if (--this.drop === 0 && p.y < (this.rows[1] + 1) * T && p.feet > this.edge + 1 && over) this.drop = 1; // steckt noch darin
+        if (!this.drop) { hatchSet(this.d, false); Audio8.sfx('wall', this.cx); for (let i = 0; i < 6; i++) W.spawn(new Particle(this.cx + rnd(-16, 16), this.edge, rnd(-0.5, 0.5), rnd(-0.8, -0.2), '#a89478', 26, 1, 0.04)); }
+        return;
+      }
+      if (!p.alive || p.state !== 'normal' || W.frame < boltBusy || W.arenaOn) { this.dn = 0; return; } // im Bosskampf bleibt die Klappe, wie sie ist
+      if (this.k === 'edgeT') {
+        if (!open && over && !p.onGround && !this.bumpT && Math.abs(p.y - this.edge) < 1.5) { this.bumpT = 40; if (g.far) this.locked(); else openBolt(this.d); }
+        return;
+      }
+      const on = p.onGround && over && Math.abs(p.feet - this.edge) < 3;
+      this.dn = on && Input.held.down ? this.dn + 1 : 0;
+      if (this.dn !== 13) return;
+      this.dn = -40;
+      if (!open) { if (g.far) this.locked(); else openBolt(this.d); return; }
+      this.drop = HATCH_DROP; hatchSet(this.d, true); Audio8.sfx('creak', this.cx); Audio8.sfx('latch', this.cx); Input.rumble(0.3, 0.2, 90);
+      for (let i = 0; i < 10; i++) W.spawn(new Particle(this.cx + rnd(-16, 16), this.edge + rnd(0, 4), rnd(-0.4, 0.4), rnd(0.1, 0.8), i % 2 ? '#a89478' : '#6c5c48', 34, 1, 0.05));
+    }
     lightUp(L, cx, cy) {
-      if (this.bolt && !gateOpen(this.d) && !this.d.gate.far) { L.push({ x: this.cx - cx, y: this.y + 26 - cy, r: 18 + Math.sin(this.t * 0.06) * 2, c: [252, 214, 160], a: 0.1 }); return; } // Riegelseite: warmer Schimmer zieht den Blick an
+      if (this.bolt) { // Hebelseite: warmer Schimmer zieht den Blick an; offen fällt Licht durch die Klappe
+        const open = gateOpen(this.d);
+        if (open ? this.k === 'edgeT' || this.drop > 0 : !this.d.gate.far) L.push({ x: this.cx - cx, y: this.edge - cy, r: open ? 32 : 20 + Math.sin(this.t * 0.06) * 2, c: [252, 214, 160], a: open ? 0.4 : 0.14 });
+        return;
+      }
+      if (this.vines && (this.vk < 1 || this.vt)) { // Ranken: matter Schimmer auf den Knospen, beim Öffnen ein Sonnenstrahl
+        const ex = (this.k === 'edgeL' ? this.x + 22 : this.x + this.w - 22) - cx, ey = this.y + this.h - cy, s = this.vt ? Math.sin(Math.min(1, this.vt / 130) * Math.PI) : 0;
+        L.push({ x: ex, y: ey - 70, r: 62, c: [200, 120, 130], a: 0.26 * (1 - this.vk) + 0.1 }, { x: ex, y: ey - 130, r: 46, c: [150, 190, 140], a: 0.2 });
+        if (s > 0.02) for (let i = 0; i < 4; i++) L.push({ x: ex + (i - 1.5) * 6, y: ey - 150 + i * 46, r: 46, c: [255, 224, 140], a: 0.28 * s });
+      }
       if (!gateOpen(this.d)) { if (this.seal && this.k === 'edgeT') L.push({ x: this.cx - cx, y: this.y + 8 - cy, r: 22 + Math.sin(this.t * 0.05) * 3, c: [150, 80, 220], a: 0.3 }); return; } // Siegel glimmen
       if (this.k === 'up') { L.push({ x: this.cx - cx, y: this.y - cy + this.h / 2, r: 30 + Math.sin(this.t * 0.07) * 3, c: this.seal ? [190, 120, 252] : [252, 180, 110], a: 0.45 }); return; }
       if (this.k === 'edgeT' || this.k === 'edgeB') { // Schacht: Licht fällt aus der Öffnung (Siegelschacht violett)
         const p = W.player; if (this.seal || Math.abs(p.cx - this.cx) < 10 * T) L.push({ x: this.cx - cx, y: (this.k === 'edgeT' ? this.y : this.y + this.h) - cy, r: 34, c: this.seal ? [190, 120, 252] : [252, 210, 140], a: 0.35 });
         return;
       }
+      if (this.k === 'gateL') { L.push({ x: this.x + 46 - cx, y: this.y + 16 - cy, r: 34 + Math.sin(this.t * 0.07) * 3, c: W.room.theme === 'ice' ? [120, 200, 255] : [255, 190, 110], a: 0.5 }); return; } // Laterne am Torhaus
       const p = W.player; // Seitenausgang: warmer Schein am Rand, sobald der Held in der Nähe ist
       if (Math.abs(p.cx - this.cx) < 12 * T) L.push({ x: (this.k === 'edgeL' ? this.x : this.x + this.w) - cx, y: this.y - cy + this.h / 2, r: 30, c: [252, 210, 140], a: 0.4 });
     }
@@ -1505,10 +1639,11 @@ const Castle = (() => {
       const near = Math.abs(p.cx - this.cx) < 14 && Math.abs(p.feet - (this.y + this.h)) < 8;
       if (this.k === 'edgeT' || this.k === 'edgeB') { // Schacht: drei Winkelpfeile wandern zur Öffnung (hinauf bzw. hinab), sobald der Held nah ist
         const dist = Math.abs(p.cx - this.cx), dir = this.k === 'edgeT' ? -1 : 1;
+        if (this.bolt) { drawHatch(this, ctx); if (this.k === 'edgeB' || Math.abs(p.feet - this.edge) > 8 * T) return; } // Falltür: ↓ statt Pfeilen
         if (this.seal) sealHatch(this, ctx, x, y, open);
         else if (this.d.place.door === 'gate') gateHatch(this, ctx, x, y);
         if (!open || dist > 8 * T) return;
-        const a = clamp(1.4 - dist / (6 * T), 0.4, 1), ey = this.k === 'edgeT' ? y : y + this.h;
+        const a = clamp(1.4 - dist / (6 * T), 0.4, 1), ey = this.bolt ? Math.round(this.edge - W.cam.y) : this.k === 'edgeT' ? y : y + this.h;
         for (let i = 0; i < 3; i++) {
           const ph = ((this.t * 0.5 + i * 9) % 27) / 27;
           ctx.globalAlpha = a * Math.sin(ph * Math.PI);
@@ -1516,6 +1651,24 @@ const Castle = (() => {
         }
         ctx.globalAlpha = 1;
         return;
+      }
+      if (this.k === 'gateL') { // Torhaus: davor laufen drei Winkelpfeile hinein
+        Riegel.gate(ctx, x + 32, y + this.h, W.room.theme === 'ice', this.t);
+        const dist = Math.abs(p.cx - (this.x + 40));
+        if (!open || dist > 7 * T || Math.abs(p.feet - (this.y + this.h)) > 4 * T) return;
+        const a = clamp(1.4 - dist / (5 * T), 0.4, 1);
+        for (let i = 0; i < 3; i++) { const ph = ((this.t * 0.5 + i * 9) % 27) / 27; ctx.globalAlpha = a * Math.sin(ph * Math.PI); chevron(ctx, Math.round(x + 70 - ph * 24), y + this.h - 30, -1); }
+        ctx.globalAlpha = 1;
+        return;
+      }
+      if (this.vines) { // Dornenranken am Rand, darüber der Sonnenstrahl, wenn sie weichen
+        const L0 = this.k === 'edgeL', ex = L0 ? x : x + this.w, s = this.vt ? Math.sin(Math.min(1, this.vt / 130) * Math.PI) : 0;
+        Riegel.vines(ctx, ex, y + this.h + 1, this.vk, L0);
+        if (s > 0.02) {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 4; i++) { const w = 16 + i * 10, d = L0 ? 1 : -1; ctx.globalAlpha = 0.06 * s; ctx.fillStyle = '#ffe49a'; ctx.beginPath(); ctx.moveTo(ex + d * 96 - w / 2, y + this.h - 176); ctx.lineTo(ex + d * 96 + w / 2, y + this.h - 176); ctx.lineTo(ex + d * 26 + w * 0.9, y + this.h); ctx.lineTo(ex + d * 26 - w * 0.9, y + this.h); ctx.closePath(); ctx.fill(); }
+          ctx.restore();
+        }
       }
       if (this.k !== 'up') { // Seitenausgang: Lichtschein am Rand und drei Winkelpfeile, die hinauslaufen (hinter dem Boss erst nach dem Sieg)
         const door = this.d.place && this.d.place.door;
@@ -1537,7 +1690,6 @@ const Castle = (() => {
         ctx.globalAlpha = 1;
         return;
       }
-      if (this.bolt) { drawBoltDoor(this, ctx); return; } // Abkürzung: Eichentür mit Riegel
       if (this.d.place && this.d.place.door === 'hotel') { drawHotelDoor(this, ctx); return; } // Hoteltür
       if (this.d.place && this.d.place.door === 'room13') { drawRoomDoor(this, ctx); return; } // Zimmer 13
       // Torbogen aus Stein wie die Speicherkammer: Quaderring, Schlussstein, dunkler Gang mit Fackelschein; verschlossen: Fallgitter
@@ -2301,6 +2453,7 @@ const Castle = (() => {
     }
   }
   const atChamber = (c, p) => p.onGround && Math.abs(p.cx - (c.x + 1) * T) < 14 && Math.abs(p.feet - (c.y + 1) * T) < 8;
+  let planT = 0; // Warpkammer: gleich wird der Plan ihres Schlossteils eingezeichnet
   let inSave = null; // Schlüssel der Speicherkammer, in der der Held gerade steht (erst nach dem Verlassen wieder speichern)
   function saveAt(c) {
     const p = W.player;
@@ -2324,18 +2477,19 @@ const Castle = (() => {
     if (W.player && (W.player.batForm || W.player.mistForm || W.player.wolfForm)) { W.player.batForm = false; W.player.mistForm = false; W.player.wolfForm = false; W.player.h = HERO_H; } // Raumwechsel: wieder in Menschengestalt (reset hat Ort und Größe gesetzt)
     if (boss[key] && s < S().length - 1 && !Rausch.on) W.room.arena = null; // Bossarena: Boss besiegt, der Raum ist frei (außer im Bossrausch)
     if (mini[key] && !Rausch.on) W.miniDone[s + ':' + r] = true;
-    W.ents = W.ents.filter(e => !(e instanceof CastleDoor) && !(e instanceof BoltLatch) && !(e instanceof CastleChamber) && !(e instanceof CastleNPC) && !(e instanceof CastleLoot) && !(e instanceof CastleGrate) && !(e instanceof CastleDecor) && !(e instanceof Puppet));
+    W.ents = W.ents.filter(e => !(e instanceof CastleDoor) && !(e instanceof BoltLever) && !(e instanceof CastleChamber) && !(e instanceof CastleNPC) && !(e instanceof CastleLoot) && !(e instanceof CastleGrate) && !(e instanceof CastleDecor) && !(e instanceof Puppet));
     if (def.decor) W.ents.unshift(new CastleDecor(def.decor)); // Blender-Modelle ganz hinten (vor Türen und Figuren)
     for (const [x, y] of def.puppets || []) W.spawn(new Puppet(x, y)); // Puppen im Bahnhof
     W.ents = W.ents.filter(e => !(e instanceof CastleWater) && !(e instanceof Jelly));
     if (def.waterLine !== undefined) W.spawn(new CastleWater(def.waterLine)); // Wasser-Ebene über allem
     for (const [x, y] of def.jellies || []) W.spawn(new Jelly(x, y)); // Quallen
     for (const d of doorsOf(s, r)) W.spawn(new CastleDoor(d, def));
-    for (const d of doorsOf(s, r)) if (d.gate && d.gate.bolt && !d.gate.far && !flag['bolt_' + d.gate.bolt]) { const u = upSpot(def, d.place); W.spawn(new BoltLatch(d, u.cx, u.feet)); } // Abkürzung: Riegel für die Peitsche
+    for (const d of doorsOf(s, r)) if (isHatch(d)) { hatchSet(d, d.place.e === 'T' && gateOpen(d)); if (!d.gate.far) W.spawn(new BoltLever(d, def)); } // Abkürzung: Klappe und Hebel
     for (const g of def.grates || []) W.spawn(new CastleGrate(g)); // Gitter (nur Nebel kommt durch)
     for (const c of chambersOf(s, r)) W.spawn(new CastleChamber(c));
     for (const e of def.ents) if (e.type === 'vessel') { const k = key + ':v' + (e.id ?? e.x); if (!vessel[k]) W.spawn(new LifeVessel(e, k)); } // Lebensgefäße
     for (const e of def.ents) if (e.type === 'rgate') W.spawn(new ReturnGate((e.x + 0.5) * T, (e.y + 1) * T)); // fester Rückweg (Glockenstuhl: Stollen am Ende)
+    if (arrive) wingEnter(s, r);
     if (arrive && def.side) { if (def.safe) Game.note('castleSideSafe', def.label); else Game.note('castleSideRoom', def.label, '*'.repeat(def.tier)); } // Zusatzraum: Name und Gefahrenstufe (Dorf: sicher)
     if (arrive && arrive.place && (arrive.place.chamber === 'save' || arrive.place.resume)) announceGoal(90); // Fortsetzen: woran war ich?
     spawnRelics(s, r, def, arrive);
@@ -2363,6 +2517,7 @@ const Castle = (() => {
         if (pl.e === 'L') { cx = T + 8; feet = (pl.y + 1) * T; face = 1; }
         else if (pl.e === 'R') { cx = (def.w - 2) * T + 8; feet = (pl.y + 1) * T; face = -1; }
         else if (pl.e === 'T') { cx = (pl.x + 1) * T; feet = HERO_H + 6; face = p.face || 1; } // von oben herein: fällt durch den Schacht
+        else if (pl.door === 'bolt') { cx = (pl.x + 1) * T; feet = hatchRows(def, pl)[0] * T; face = p.face || 1; } // durch die Falltür herauf: er steht darauf
         else { const h = holeSpot(def, pl.x); cx = h.cx; feet = h.feet; face = h.face; } // von unten herauf: neben der Öffnung
       } else if (arrive.place.px !== undefined) { cx = arrive.place.px; feet = arrive.place.feet; face = arrive.place.face || 1; } // Fortsetzungspunkt
       else { const u = upSpot(def, arrive.place); cx = u.cx; feet = u.feet; }
@@ -2418,7 +2573,7 @@ const Castle = (() => {
     const { cw, ch } = dims(def), C = def.w * T;
     let x = p.cx;
     if (def.wrap) x = ((x % C) + C) % C;
-    return { x: cellX(x / T, cw), y: cellY((p.feet - 1) / T, ch), cw };
+    return { x: cellX(x / T, cw, def), y: cellY((p.feet - 1) / T, ch), cw };
   }
 
   // jedes Spielbild (Zustand play): Zelle aufdecken, Zwischengegner merken, Türen benutzen
@@ -2459,8 +2614,17 @@ const Castle = (() => {
     }
     if (def.waterLine !== undefined && !rel('diver') && p.alive && p.feet > def.waterLine * T + 22 && p.state !== 'dead') { Game.note(testing ? 'castleDrownTest' : 'castleDrown'); p.fallPenalty(3); } // ohne Helm: ertrinken (im Testmodus: wo es den Helm sofort gibt)
     if (!p.alive || p.state !== 'normal' || W.arenaOn) { push = 0; lastX = p.x; return; }
-    const rg = P.up && W.ents.find(e => e instanceof ReturnGate && !e.dead); // Rückweg-Portal nach einem Bosssieg (vor Türen und Figuren geprüft)
-    if (rg && p.onGround && Math.abs(p.cx - rg.cx) < 13 && Math.abs(p.feet - (rg.y + rg.h)) < 12 && travelOk()) { push = 0; openTravel(); Game.go('warp'); Audio8.sfx('select'); return; }
+    const rg = W.ents.find(e => e instanceof ReturnGate && !e.dead); // Rückweg-Portal nach einem Bosssieg (vor Türen und Figuren geprüft): stehen bleiben, bis der Ring voll ist (↑ öffnet sofort)
+    if (rg) {
+      const inside = p.onGround && Math.abs(p.cx - rg.cx) < 13 && Math.abs(p.feet - (rg.y + rg.h)) < 12 && travelOk();
+      if (!inside) { rg.hold = 0; rg.used = false; }
+      else if (!rg.used) {
+        rg.hold = Math.abs(p.cx - rg.lastX) < 0.3 && !P.attack ? rg.hold + 1 : 0;
+        if (rg.hold % 12 === 11) Audio8.sfx('tick');
+        if (P.up || rg.hold >= 52) { push = 0; rg.hold = 0; rg.used = true; openTravel(); Game.go('warp'); Audio8.sfx('select'); return; }
+      }
+      rg.lastX = p.cx;
+    }
     for (const e of W.ents) { // Figuren: neue Szene beim Herantreten, danach ↑ für den Rat
       if (!(e instanceof CastleNPC) || e.go || !p.onGround || Math.abs(p.feet - (e.y + e.h)) > 16) continue;
       const dx = Math.abs(p.cx - e.cx), fresh = !beatDone(e.b);
@@ -2472,7 +2636,10 @@ const Castle = (() => {
       if (c.kind === 'save') {
         if (at && inSave !== c.key) { inSave = c.key; saveAt(c); } else if (!at && inSave === c.key) inSave = null;
       } else if (at) {
-        if (!warp[c.key]) { warp[c.key] = 1; save(); Game.note('castleWarpOn'); Audio8.sfx('bigItem'); }
+        const pw = wingOf(s, r);
+        if (!warp[c.key]) { warp[c.key] = 1; save(); Game.note('castleWarpOn'); Audio8.sfx('bigItem'); planT = flag['plan_' + pw] ? 0 : 150; }
+        else if (!flag['plan_' + pw] && planT <= 0) planT = 1;
+        if (planT > 0 && --planT === 0 && !flag['plan_' + pw]) { flag['plan_' + pw] = 1; save(); Game.note('castlePlan', wingName(pw)); Audio8.sfx('page'); } // Kartenstation: der Plan dieses Schlossteils steht jetzt auf der Karte
         if (P.up) { push = 0; Game.openWarp(c); return; }
       }
     }
@@ -2481,16 +2648,17 @@ const Castle = (() => {
       const k = kindOf(def, d.place);
       let use = false;
       if (k === 'up') { const u = upSpot(def, d.place); use = P.up && p.onGround && Math.abs(p.cx - u.cx) < 14 && Math.abs(p.feet - u.feet) < 8; }
+      else if (k === 'gateL') use = I.left && (p.onGround || p.batForm || p.mistForm) && p.cx > -T && p.cx < 1.5 * T && Math.abs(p.feet - (def.start.y + 1) * T) <= 2 * T && push >= 6; // Torhaus am Turm
       else if (k === 'edgeL') use = I.left && (p.onGround || p.batForm || p.mistForm) && p.cx < ((isEdge(d.place) ? 0 : def.start.x) + 1.5) * T && Math.abs(p.feet - (edgeRow(def, d.place) + 1) * T) <= 2 * T && push >= 6;
       else if (k === 'edgeT') use = p.feet < T * 0.75 && p.cx >= d.place.x * T - 6 && p.cx <= (d.place.x + 2) * T + 6; // oben durch den Schacht hinaus
       else if (k === 'edgeB') use = p.y > def.h * T - 10 && p.cx >= d.place.x * T - 6 && p.cx <= (d.place.x + 2) * T + 6; // durch die Öffnung im Boden hinab
       else use = I.right && (p.onGround || p.batForm || p.mistForm) && p.cx > (def.w - 2.5) * T && (!isEdge(d.place) || Math.abs(p.feet - (d.place.y + 1) * T) <= 2 * T) && push >= 6; // Fledermaus und Nebel ziehen durch Seitenausgänge
       if (!use) continue;
       if (d.gate && d.gate.bolt && W.frame < boltBusy) { push = 0; break; } // die Flügel schwingen noch
-      if (!gateOpen(d) && d.gate.bolt && !d.gate.far) { push = 0; openBolt(d); return; } // Riegelseite: aufschieben
+      if (!gateOpen(d) && d.gate.bolt && !d.gate.far) { push = 0; openBolt(d); return; } // Hebelseite: aufstoßen
       if (!gateOpen(d)) {
         if (d.gate.bolt && !lockT) { lockT = 90; Game.note('boltFar' + (boltFarN++ % 3)); Audio8.sfx('wall'); const e = W.ents.find(o => o instanceof CastleDoor && o.d === d); if (e) e.rattle = 14; push = 0; break; } // Gegenseite: rüttelt, bleibt zu
-        if (!lockT) { lockT = 90; if (d.gate.seals) Game.note('castleSeals', seals(), sealRooms().length); else if (d.gate.crack) Game.note('castleCrackHard'); else if (d.gate.beat || d.gate.mini) Game.note('castleBarred'); else if (d.gate.laufzettel) Game.note('laufLocked', lauf(), LAUF.length); else if (d.gate.item) Game.note('castleLocked13'); else if (d.gate.relics) Game.note('castleNeedRelic', d.gate.relics.filter(k => !rel(k)).map(k => tr('relic_' + k)).join(' + ')); else Game.note('castleLocked'); Audio8.sfx('select'); }
+        if (!lockT) { lockT = 90; if (d.gate.seals) Game.note('castleSeals', seals(), sealRooms().length); else if (d.gate.vines && !(d.gate.boss && !boss[roomKey(s, r)])) { Game.note('castleVines'); } else if (d.gate.crack) Game.note('castleCrackHard'); else if (d.gate.beat || d.gate.mini) Game.note('castleBarred'); else if (d.gate.laufzettel) Game.note('laufLocked', lauf(), LAUF.length); else if (d.gate.item) Game.note('castleLocked13'); else if (d.gate.relics) Game.note('castleNeedRelic', d.gate.relics.filter(k => !rel(k)).map(k => tr('relic_' + k)).join(' + ')); else Game.note('castleLocked'); Audio8.sfx('select'); }
         push = 0; break;
       }
       push = 0; Game.castleGo(d.to); return;
@@ -2501,7 +2669,7 @@ const Castle = (() => {
 
   // Rückweg-Portal: erscheint nach einem Bosssieg neben dem Helden; ↑ davor öffnet die Schnellreise (bleibt, bis der Raum verlassen wird)
   class ReturnGate extends Ent {
-    constructor(cx, feet) { super(cx - 8, feet - 30, 16, 30); this.kind = 'fx'; }
+    constructor(cx, feet) { super(cx - 8, feet - 30, 16, 30); this.kind = 'fx'; this.hold = 0; this.used = false; this.lastX = -99; }
     update() {
       this.t++;
       if (this.t % 4 === 0) W.spawn(new Particle(this.cx + rnd(-6, 6), this.y + this.h - rnd(0, 6), rnd(-0.2, 0.2), rnd(-1.1, -0.4), this.t % 8 ? '#7cdcfc' : '#fcfcfc', 30, 1, 0));
@@ -2516,8 +2684,9 @@ const Castle = (() => {
         ctx.beginPath(); ctx.ellipse(x, y - 15, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 0.9; ctx.strokeStyle = '#a4e4fc'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y - 15, 10 * grow, 16 * grow, 0, 0, Math.PI * 2); ctx.stroke();
+      if (this.hold > 4) { ctx.globalAlpha = 1; ctx.strokeStyle = '#fce8a0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - 15, 13, 19, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, this.hold / 52)); ctx.stroke(); } // der Ring füllt sich
       ctx.restore();
-      if (p && Math.abs(p.cx - this.cx) < 22 && ((t >> 4) & 1)) Font.draw(ctx, '↑', x, y - 42, '#fcfcfc', { align: 'center', shadow: '#000' });
+      if (p && Math.abs(p.cx - this.cx) < 22 && this.hold <= 4 && !this.used && ((t >> 4) & 1)) { ctx.fillStyle = '#fcfcfc'; for (let k = 0; k < 3; k++) ctx.fillRect(x - 5 + k * 4, y - 40 - (((t >> 3) % 3) === k ? 1 : 0), 2, 2); } // drei Punkte: kurz warten
     }
   }
   function spawnReturnGate() {
@@ -4112,7 +4281,8 @@ const Castle = (() => {
     const k = kindOf(def, st.door.place);
     if (k === 'edgeR') return { k, x: def.w * T, feet: (edgeRow(def, st.door.place) + 1) * T };
     if (k === 'edgeL') return { k, x: 0, feet: (edgeRow(def, st.door.place) + 1) * T };
-    if (k === 'edgeT' || k === 'edgeB') return { k: 'spot', x: (st.door.place.x + 1) * T, feet: k === 'edgeT' ? 3 * T : def.h * T - 4, h: 28 }; // Schacht
+    if (k === 'gateL') return { k: 'spot', x: 8, feet: (edgeRow(def, st.door.place) + 1) * T, h: 44 }; // Torhaus
+    if (k === 'edgeT' || k === 'edgeB') return { k: 'spot', x: (st.door.place.x + 1) * T, feet: k === 'edgeT' ? 3 * T : isHatch(st.door) ? hatchRows(def, st.door.place)[0] * T : def.h * T - 4, h: 28 }; // Schacht, Klappe
     const u = upSpot(def, st.door.place);
     return { k, x: u.cx, feet: u.feet, h: st.door.place.door === 'seal' ? 52 : 44 };
   }
@@ -4805,10 +4975,10 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
-    [['side', 'himmel'], 'chgTentakel', [[13, 5, 4, 5]], () => W.ents.some(e => e.b && e.b.who === 'tent')], // Himmelsbrücke: der lila Tentakel (nur wenn er gerade dort steht)
-    [['side', 'kerker'], 'chgKlang', []],                                // Kerker: Ritter, Skelette – jeder klingt anders
-    [['side', 'gruftgang'], 'chgBrocken', []],                           // Gruftgang: Knochen fliegen
-    [['side', 'passage'], 'chgLicht', []],                               // Lichterpassage: Schaufenster überstrahlen nicht mehr
+    [['side', 'kolosseum'], 'chgKlappe', [[79, 0, 4, 4], [81, 1, 3, 3]]], // Kolosseum: Klappe in die Eingangshalle, Hebel daneben
+    [[0, -1], 'chgRanken', [[-5, 1, 5, 11]]],                             // Große Halle: Dornenranken vor dem Wintergarten
+    [['side', 'hotelaufzug'], 'chgAufzug', []],                           // Hotelaufzug: die Kabine kommt von selbst
+    [[1, 3], 'chgTor', []],                                               // Eisturm: Torhaus statt Tür
   ];
   const recentEntry = (s, r) => { for (const e of RECENT) { const a = ref(e[0]); if (a && a.s === s && a.r === r) return e; } return null; };
   function recentNote(s, r) { const e = recentEntry(s, r); return e ? e[1] : null; }
@@ -4942,6 +5112,23 @@ const Castle = (() => {
     return null;
   }
 
+  // Legende der Karte: Farbe und Nummer jedes Schlossteils (noch nie betreten: grau), der eigene umrahmt, über dem Teil mit dem Ziel eine goldene Marke
+  function drawLegend(ctx, y, here, target, t) {
+    const known = new Set(); for (const r of castle()) if (seen[r.key] && seen[r.key].size) known.add(wingOf(r.s, r.i));
+    const items = [1, 2, 3, 4, 5, 6, WEST_W].filter(w => w !== WEST_W || known.has(w)).map(w => [w, w === WEST_W ? tr('wingWestShort') : ['I', 'II', 'III', 'IV', 'V', 'VI'][w - 1]]);
+    const samples = View.w >= 400 ? [tr('mapMain'), tr('mapSide')] : [], wOf = (s) => 9 + Font.width(s) + 8;
+    let x = Math.round(View.cx - (items.reduce((n, i) => n + wOf(i[1]), 0) + samples.reduce((n, s) => n + wOf(s), samples.length ? 8 : 0)) / 2) + 4;
+    for (const [w, label] of items) {
+      const on = known.has(w);
+      if (w === here) { ctx.fillStyle = '#fcfcfc'; ctx.fillRect(x - 1, y - 1, 8, 8); }
+      ctx.fillStyle = on ? WING[w][0] : '#2c2c3c'; ctx.fillRect(x, y, 6, 6);
+      Font.draw(ctx, label, x + 9, y, w === here ? '#fcfcfc' : on ? '#c8c8d8' : '#5c5c70', { shadow: '#000' });
+      if (w === target && (t >> 4) % 2 === 0) { ctx.fillStyle = '#f8b800'; ctx.fillRect(x + 1, y - 5, 4, 1); ctx.fillRect(x + 2, y - 4, 2, 1); }
+      x += wOf(label);
+    }
+    x += 8;
+    samples.forEach((s, i) => { ctx.fillStyle = WING[here === WEST_W ? 1 : here || 1][i]; ctx.fillRect(x, y, 6, 6); Font.draw(ctx, s, x + 9, y, '#9c9cb0', { shadow: '#000' }); x += wOf(s); });
+  }
   // Overlay (Select/Tab im Spiel): dieselbe Karte durchscheinend über dem laufenden Spiel, um den Helden zentriert
   let overlayOn = false;
   function toggleOverlay() { overlayOn = !overlayOn; Audio8.sfx('select'); }
@@ -4950,14 +5137,15 @@ const Castle = (() => {
     if (!overlay) {
       Zier.frame(ctx, warpMode ? '#2c6cb0' : '#c89020');
       Game.big(ctx, tr(warpMode ? 'warpTitle' : 'mapTitle'), cx, 12, 2, warpMode ? ['#fcfcfc', '#d8f0fc', '#a4e4fc', '#3cbcfc', '#0078f8', '#0040a8', '#001038'] : LOGO, null, '#000');
-      Font.draw(ctx, tr(st.nameKey), cx, 32, '#f8b800', { align: 'center', shadow: '#000' });
+      const hw = wingOf(sw ? sw.s : W.stage, sw ? sw.r : W.roomIdx);
+      Font.draw(ctx, actName(hw) + ' · ' + wingName(hw), cx, 32, hw === 1 ? '#8cacfc' : WING[hw][2], { align: 'center', shadow: '#000' });
       const sec = Game.sectionList().find(e => !e.head && e.s === (sw ? sw.s : W.stage) && e.r === (sw ? sw.r : W.roomIdx));
       if (sec) Font.draw(ctx, sec.label, cx, 42, '#8c9cc8', { align: 'center', shadow: '#000' });
     }
 
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const r of L) { x0 = Math.min(x0, r.ax); y0 = Math.min(y0, r.ay); x1 = Math.max(x1, r.ax + r.cw); y1 = Math.max(y1, r.ay + r.ch); }
-    const top = overlay ? 36 : 54, H = overlay ? 190 : warpMode ? 136 : 126, left = overlay ? 4 : 12, Wd = w - left * 2, gw = x1 - x0, gh = y1 - y0;
+    const top = overlay ? 36 : 54, H = overlay ? 190 : warpMode ? 126 : 116, left = overlay ? 4 : 12, Wd = w - left * 2, gw = x1 - x0, gh = y1 - y0;
     const fit = clamp(Math.floor(Math.min(Wd / gw, H / gh)), 2, 12), cs = overlay ? 7 : view.zoom ? Math.max(8, fit * 2) : fit;
     let ox, oy;
     const hc = overlay && heroCell(), hr = overlay && roomAt(W.stage, W.roomIdx);
@@ -4972,10 +5160,10 @@ const Castle = (() => {
     }
 
     const vis = (key, i) => !!(seen[key] && seen[key].has(i));
-    if (inv.map) for (const r of L) for (let y = 0; y < r.ch; y++) for (let x = 0; x < r.cw; x++) { // Schlosskarte: unbetretene Räume grau
+    for (const r of L) if (inv.map || flag['plan_' + wingOf(r.s, r.i)]) for (let y = 0; y < r.ch; y++) for (let x = 0; x < r.cw; x++) { // Plan (Schlosskarte oder Warpkammer dieses Teils): unbetretene Räume dunkel
       if (vis(r.key, y * r.cw + x)) continue;
       const px = ox + (r.ax + x) * cs, py = oy + (r.ay + y) * cs;
-      ctx.fillStyle = '#262a40'; ctx.fillRect(px, py, cs, cs);
+      ctx.fillStyle = WING[wingOf(r.s, r.i)][3]; ctx.fillRect(px, py, cs, cs);
       if (cs < 4) continue;
       ctx.fillStyle = '#4c5070';
       if (x === 0) ctx.fillRect(px, py, 1, cs);
@@ -5004,11 +5192,11 @@ const Castle = (() => {
       const set = seen[r.key];
       if (!set || !set.size) continue;
       any = true;
-      const cur = r.s === W.stage && r.i === W.roomIdx;
+      const cur = r.s === W.stage && r.i === W.roomIdx, wc = WING[wingOf(r.s, r.i)];
       for (const i of set) {
         const x = i % r.cw, y = Math.floor(i / r.cw), px = ox + (r.ax + x) * cs, py = oy + (r.ay + y) * cs;
         if (y >= r.ch) continue;
-        ctx.fillStyle = cur ? '#2c5ce0' : '#1838a8'; ctx.fillRect(px, py, cs, cs);
+        ctx.fillStyle = wc[cur ? 2 : r.def.side ? 1 : 0]; ctx.fillRect(px, py, cs, cs);
         if (cs < 4) continue;
         ctx.fillStyle = '#d8dcf4'; // Raumgrenzen (zwischen Zellen desselben Raums keine Linie)
         if (x === 0) ctx.fillRect(px, py, 1, cs);
@@ -5024,18 +5212,22 @@ const Castle = (() => {
         else { ctx.fillStyle = k.c; ctx.fillRect(px, py, m, m); }
       }
       for (const d of doorsOf(r.s, r.i)) { // ↑-Türen als goldene (Siegeltor: violette) Marke
-        if (kindOf(r.def, d.place) !== 'up' || d.place === 'start') continue;
+        const hatch = isHatch(d);
+        if (!hatch && (kindOf(r.def, d.place) !== 'up' || d.place === 'start')) continue;
         const c = placeCell(r, d.place);
         if (!set.has(c.y * r.cw + c.x)) continue;
         ctx.fillStyle = d.place.door === 'seal' ? '#b070fc' : d.place.door !== 'bolt' ? '#f8b800' : flag['bolt_' + d.gate.bolt] ? '#58f898' : d.gate.far ? '#fc5c5c' : '#fce0a8'; // Abkürzung: grün offen, hell mit Riegel, rot von der Gegenseite
-        ctx.fillRect(ox + (r.ax + c.x) * cs + Math.floor(cs / 2) - 1, oy + (r.ay + c.y) * cs + cs - Math.max(2, m) - 1, 2, Math.max(2, m));
+        if (hatch) ctx.fillRect(ox + (r.ax + c.x) * cs + Math.floor(cs / 2) - 2, oy + (r.ay + c.y) * cs + (d.place.e === 'T' ? 0 : cs - 2), 4, 2); // Klappe: Strich an der Ober- oder Unterkante
+        else ctx.fillRect(ox + (r.ax + c.x) * cs + Math.floor(cs / 2) - 1, oy + (r.ay + c.y) * cs + cs - Math.max(2, m) - 1, 2, Math.max(2, m));
       }
       const half = Math.max(1, Math.floor(cs / 2));
       for (const c of chambersOf(r.s, r.i)) { // Kammern: Speichern rot (linke Hälfte), Warp hellblau (rechte Hälfte, grau vor dem Betreten)
         const cc = placeCell(r, c);
         if (!set.has(cc.y * r.cw + cc.x)) continue;
-        ctx.fillStyle = c.kind === 'save' ? '#d04858' : warp[c.key] ? '#7cdcfc' : '#5c6c8c';
-        ctx.fillRect(ox + (r.ax + cc.x) * cs + (c.kind === 'warp' ? cs - half : 0), oy + (r.ay + cc.y) * cs + Math.floor((cs - half) / 2), half, half);
+        const mx = ox + (r.ax + cc.x) * cs + (c.kind === 'warp' ? cs - half : 0), my = oy + (r.ay + cc.y) * cs + Math.floor((cs - half) / 2);
+        ctx.fillStyle = '#080410'; ctx.fillRect(mx - 1, my - 1, half + 2, half + 2);
+        ctx.fillStyle = c.kind === 'save' ? '#fc5c6c' : warp[c.key] ? '#8ce4fc' : '#7c8cac';
+        ctx.fillRect(mx, my, half, half);
       }
       for (const who of WHO) { // Figuren: gelb, wenn sie etwas Neues zu erzählen haben
         const b = who !== 'gramo' && beatNow(who), a = b && ref(b.at[0]);
@@ -5046,7 +5238,20 @@ const Castle = (() => {
         ctx.fillStyle = fresh ? '#f8b800' : '#e8e0c8'; ctx.fillRect(ox + (r.ax + nc.x) * cs + Math.floor(cs / 2) - 1, oy + (r.ay + nc.y) * cs + 1, 2, Math.max(2, cs - 3));
       }
     }
-    ctx.fillStyle = '#f8b800'; // Türen zwischen benachbarten Zellen: goldene Lücke in der Wand
+    for (const r of L) { // Ausgänge, hinter denen man noch nie war: Lücke in der Wand, weiß blinkend (rot: noch versperrt)
+      const set = seen[r.key]; if (!set || !set.size) continue;
+      const fw = r.def.exit && forwardOf(r.s, r.i), outs = fw ? [{ c: r.exit, dir: r.exit.dir === 'up' ? [0, -1] : [1, 0], to: fw }] : [];
+      for (const d of doorsOf(r.s, r.i)) if (!isHatch(d) && !(d.gate && d.gate.crack && !crack[d.gate.crack])) { const dir = edgeDir(r.def, d.place); if (dir) outs.push({ c: placeCell(r, d.place), dir, to: d.to, gate: d.gate }); }
+      for (const o of outs) {
+        const tr2 = roomAt(o.to.s, o.to.r); if (!tr2 || !set.has(o.c.y * r.cw + o.c.x) || (seen[tr2.key] && seen[tr2.key].size)) continue;
+        const ok = !o.gate || gateOk(o.gate, r.s, r.i), d = Math.max(2, Math.round(cs / 2)), px = ox + (r.ax + o.c.x) * cs, py = oy + (r.ay + o.c.y) * cs;
+        if (ok && (t >> 4) % 3 === 2) continue;
+        ctx.fillStyle = ok ? '#ffffff' : '#fc5c5c';
+        if (o.dir[0]) ctx.fillRect(px + (o.dir[0] > 0 ? cs - 1 : -1), py + Math.floor((cs - d) / 2), 2, d);
+        else ctx.fillRect(px + Math.floor((cs - d) / 2), py + (o.dir[1] > 0 ? cs - 1 : -1), d, 2);
+      }
+    }
+    ctx.fillStyle = '#ffd858'; // Türen zwischen benachbarten Zellen: goldene Lücke in der Wand
     for (const k of known) {
       const ax = k.a.ax + k.ac.x, ay = k.a.ay + k.ac.y, bx = k.b.ax + k.bc.x, by = k.b.ay + k.bc.y, dx = bx - ax, dy = by - ay, d = Math.max(2, Math.round(cs / 2));
       if (Math.abs(dx) + Math.abs(dy) !== 1) continue;
@@ -5090,19 +5295,21 @@ const Castle = (() => {
     ctx.restore();
     if (overlay) { // Overlay: nur Erkundungsgrad und Hinweis am unteren Rand
       ctx.globalAlpha = 0.85;
-      Font.draw(ctx, tr('mapExplored', percent(W.stage)) + '   ' + tr('mapCastle', percent()) + '   ' + tr(Input.device === 'touch' ? 'mapOverlayHelpT' : 'mapOverlayHelp'), cx, top + H - 6, '#d8dcf4', { align: 'center', shadow: '#000' });
+      Font.draw(ctx, tr('mapExplored', wingPercent(wingOf(W.stage, W.roomIdx))) + '   ' + tr('mapCastle', percent()) + '   ' + tr(Input.device === 'touch' ? 'mapOverlayHelpT' : 'mapOverlayHelp'), cx, top + H - 6, '#d8dcf4', { align: 'center', shadow: '#000' });
       ctx.globalAlpha = 1;
       return;
     }
     if (!any) Font.draw(ctx, tr('mapNone'), cx, top + H / 2 - 4, '#7c84a8', { align: 'center' });
+    const hw2 = wingOf(sw ? sw.s : W.stage, sw ? sw.r : W.roomIdx);
 
-    let ly = top + H + 6;
+    drawLegend(ctx, top + H + 5, hw2, gc ? wingOf(ref(g.at[0]).s, ref(g.at[0]).r) : -1, t);
+    let ly = top + H + 16;
     if (g) { // nächstes Ziel und wo es liegt
       Font.draw(ctx, tr('castleGoalLabel') + ': ' + goalText(g), cx, ly, '#f8b800', { align: 'center', shadow: '#000' });
       Font.draw(ctx, whereText(g), cx, ly + 10, '#d0c0a0', { align: 'center', shadow: '#000' });
       ly += 21;
     }
-    Font.draw(ctx, tr('mapExplored', percent(W.stage)) + '    ' + tr('mapCastle', percent()), cx, ly, '#fcfcfc', { align: 'center', shadow: '#000' });
+    Font.draw(ctx, tr('mapExplored', wingPercent(hw2)) + '    ' + tr('mapCastle', percent()), cx, ly, '#fcfcfc', { align: 'center', shadow: '#000' });
     if (!g) { Font.draw(ctx, warpMode ? (sw && sw.title ? tr('castleGoalBoss', sw.title) : tr(sw && sw.room ? 'travelRoom' : 'warpCount', trip.sel + 1, trip.list.length)) : tr('castleSealsShort', seals(), sealRooms().length), cx, ly + 10, warpMode ? (sw && sw.title ? '#fc9c6c' : '#7cdcfc') : '#c8a0fc', { align: 'center', shadow: '#000' }); ly += 10; }
     Font.draw(ctx, tr(warpMode ? 'mapHelpWarp' : view.zoom ? 'mapHelpZoom' : 'mapHelp'), cx, ly + 11, '#7c7c8c', { align: 'center' });
   }
@@ -5247,10 +5454,17 @@ const Castle = (() => {
     S().forEach((st, s) => st.rooms.forEach((def, r) => {
       for (const d of doorsOf(s, r)) if (d.place && typeof d.place === 'object' && !isEdge(d.place) && d.place.px === undefined && !(ground(def, d.place.x, d.place.y) && ground(def, d.place.x + 1, d.place.y))) out.push('Tür ohne Boden/Platz: ' + roomKey(s, r) + ' ' + d.place.x + ',' + d.place.y);
       for (const d of doorsOf(s, r)) { // Randausgänge: am Rand Boden und Kopffreiheit, Schächte offen
-        const pl = d.place; if (!isEdge(pl)) continue;
+        const pl = d.place; if (kindOf(def, pl) === 'up') out.push('↑-Tür (soll es nicht mehr geben): ' + roomKey(s, r) + ' ' + JSON.stringify(pl));
+        if (!isEdge(pl)) continue;
         const open = (x, y) => x >= 0 && x < def.w && y >= 0 && y < def.h && !SOLID.includes(def.grid[y][x]);
         const where = roomKey(s, r) + ' ' + JSON.stringify(pl);
         if (pl.e === 'L' || pl.e === 'R') { const x = pl.e === 'L' ? 0 : def.w - 1; if (!(ground(def, x, pl.y) && open(x, pl.y - 1))) out.push('Seitenausgang ohne Boden/Platz: ' + where); }
+        else if (isHatch(d)) { // Klappe: darunter bzw. darüber frei, Hebel auf Boden
+          const [y0, y1] = hatchRows(def, pl), T0 = pl.e === 'T';
+          if (![0, 1].every(k => T0 ? open(pl.x + k, y1 + 1) && open(pl.x + k, y1 + 2) : !open(pl.x + k, y0) && open(pl.x + k, y0 - 1) && open(pl.x + k, y0 - 2))) out.push('Klappe ohne Platz: ' + where);
+          if (!d.gate.far) { const lx = Math.floor(pl.lever), ly = T0 ? pl.lrow : y0 - 1; if (!ground(def, lx, ly)) out.push('Hebel ohne Boden: ' + where); }
+          continue;
+        }
         else if (pl.e === 'T') { if (![0, 1].every(k => open(pl.x + k, 0) && open(pl.x + k, 1))) out.push('Schacht oben zu: ' + where); }
         else if (![0, 1].every(k => open(pl.x + k, def.h - 1) && open(pl.x + k, def.h - 2))) out.push('Schacht unten zu: ' + where);
         if (pl.e === 'B' && d.gate && Object.keys(d.gate).some(k => k !== 'oneway' && k !== 'back')) out.push('Schacht unten mit Sperre (man fiele ins Leere): ' + where); // Einbahn sperrt nichts
@@ -5260,7 +5474,7 @@ const Castle = (() => {
     for (const [A, , B] of LINKS) if (!ref(A) || !ref(B)) out.push('Verbindung ohne Raum: ' + JSON.stringify([A, B]));
     for (const b of BEATS) { const a = ref(b.at[0]); if (!a) out.push('Szene ohne Raum: ' + b.id); else if (!ground(S()[a.s].rooms[a.r], b.at[1], b.at[2])) out.push('Figur ohne Boden: ' + b.id); }
     for (const [R, id, x, y] of FINDS) { const a = ref(R); if (!a) out.push('Fund ohne Raum: ' + id); else if (SOLID.includes(S()[a.s].rooms[a.r].grid[y][x])) out.push('Fund in der Wand: ' + id); }
-    const need = ['patF0', 'patF1', 'patF2', 'patF3', 'patSignT', 'patSign', 'patFlip', 'patCellar', 'npcCook', 'cookTitle', 'cookHi', 'cookHiWE', 'cookSold', 'cookOwned', 'cookPoor', 'cookThanks1', 'cookThanks2', 'cookThanks3', 'cookEat1', 'cookEat2', 'cookEat3',
+    const need = ['actNo', 'actPrologue', 'actWest', 'wingWest', 'wingWestShort', 'mapMain', 'mapSide', 'castlePlan', 'castleVines', 'castleVinesGo', 'patF0', 'patF1', 'patF2', 'patF3', 'patSignT', 'patSign', 'patFlip', 'patCellar', 'npcCook', 'cookTitle', 'cookHi', 'cookHiWE', 'cookSold', 'cookOwned', 'cookPoor', 'cookThanks1', 'cookThanks2', 'cookThanks3', 'cookEat1', 'cookEat2', 'cookEat3',
       'mondIn', 'mondClosed', 'mondBack', 'mondLand', 'mondSignT', 'mondSign', 'bossMond', 'bossMondHalf', 'bossMondNew', 'bossMondNote', 'banter_bossMond', 'beast_Mondkalb', 'beastD_Mondkalb', 'beastD_MannImMond', 'item_mondstein', 'itemD_mondstein', 'ach_landung', 'achD_landung', 'ach_mond', 'achD_mond', 'sternSignT', 'sternSign', 'bossStern', 'bossSternBear', 'bossSternScorp', 'bossSternStamp', 'bossSternOk', 'bossSternNote', 'banter_bossStern', 'beast_Sternschnuppe', 'beastD_Sternschnuppe', 'beast_Astrolab', 'beastD_Astrolab', 'beastD_Sternbild', 'item_orrery', 'itemD_orrery', 'ach_stern', 'achD_stern', 'ach_orrery', 'achD_orrery', 'optSpeed', 'optSpeedH', 'taktTitle', 'taktHi', 'taktHelp', 'taktPerfect', 'taktGood', 'taktMiss', 'taktScore', 'taktCombo', 'taktBest', 'taktAcc', 'taktMax', 'taktNewBest', 'taktS', 'taktA', 'taktB', 'taktC', 'ach_takt', 'achD_takt', 'optBloom', 'optBloomH', 'chgFeel', 'chgExpress2', 'dodgePerfect', 'ach_konter', 'achD_konter', 'ach_dodge', 'achD_dodge', 'laufStamp', 'laufLocked', 'laufDone', 'chefSignT', 'chefSign', 'bossChef', 'bossChefCall', 'bossChefWait', 'bossChefHold', 'bossChefPatience', 'bossChefBack', 'bossChefStand', 'bossChefChair', 'bossChefCrit', 'bossChefNote', 'banter_bossChef', 'beastD_Schreibtisch', 'item_goldstempel', 'itemD_goldstempel', 'ach_chef', 'achD_chef', 'ach_lauf', 'achD_lauf', 'kantMenuT', 'kantMenuWE', 'eatPop', 'buffEnd', 'regSignT', 'regSign', 'ablageP', 'ablageLab', 'outboxLab', 'ordnerDead', 'chgTrakt', 'chgSchimmel', 'chgKeller', 'chgExpress', 'chgPost', 'postSignT', 'postSign', 'paketSignT', 'paketSign', 'paketBack', 'briefDead', 'nachDead', 'portoHit', 'bossFrank', 'bossFrankRoll', 'bossFrankStamp', 'bossFrankRage', 'bossFrankCrit', 'bossFrankNote', 'banter_bossFrank', 'beast_Brief', 'beastD_Brief', 'beast_Nachnahme', 'beastD_Nachnahme', 'beastD_Frankiermaschine', 'item_posthorn', 'itemD_posthorn', 'ach_post', 'achD_post', 'expIn', 'expClosed', 'expSign', 'expStamps', 'expBoost', 'expWait', 'expArrive', 'expDone', 'expPerfect', 'expFlap', 'expGrate', 'expFolder', 'ach_express', 'achD_express', 'rrStuck', 'kellerSignT', 'kellerSign', 'bossReiss', 'bossReissShout', 'bossReissJam', 'bossReissRage', 'bossReissBonk', 'bossReissCrit', 'bossReissNote', 'banter_bossReiss', 'beastD_Reisswolf', 'ach_reiss', 'achD_reiss', 'item_reisszahn', 'itemD_reisszahn', 'banter_bossAmt', 'amtPile0', 'amtPile1', 'amtPile2', 'amtPile3', 'bossAmt', 'bossAmtNote', 'bossAmtShout', 'bossAmtRage', 'amtMark', 'npcClerk', 'amtSignT', 'amtSign', 'chgAmt', 'portrait0', 'portrait1', 'portrait2', 'banter_boss1', 'banter_boss2', 'banter_boss3', 'banter_boss4', 'banter_bossKraken', 'banter_bossTentacle', 'banter_bossKnight', 'banter_bossTrap', 'banter_bossWitch', 'banter_bossConductor', 'banter_bossDoppel', 'banter_bossAwakened', 'banter_bossGolem', 'secNew', 'secNewHelp', ...RECENT.map(([, k]) => k), 'chgBanter', 'famSay_bat', 'famSay_fairy', 'famSay_tent', 'npcLib', 'npcSpeed', 'npcBones', 'npcChicken', 'npcBarber', 'npcCarto', 'equipTitle', 'shopTitle', 'spellTitle', 'testMode', 'mapOverlayHelp', 'mapOverlayHelpT', 'optGuide', 'optGuideH'];
     for (const id in GEAR) need.push('item_' + id, 'itemD_' + id);
     for (const b of BEATS) { if (b.lines !== false) need.push('story_' + b.id); need.push('story_' + (b.again || b.id) + 'Again'); }
@@ -5354,6 +5568,7 @@ const Castle = (() => {
   return {
     hush: () => { toast = null; goalWait = 0; }, // Ziel-Tafel ausblenden (Trailer-Aufnahmen)
     on, update, settle, forward, bossBeaten, draw, openMap, mapInput, openWarp, warpInput, layout, castle, percent, roomPercent, recentNote, firstVisit, seals,
+    wingOf, wingName, actName, wingColor: (w) => WING[w][2], wingPercent,
     bossDone: (s, r) => !!boss[roomKey(s, r)],
     beaten: (s, r) => !!(boss[roomKey(s, r)] || mini[roomKey(s, r)]),
     hasSave: () => !!readSave(), loadSave: readSave, applySave, chambers: allChambers, writeResume, dropResume,
@@ -5369,8 +5584,8 @@ const Castle = (() => {
     serenade: () => { sere = { st: { atk: 2, luck: 2 }, t: BUFF_T }; flag.kapelle_n = (flag.kapelle_n || 0) + 1; save(); }, sereInfo: () => sere && { k: sere.t / BUFF_T }, // Knochenkapelle
     setFlag: (k) => { flag[k] = 1; save(); }, // z. B. Aufzug als Abkürzung freigeschaltet (lift.js)
     k3at, art, whenArt, dishToday, buffInfo: () => buff && { id: buff.id, k: buff.t / BUFF_T }, // Behördentrakt (js/trakt.js), HUD: Mahlzeit
-    bolts: () => BOLTS.map(b => ({ id: b[0], open: !!flag['bolt_' + b[0]], a: ref(b[1]), ax: b[2], ay: b[3], b: ref(b[4]), bx: b[5], by: b[6] })), gateOk, // Tests
-    toolsInput, drawTools, selfCheck, mapReport, mapLayout: () => castle(), doorsOf, get god() { return god; }, get best() { return best; },
+    bolts: () => BOLTS.map(b => ({ id: b[0], open: !!flag['bolt_' + b[0]], a: ref(b[1]), pa: b[2], b: ref(b[3]), pb: b[4] })), hatchRows, gateOk, // Tests
+    toolsInput, drawTools, selfCheck, mapReport, mapLayout: () => castle(), doorsOf, forwardOf, get god() { return god; }, get best() { return best; },
     toggleOverlay, get overlay() { return overlayOn; }, travelOk, openTravel, bossTally, shaftAudit, tripInfo: () => ({ n: trip.list.length, sel: trip.sel, cur: trip.list[trip.sel] ? { s: trip.list[trip.sel].s, r: trip.list[trip.sel].r, room: !!trip.list[trip.sel].room, key: trip.list[trip.sel].key } : null, rooms: trip.list.filter(w => w.room).length }), bountyList, get statusPageNo() { return statusPage; }, hasReturnGate: () => W.ents.some(e => e instanceof ReturnGate && !e.dead), sideBosses: () => sideBosses().map(b => ({ id: b.id, s: b.s, r: b.r, done: sideDone(b), label: b.d.label })), goalInfo: () => { const g = goal(); return g ? { text: goalText(g), where: whereText(g), id: g.id || GOALS.indexOf(g) } : null; },
     tier: (s) => (TIER[S()[s].id] || 1) + 2 * (flag.ngp || 0), side: SIDE, startEpilogue, resultsInput, drawResults, ngPlus, ngRestore, drawGoalBanner, drawGoalToast, announceGoal, drawGuide, guidePlan, inPrologue, goal: () => { const g = goal(); return g && { text: goalText(g), where: tr(g.where) }; }, get vessels() { return vessel; }, get relics() { return relic; }, get cracks() { return crack; }, has,
     get seen() { return seen; }, get warps() { return warp; },

@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261203-1416](#20261203-1416--stabiler-schärfer-schneller) – Stabiler, schärfer, schneller
 - [20261202-1709](#20261202-1709--neuer-klang-neue-splitter-der-lila-tentakel-in-3d) – Neuer Klang, neue Splitter, der lila Tentakel in 3D
 - [20261202-1202](#20261202-1202--der-portier-im-hotel-krat-frisch-poliert) – Der Portier im Hotel Krat, frisch poliert
 - [20261202-1157](#20261202-1157--keine-unsichtbaren-gegner-mehr) – Keine unsichtbaren Gegner mehr
@@ -112,6 +113,31 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261203-1416 – Stabiler, schärfer, schneller
+
+**Stabil**
+- Abstürze auf der Xbox, vor allem beim Wechsel in die Eingangshalle oder aus ihr heraus: Das Spiel hat bisher bei jedem Gebietswechsel sehr viel Speicher belegt und fast nichts davon zurückgegeben. Jetzt räumt es nach jedem Raum auf und lädt nur, was gleich gebraucht wird. In meinem Testlauf durch 100 Räume waren am Ende rund 390 MB belegt, vorher 850 bis 920 MB.
+- Endet das Spiel trotzdem einmal mittendrin, merkt es sich den Raum. Nach zwei Abbrüchen in einer Stunde schaltet es von selbst auf besonders sparsam. Optionen → **DIAGNOSE** zeigt den Speicher und die letzten Vorfälle.
+
+**Schärferes Bild**
+- Neu: Das Bild wird auf der Grafikkarte sauber auf die Auflösung deines Fernsehers hochgerechnet. Kanten sind rund und scharf, grobe Punktmuster werden zu weichen Verläufen.
+- Optionen → **BILD** schaltet um: HD, PIXEL (wie früher) oder RÖHRE. Wird es zu langsam, nimmt sich das Spiel von selbst zurück.
+
+**Aufzüge**
+- Die Kabine kommt von selbst, sobald du an einer Haltestelle stehst. Beim Betreten des Raums wartet sie schon dort. Sie fährt mehr als doppelt so schnell.
+
+**Karte und Wege**
+- Keine Türen mehr, vor denen man ↑ drücken muss. Man verlässt jeden Raum am Bildrand: links, rechts, oben oder unten. In Eisturm und Sonnenturm läuft man durch ein Torhaus.
+- Acht Klappen verkürzen lange Rückwege. Ein Hebel öffnet sie, danach gelten sie in beide Richtungen. Keine Klappe überspringt einen Boss, ein Siegel oder ein Relikt.
+- Das Schloss ist in einen Prolog, sechs Akte und den Westflügel geteilt. Jeder Teil hat auf der Karte seine Farbe: kräftig der Hauptweg, dunkler die Nebenwege. Wer einen neuen Teil betritt, sieht seinen Namen groß im Bild.
+- In jedem Teil zeichnet eine Kartenstation den ganzen Grundriss auf deine Karte.
+- Vor dem Wintergarten wachsen Dornenranken. Sie weichen, sobald der Sonnenwächter besiegt ist. Alte Spielstände, die schon dort waren, finden sie offen.
+
+**Beim Testen ansehen**
+- Stürzt das Spiel noch ab? Dann sag mir bitte, was unter Optionen → DIAGNOSE steht.
+- Gefällt dir das HD-Bild? Läuft es auf der Xbox flüssig?
+- Findest du dich auf der Karte besser zurecht?
 
 ## 20261202-1709 – Neuer Klang, neue Splitter, der lila Tentakel in 3D
 

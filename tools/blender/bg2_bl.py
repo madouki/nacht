@@ -43,8 +43,9 @@ def flat(o):
     return o
 
 def cave_far():
-    h = rock_h(61, 64, 22, 9); mat = strata('#64462a', '#544024', 52)
-    flat(grid(lambda u, v: (u * 512, v * 208, -70 * (h(u * 512, v * 208) - 0.5)), 128, 52, mat))
+    h = rock_h(61, 64, 22, 9); h2 = rock_h(62, 70, 60, 26); mat = strata('#64462a', '#544024', 52)   # HD-Bild: feines Netz, große Formen glatt, kleine Kanten aus der zweiten Schwingung
+    o = grid(lambda u, v: (u * 512, v * 208, -70 * (h(u * 512, v * 208) - 0.5) - 16 * (h2(u * 512, v * 208) - 0.5)), 512, 208, mat)
+    for p in o.data.polygons: p.use_smooth = True
     glow(80, 60, -34, 260000, (0.25, 0.75, 1.0), 6); glow(300, 150, -34, 220000, (0.6, 0.3, 1.0), 6); glow(440, 40, -34, 200000, (0.25, 0.75, 1.0), 6)   # ferner Kristallschein
 
 def cave_pillars():

@@ -15,19 +15,20 @@ const OPTION_ITEMS = [ // label/hint sind Schlüssel für tr()
   { key: 'hdsfx', label: 'optHdSfx', hint: 'optHdSfxH' },    // gerechnete HD-Geräusche oder die alten 8-Bit-Töne (js/klang.js)
   { key: 'voice', label: 'optVoice', hint: 'optVoiceH' },
   { key: 'lang', label: 'optLang', hint: 'optLangH' },
-  { key: 'crt', label: 'optCrt', hint: 'optCrtH' },
+  { key: 'bild', label: 'optBild', hint: 'optBildH' }, // HD (js/hdbild.js), Pixel oder Röhre
   { key: 'bloom', label: 'optBloom', hint: 'optBloomH' }, // Glühen (Bloom) um helle Stellen
   { key: 'gore', label: 'optGore', hint: 'optGoreH' }, // Gegner zerplatzen in Pixelbrocken (js/drastik.js)
   { key: 'speed', label: 'optSpeed', hint: 'optSpeedH' }, // Spieltempo 100 / 85 / 70 %
   { key: 'fullscreen', label: 'optFull', hint: 'optFullH' },
   { key: 'changelog', label: 'optChangelog', hint: 'optChangelogH' }, // was ist neu, was testen (aus CHANGELOG.md, js/changelog.js)
+  { key: 'diag', label: 'optDiag', hint: 'optDiagH' }, // Speicher und letzte Vorfälle (js/flug.js, js/speicher.js)
   { key: 'back', label: 'optBack', hint: '' },
 ].filter(it => !['guide', 'allRelics', 'maxLevel'].includes(it.key) || Castle.on);
 const BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const HERO_CARD = { w: 146, step: 154, y: 51, h: 150 };
 
 const Game = {
-  state: 'title', t: 0, hi: 0, sel: 0, tallyPhase: 0, bossName: 0, crt: true, pendingView: null,
+  state: 'title', t: 0, hi: 0, sel: 0, tallyPhase: 0, bossName: 0, bild: 'hd', pendingView: null,
   canvas: null, ctx: null, bigCanvas: null,
 
   init() {
@@ -35,7 +36,7 @@ const Game = {
     this.ctx = this.canvas.getContext('2d');
     this.bigCanvas = Sprites.canvas(640, 14);
     try { this.hi = parseInt(localStorage.getItem('nachtmahr.hi') || '0', 10) || 0; } catch (e) { this.hi = 0; }
-    this.setCrt(Options.crt);
+    this.setBild(Options.bild);
     this.menu = 0; this.optSel = 0; this.tStorm = { cd: 90, flash: 0, bolt: null };
     W.player = new Player();
     Input.onAny(() => { Audio8.init(); Audio8.setMusicLevel(Options.music / 8); Audio8.setSfxLevel(Options.sfx / 8); Voice.preload(); });
@@ -71,8 +72,8 @@ const Game = {
       const t0 = performance.now();
       try {
         while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; this.step(); }
-        this.runWarm();
-        if (!(window.Boot && Boot.cover)) this.render(); // unter dem deckenden Ladebildschirm nicht zeichnen
+        this.runWarm(); Speicher.tick(this.state === 'play');
+        if (!(window.Boot && Boot.cover)) { this.render(); HdBild.frame(this.canvas); HdBild.watch(now, performance.now() - t0, this.state === 'play' && !this.warming()); } // unter dem deckenden Ladebildschirm nicht zeichnen
       } catch (e) { // jeden Fehler nur einmal melden, Spiel läuft weiter statt einzufrieren
         const key = String(e && e.message);
         if (!seen.has(key)) { seen.add(key); console.error('[NACHTMAHR]', e); }
@@ -90,7 +91,7 @@ const Game = {
     const fit = View.fit();
     // Bildschirmgröße sofort übernehmen; nur die interne Breite wartet während eines Bosskampfs
     this.canvas.style.width = fit.cssW + 'px';
-    this.canvas.style.height = fit.cssH + 'px';
+    this.canvas.style.height = fit.cssH + 'px'; HdBild.resize(fit.cssW, fit.cssH);
     if (W.camLock && fit.w !== View.w) this.pendingView = fit; else this.applyView(fit);
     requestAnimationFrame(() => { // Sicherheitsnetz: tatsächlich abgeschnitten? → um den Überhang verkleinern
       const over = View.overflow(this.canvas);
@@ -102,7 +103,7 @@ const Game = {
     if (this.canvas.width !== View.w) this.canvas.width = View.w;
     this.ctx.imageSmoothingEnabled = false;
     this.canvas.style.width = fit.cssW + 'px';
-    this.canvas.style.height = fit.cssH + 'px';
+    this.canvas.style.height = fit.cssH + 'px'; HdBild.resize(fit.cssW, fit.cssH);
     const crt = document.getElementById('crt');
     if (crt) { crt.style.setProperty('--s', fit.scale + 'px'); crt.style.setProperty('--a', (fit.scale * 0.55) + 'px'); }
     if (W.room && !W.camLock) W.snapCam(); // im Bosskampf bleibt die Kamera auf der Arena (Vollbild, Adressleiste: gleiche Breite, sonst sprang sie zum Helden)
@@ -135,14 +136,14 @@ const Game = {
     this.secList = null; // Abschnittsliste neu aufbauen (Stage-Namen in der neuen Sprache)
   },
 
-  setCrt(on) {
-    this.crt = on;
-    const el = document.getElementById('crt');
-    if (el) el.classList.toggle('off', !on);
-    this.canvas.classList.toggle('crt', on);
-    Options.set('crt', on);
+  setBild(mode) { // HD | Pixel | Röhre (Scanlines, Vignette). Ohne WebGL 2 zeigt HD das Pixelbild mit denselben Farben
+    this.bild = mode; Options.set('bild', mode);
+    const hd = HdBild.set(mode === 'hd'), el = document.getElementById('crt');
+    if (el) el.classList.toggle('off', mode !== 'crt');
+    this.canvas.classList.toggle('crt', mode === 'crt' || (mode === 'hd' && !hd));
+    View.soft = mode === 'hd' && !/[?&]nohd\b/.test(location.search); // Licht und Nebel sofort, gemalte Kulissen beim nächsten Vorbauen
   },
-  toggleCrt() { this.setCrt(!this.crt); },
+  cycleBild(d) { const L = ['hd', 'pixel', 'crt']; this.setBild(L[(L.indexOf(this.bild) + (d < 0 ? L.length - 1 : 1)) % L.length]); },
 
   saveHi() {
     if (W.score > this.hi) {
@@ -193,6 +194,7 @@ const Game = {
     if (Castle.on) Castle.settle(this.arrival);
     Audio8.stop();
     if (this.quickStart) { this.quickStart = false; this.warmJobs = [() => this.warmRoom()]; this.warmTotal = 1; this.warmDoneT = -1; this.warmFor = null; } // Abschnittswahl: Zielraum ist schon vorgebaut
+    else if (Castle.on && Speicher.on()) this.prewarmNear(s, W.roomIdx); // Spar-Modus: nur der Zielraum und die Räume nebenan
     else if (Castle.on && this.warmedStages && this.warmedStages.has(s)) this.warmJobs = []; else this.prewarmStage(s); // Schloss: Region schon vorgebaut
     this.go('card');
     if (say) Voice.say(Levels.STAGES[s].voice || 'stage' + (s + 1));
@@ -202,10 +204,12 @@ const Game = {
     if (this.state !== 'play') return;
     Audio8.sfx('door');
     this.fadeTo = Castle.on ? Castle.forward() : null; // Schloss: wohin führt dieser Ausgang?
-    this.go('fade');
+    this.fadeWarm(); this.go('fade');
   },
+  // Spar-Modus: was der Zielraum an Bildern braucht, entsteht während der Blende (sie hält so lange dunkel, s. 'fade')
+  fadeWarm() { this.fadeHold = 0; const t = this.fadeTo; if (t && Speicher.on() && t.s === W.stage) this.prewarmNear(t.s, t.r, false); },
   // Schloss-Modus: durch eine Tür (Rand, ↑-Tür, Ausgang) – Mosaik-Überblendung, dann castleEnter
-  castleGo(tg) { Audio8.sfx('door'); this.fadeTo = tg; this.go('fade'); },
+  castleGo(tg) { Audio8.sfx('door'); this.fadeTo = tg; this.fadeWarm(); this.go('fade'); },
   castleEnter(tg) { // andere Region: Regionskarte wie ein Kapitelstart, sonst nur den Raum wechseln
     if (tg.s !== W.stage) { this.arrival = tg; this.startStage(tg.s, tg.r); this.arrival = null; return; }
     if (this.pendingView) this.applyView(this.pendingView);
@@ -501,6 +505,7 @@ const Game = {
       case 'demo': this.updateDemo(); break;
       case 'options': this.updateOptions(P); break;
       case 'changelog': this.updateChangelog(P); break;
+      case 'diag': if (this.t > 8 && (P.start || P.jump || P.attack || P.left)) { this.go('options'); Audio8.sfx('pause'); } else if (P.sub) { Flug.clear(); Audio8.sfx('item'); } break;
       case 'sections': this.updateSections(P); break;
       case 'pausesec': this.updateSections(P, true); break;
       case 'secload': { // Ladeanzeige ist schon gezeichnet (secShown): Hintergründe der Ziel-Region vorbauen (runWarm, Balken läuft), dann starten
@@ -533,7 +538,7 @@ const Game = {
       case 'card': // Schloss-Modus: Regionsname nur kurz (30–90 Bilder statt 75–140)
         if (this.warming()) break; // erst wenn die Stage fertig vorgebaut ist (Ladebalken auf der Karte)
         { const again = Castle.on && this.regionsSeen && this.regionsSeen.has(W.stage); // Schloss: bekannte Region nur als kurzes Aufblenden, ohne BEREIT?/LOS!
-        if ((this.t > (again ? 8 : Castle.on ? 30 : 75) && (again || !Voice.busy())) || this.t > (Castle.on ? 90 : 140) || ((P.start || P.jump || P.attack) && this.t > 12)) { this.go('play'); Audio8.play(W.songName()); Audio8.tempo(1); this.bossName = 0; this.hurryT = 0; this.readyT = Castle.on ? 0 : 1; if (Castle.on && !again) this.regionT = 1; if (Castle.on) (this.regionsSeen || (this.regionsSeen = new Set())).add(W.stage); } }
+        if ((this.t > (again ? 8 : Castle.on ? 30 : 75) && (again || !Voice.busy())) || this.t > (Castle.on ? 90 : 140) || ((P.start || P.jump || P.attack) && this.t > 12)) { this.go('play'); Audio8.play(W.songName()); Audio8.tempo(1); this.bossName = 0; this.hurryT = 0; this.readyT = Castle.on ? 0 : 1; if (Castle.on && !again) { this.regionT = 1; this.regionW = Castle.wingOf(W.stage, W.roomIdx); this.areaT = 0; } if (Castle.on) (this.regionsSeen || (this.regionsSeen = new Set())).add(W.stage); } }
         break;
       case 'play': this.updatePlay(P); break;
       case 'pause': { // Pausenmenü: WEITER / (KARTE) / LEICHT-MODUS / ABSCHNITT WÄHLEN / ZUM TITEL
@@ -625,6 +630,7 @@ const Game = {
         break;
       }
       case 'fade':
+        if (this.t === 17 && this.fadeHold >= 0 && this.warming()) { this.t = 16; this.fadeHold++; break; } // dunkel bleiben, bis der Zielraum gebaut ist
         if (this.t === 18 && this.fadeTo) { // Schloss: Tür in einen anderen Raum (andere Region → Regionskarte)
           const tg = this.fadeTo; this.fadeTo = null; this.castleEnter(tg); break;
         }
@@ -677,6 +683,7 @@ const Game = {
     const left = P.left, right = P.right || P.jump || P.attack;
     if (P.start || (it.key === 'back' && (P.jump || P.attack))) { this.go('title'); Audio8.sfx('pause'); return; }
     if (it.key === 'changelog') { if (right) this.openChangelog('options'); return; }
+    if (it.key === 'diag') { if (right) { this.go('diag'); Audio8.sfx('select'); } return; }
     if (!(left || right)) return;
     if (it.key === 'music') {
       Options.set('music', clamp(Options.music + (left ? -1 : 1), 0, 10));
@@ -689,7 +696,7 @@ const Game = {
     } else if (it.key === 'speed') { const L = [100, 85, 70], i = L.indexOf(Options.speed); Options.set('speed', L[(i + (left ? L.length - 1 : 1)) % L.length]); } else if (it.key === 'lang') this.cycleLang(left); else if (it.key === 'voice') {
       Options.toggle('voice');
       if (Options.voice) Voice.say('title'); else Voice.stop();
-    } else if (it.key === 'crt') this.toggleCrt();
+    } else if (it.key === 'bild') this.cycleBild(left ? -1 : 1);
     else if (it.key === 'fullscreen') this.toggleFullscreen();
     else if (it.key !== 'back') Options.toggle(it.key);
     Audio8.sfx('item');
@@ -754,13 +761,14 @@ const Game = {
   // ---------------- Render ----------------
   render() {
     const ctx = this.ctx, w = View.w;
-    const loading = this.state === 'secload' || (this.state === 'card' && this.warming()); // Lade-Kranz (index.html) an/aus
+    const loading = this.state === 'secload' || (this.state === 'card' && this.warming()) || (this.state === 'fade' && this.fadeHold > 20); // Lade-Kranz (index.html) an/aus
     if (loading !== !!this.spinOn) { this.spinOn = loading; const el = document.getElementById('loadspin'); if (el) el.classList.toggle('on', loading); }
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, 240);
     switch (this.state) {
       case 'title': this.drawTitle(ctx); break;
       case 'options': this.drawOptions(ctx); break;
       case 'changelog': this.drawChangelog(ctx); break;
+      case 'diag': this.drawDiag(ctx); break;
       case 'sections': this.drawSections(ctx); break;
       case 'milestones': Castle.drawMilestones(ctx, this.t, this.msSel || 0); break;
       case 'epilogue': { // Schloss-Ende: Morgendämmerung über der Burg, darüber das Gesprächsfenster
@@ -820,7 +828,7 @@ const Game = {
         if (this.state === 'play' && this.noteT > 0) this.drawNote(ctx);
         if (this.state === 'play') Duell.drawReport(ctx); // Kampfakte nach dem Bosssieg
         if (this.state === 'play') for (const e of W.ents) if (e.drawHud && !e.dead) e.drawHud(ctx); // Bänder einzelner Dinge im Raum (Schloss: was ist hier neu)
-        if (this.state === 'play' && Castle.on) Castle.drawGoalToast(ctx); // Schloss: Wegweiser unten im Bild
+        if (this.state === 'play' && Castle.on && !Castle.overlay) Castle.drawGoalToast(ctx); // Schloss: Wegweiser unten im Bild (nicht über der eingeblendeten Karte)
         if (this.state === 'clear') this.drawClear(ctx);
         if (this.state === 'demo') this.drawDemo(ctx);
     }
@@ -914,15 +922,31 @@ const Game = {
   },
 
   // Regionstitel beim ersten Betreten: Goldlinien laufen von der Mitte auseinander, der Name blendet ein, das Spiel läuft dabei weiter
+  // Schloss: anderer Schlossteil betreten – beim ersten Mal groß in der Bildmitte, sonst als kleine Zeile oben rechts
+  areaTitle(w, big) {
+    if (big) { this.regionT = 1; this.areaT = 0; } else { this.areaT = 1; this.regionT = 0; }
+    this.regionW = w;
+  },
+  drawAreaLine(ctx) {
+    if (!(this.areaT > 0)) return;
+    const k = this.areaT++, END = 150; if (k > END) { this.areaT = 0; return; }
+    const a = clamp(Math.min((k - 6) / 14, (END - k) / 24), 0, 1), s = Castle.actName(this.regionW) + ' · ' + Castle.wingName(this.regionW), w = Font.width(s), x = View.w - w - 16, y = 37;
+    if (a <= 0) return;
+    ctx.globalAlpha = a * 0.7; ctx.fillStyle = '#04020a'; ctx.fillRect(x - 6, y - 4, w + 22, 14);
+    ctx.globalAlpha = a; ctx.fillStyle = '#c89020'; ctx.fillRect(x - 6, y + 10, w + 22, 1); ctx.fillStyle = Castle.wingColor(this.regionW); ctx.fillRect(x - 3, y, 5, 5);
+    Font.draw(ctx, s, x + 6, y - 1, '#fce8b0', { shadow: '#000' });
+    ctx.globalAlpha = 1;
+  },
   drawRegionTitle(ctx) {
+    this.drawAreaLine(ctx);
     if (!(this.regionT > 0)) return;
     const k = this.regionT++, END = 190; if (k > END) { this.regionT = 0; return; }
     if (k === 2) Audio8.sfx('announce');
-    const cx = View.cx, y = 94, a = clamp(Math.min(k / 16, (END - k) / 26), 0, 1), L = Math.round(Math.min(View.w / 2 - 14, 150) * clamp(k / 26, 0, 1)), nm = tr(W.stageDef.nameKey), sc = Font.width(nm) * 2 > View.w - 28 ? 1 : 2;
+    const cx = View.cx, y = 94, a = clamp(Math.min(k / 16, (END - k) / 26), 0, 1), L = Math.round(Math.min(View.w / 2 - 14, 150) * clamp(k / 26, 0, 1)), nm = Castle.wingName(this.regionW ?? 0), sc = Font.width(nm) * 2 > View.w - 28 ? 1 : 2;
     ctx.save(); ctx.globalAlpha = a * 0.62; const g = ctx.createLinearGradient(0, y - 18, 0, y + 46); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.3, 'rgba(4,2,10,1)'); g.addColorStop(0.7, 'rgba(4,2,10,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, y - 18, View.w, 64); ctx.restore();
     ctx.globalAlpha = a; ctx.fillStyle = '#c89020'; ctx.fillRect(cx - L, y - 3, L * 2, 1); ctx.fillRect(cx - L, y + 33, L * 2, 1); ctx.fillStyle = '#fce8b0'; for (const s of [-1, 1]) { ctx.fillRect(cx + s * L - 1, y - 4, 3, 3); ctx.fillRect(cx + s * L - 1, y + 32, 3, 3); }
     ctx.fillStyle = '#fce8b0'; ctx.fillRect(cx - 1, y - 5, 3, 5); ctx.fillRect(cx - 3, y - 3, 7, 1);
-    Font.draw(ctx, tr('stageNo', W.stage + 1), cx, y + 2, '#c8b890', { align: 'center', shadow: '#000' });
+    Font.draw(ctx, Castle.actName(this.regionW ?? 0), cx, y + 2, '#c8b890', { align: 'center', shadow: '#000' });
     const rise = Math.round(Math.max(0, 14 - k) * 0.6); ctx.globalAlpha = a * clamp((k - 8) / 14, 0, 1); this.big(ctx, nm, cx, y + 13 + rise, sc, LOGO, null, '#000');
     ctx.globalAlpha = 1;
   },
@@ -1127,7 +1151,24 @@ const Game = {
   },
   // Hintergründe aller Räume der Stage vorbauen (einer pro Frame, während der Kapitelkarte) – sonst stockt der Raumwechsel
   prewarmStage(s, only) { // only: nur dieser Raum (Abschnittswahl – die übrigen Räume der Region bauen sich beim Betreten)
-    const rooms = only === undefined ? Levels.STAGES[s].rooms : [Levels.STAGES[s].rooms[only]], jobs = [];
+    const rooms = only === undefined ? Levels.STAGES[s].rooms : [Levels.STAGES[s].rooms[only]], jobs = this.roomJobs(rooms);
+    jobs.push(() => this.warmRoom());
+    this.warmJobs = jobs; this.warmTotal = jobs.length; this.warmDoneT = -1; this.warmFor = s;
+  },
+  // Spar-Modus (Xbox, Handys): statt der ganzen Region (bis zu 45 Räume auf einmal – die Speicherspitze, an der Edge auf der Xbox
+  // beim Verlassen der Eingangshalle ausstieg) nur der Zielraum und die Kulissen der Räume nebenan. around = false: nur der Zielraum
+  prewarmNear(s, r, around = true) {
+    const rooms = Levels.STAGES[s].rooms, def = rooms[r], jobs = this.roomJobs([def]);
+    if (around && Castle.on && !Speicher.tight) {
+      const next = Castle.doorsOf(s, r).map(d => d.to), f = Castle.forwardOf(s, r); if (f) next.push(f);
+      const th = new Set(next.filter(t => t.s === s).map(t => rooms[t.r].theme)); th.delete(def.theme);
+      [...th].slice(0, 3).forEach(t => jobs.push(() => Tiles.build(t)));
+      jobs.push(() => this.warmRoom());
+    }
+    this.warmJobs = jobs; this.warmTotal = jobs.length; this.warmDoneT = -1; this.warmFor = null;
+  },
+  roomJobs(rooms) {
+    const jobs = [];
     [...new Set(rooms.map(r => r.theme))].forEach(th => jobs.push(() => Tiles.build(th)));
     rooms.forEach(r => r.ents.forEach(e => { if (e.type === 'gears') jobs.push(() => buildGearTrain(e.list)); }));
     if (rooms.some(r => r.arena && r.arena.boss === 'count')) jobs.push(() => COUNT_ART.get());
@@ -1139,10 +1180,10 @@ const Game = {
     if (rooms.some(r => r.theme === 'ballroom')) jobs.push(() => Ball.prewarm());
     if (rooms.some(r => r.ents.some(e => e.type === 'grand'))) jobs.push(...PS2.chandJobs(54, 2)); // XXL-Kronleuchter: alle Drehstellungen vorab
     rooms.forEach(r => { if (r.wrap && PS2.Tower.prewarm) jobs.push(() => PS2.Tower.prewarm(r)); }); // Turmmäntel (Eisturm, Eisrutsche, Sonnenturm …)
-    if (rooms.some(r => r.ents.some(e => e.type === 'pendglass'))) for (let i = 0; i < 13; i++) jobs.push(() => Tiles.glassHiStep()); // Buntglas der Pendelhalle (doppelt aufgelöst, ~1,2 s): Fenster für Fenster vorbauen, sonst Hänger beim ersten Bild
+    if (rooms.some(r => r.ents.some(e => e.type === 'pendglass') || (Speicher.on() && r.theme === 'kaleido'))) for (let i = 0; i < 13; i++) jobs.push(() => Tiles.glassHiStep()); // Buntglas der Pendelhalle (doppelt aufgelöst, ~1,2 s): Fenster für Fenster vorbauen, sonst Hänger beim ersten Bild
+    if (Speicher.on()) rooms.forEach(r => jobs.push(() => Tiles.warmRoom(r)));
     [...new Set(rooms.map(r => r.theme))].forEach(th => jobs.push(() => FX.drawFog(this.warmCtx(), th, { x: 0, y: 0 }, 0))); // Bodennebel je Thema
-    jobs.push(() => this.warmRoom());
-    this.warmJobs = jobs; this.warmTotal = jobs.length; this.warmDoneT = -1; this.warmFor = s;
+    return jobs;
   },
   warming() { return !!(this.warmJobs && this.warmJobs.length); },
   // Vorbau-Schritte: pro gezeichnetem Bild so viele, wie in ~8 ms passen (mindestens einer) – nie mehrere schwere am Stück
@@ -1166,7 +1207,8 @@ const Game = {
   bootJobs() {
     const c = Sprites.canvas(View.w, 240), x = c.getContext('2d'), s = W.stage;
     const quiet = (fn) => () => { const st = this.state, t = this.t; try { fn(); } finally { this.state = st; this.t = t; } }; // Zeichnen ohne Zustandswechsel
-    this.prewarmStage(0); const stageJobs = this.warmJobs.filter((j, i, a) => i < a.length - 1); // den Raum gibt es noch nicht
+    if (Speicher.on()) this.prewarmStage(0, 0); else this.prewarmStage(0); // Spar-Modus: nur der allererste Raum
+    const stageJobs = this.warmJobs.filter((j, i, a) => i < a.length - 1); // den Raum gibt es noch nicht
     this.warmJobs = [() => HEROES.get(Options.character), () => HEROES.ensureMonsters(), () => Mode7.mapData(), () => PS2.prewarmMap(), ...stageJobs,
       quiet(() => this.drawCharSel(x)), quiet(() => this.drawIntro(x)), quiet(() => { W.stage = 0; try { this.drawCard(x); } finally { W.stage = s; } })];
     this.warmTotal = this.warmJobs.length; this.warmDoneT = -1;
@@ -1385,8 +1427,9 @@ const Game = {
     ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 78, View.w, 124); // leichter, damit Karte und Burgen durchscheinen
     ctx.fillStyle = '#c89020'; ctx.fillRect(0, 78, View.w, 1); ctx.fillRect(0, 201, View.w, 1);
     const st = W.stageDef;
-    Font.draw(ctx, tr('stageNo', W.stage + 1), cx, 86, '#d0c0a0', { align: 'center', shadow: '#000' });
-    const nm = tr(st.nameKey);
+    const wing = Castle.on ? Castle.wingOf(W.stage, W.roomIdx) : -1;
+    Font.draw(ctx, Castle.on ? Castle.actName(wing) : tr('stageNo', W.stage + 1), cx, 86, '#d0c0a0', { align: 'center', shadow: '#000' });
+    const nm = Castle.on ? Castle.wingName(wing) : tr(st.nameKey);
     const z = Math.max(1, 3 - this.t / 8); // fliegt aus der Tiefe heran, dreht sich dann langsam
     this.big3d(ctx, nm, cx, 100, Font.width(nm) * 3 > View.w - 16 ? 2 : 3, LOGO, Math.sin(this.t * 0.035) * 0.28 + (z > 1 ? (z - 1) * 0.6 : 0), 5, 1 / z);
     const n = Levels.STAGES.length;
@@ -1533,8 +1576,8 @@ const Game = {
     lines.forEach(([l, c], i) => this.bootText(ctx, l, bx + 6, by + 4 + i * lh, i === 0 ? '#fce0a8' : /^#(a4e4fc|3cbcfc|58f898|00e8d8)$/i.test(c) ? '#fca070' : '#d0b8e0', '#000', 'left'));
     this.bootText(ctx, 'HI-SCORE ' + String(Math.max(this.hi, Scores.top())).padStart(6, '0'), 4, 3, '#8c7a9c', '#000', 'left'); // oben links, die Version oben rechts
     const pad = Input.padName;
-    const foot = !Audio8.ready() && t > 90 ? tr('soundOn') : pad ? tr('padReady', pad) : '© 1691  NACHTMAHR';
-    this.bootText(ctx, foot.replace('©', '(C)'), cx, 231, pad && Audio8.ready() ? '#fca070' : '#5c4a6c', '#000');
+    const foot = Flug.crashed && t < 900 ? tr('flugNote') : !Audio8.ready() && t > 90 ? tr('soundOn') : pad ? tr('padReady', pad) : '© 1691  NACHTMAHR';
+    this.bootText(ctx, foot.replace('©', '(C)'), cx, 231, Flug.crashed && t < 900 ? '#fce0a8' : pad && Audio8.ready() ? '#fca070' : '#5c4a6c', '#000', 'center', View.w - 8);
     if (window.BUILD && View.w >= 320) this.bootText(ctx, 'V' + window.BUILD, View.w - 3, 3, '#3c3050', null, 'right'); // wie im Ladebildschirm oben rechts
     if (rv < 14) { ctx.fillStyle = `rgba(255,248,240,${Math.max(0, 0.9 - rv * 0.065)})`; ctx.fillRect(0, 0, View.w, 240); } // das Weiß des Ladebildschirms blendet aus
   },
@@ -1763,10 +1806,12 @@ const Game = {
       } else if (it.key === 'sfx') {
         for (let k = 0; k < 10; k++) { ctx.fillStyle = k < Options.sfx ? '#f8b800' : '#3c3c3c'; ctx.fillRect(cx + 54 + k * 6, y, 4, 7); }
       } else if (it.key === 'hdsfx') { val = Options.hdsfx ? '< HD >' : '< 8-BIT >'; good = Options.hdsfx; } else if (it.key === 'lang') { val = '< ' + I18N.NAMES[Options.lang] + ' >'; good = true; }
+      else if (it.key === 'bild') { val = '< ' + tr(this.bild === 'hd' ? 'bildHd' : this.bild === 'crt' ? 'bildCrt' : 'bildPixel') + ' >'; good = true; }
       else if (it.key === 'speed') { val = '< ' + Options.speed + ' % >'; good = Options.speed === 100; }
+      else if (it.key === 'diag') { val = (Flug.list.length || tr('diagNone')) + ' >'; good = !Flug.list.length; }
       else if (it.key === 'changelog') { const nw = this.chgUnseen(); val = nw ? tr('chgNewN', nw) + ' >' : this.chgList()[0] ? this.chgList()[0].build + ' >' : '>'; good = true; }
       else if (it.key !== 'back') {
-        good = it.key === 'crt' ? this.crt : !!Options[it.key];
+        good = !!Options[it.key];
         val = tr(good ? 'on' : 'off');
       }
       if (val) Font.draw(ctx, val, cx + 110, y, good ? '#58f898' : '#d82800', { align: 'right' });
@@ -1774,6 +1819,36 @@ const Game = {
     const sel = OPTION_ITEMS[this.optSel];
     if (sel.hint) Font.draw(ctx, tr(sel.hint), cx, 194, '#a4e4fc', { align: 'center' });
     Font.draw(ctx, tr(Input.device === 'pad' ? 'optNavPad' : 'optNavKey'), cx, 214, '#7c7c7c', { align: 'center' });
+  },
+
+  // Diagnose: Build, Spar-Modus, Speicherpflege und die letzten Vorfälle – zum Abfotografieren, falls es doch einmal klemmt
+  drawDiag(ctx) {
+    const cx = View.cx, x = cx - 116; this.menuBg(ctx);
+    ctx.fillStyle = 'rgba(0,0,0,0.84)'; ctx.fillRect(cx - 124, 38, 248, 168);
+    ctx.fillStyle = '#c89020'; ctx.fillRect(cx - 124, 38, 248, 1); ctx.fillRect(cx - 124, 205, 248, 1); ctx.fillRect(cx - 118, 116, 236, 1);
+    this.big(ctx, tr('optDiag'), cx, 43, 2, LOGO, null, '#000');
+    const S = Speicher.stat, row = (y, a, b, c = '#a4e4fc') => { Font.draw(ctx, a, x, y, '#9c9c9c', { shadow: '#000' }); Font.draw(ctx, b, cx + 116, y, c, { align: 'right', shadow: '#000' }); };
+    row(62, 'BUILD', String(window.BUILD || '-'));
+    row(73, tr('optBild'), tr(this.bild === 'hd' ? 'bildHd' : this.bild === 'crt' ? 'bildCrt' : 'bildPixel') + (this.bild === 'hd' ? ' ' + HdBild.stat.toUpperCase() : ''), this.bild !== 'hd' || HdBild.on ? '#a4e4fc' : '#fca070');
+    row(84, tr('diagMode'), Speicher.on() ? (Speicher.tight ? tr('diagTight') : tr('on')) : tr('off'), Speicher.tight ? '#fca070' : '#58f898');
+    row(95, tr('diagCare'), S.n + ' / ' + S.drops + ' / ' + Math.round(S.max * 10) / 10 + ' MS');
+    row(106, tr('diagTime'), Math.floor(Flug.up / 60) + ':' + String(Flug.up % 60).padStart(2, '0') + ' / ' + Flug.rooms);
+    const L = Flug.list;
+    if (!L.length) Font.draw(ctx, tr('diagNone'), cx, 146, '#58f898', { align: 'center', shadow: '#000' });
+    const COL = { x: '#fca070', g: '#f8d878' }, dot = (px, py, k) => { ctx.fillStyle = '#000'; ctx.fillRect(px - 1, py, 6, 6); ctx.fillStyle = COL[k] || COL.x; ctx.fillRect(px, py + 1, 4, 4); };
+    L.slice(0, 6).forEach((e, i) => { // Punkt in der Farbe der Art, Zeit, Raum, Spielzeit bis dahin
+      const t = new Date(e.t), two = (n) => String(n).padStart(2, '0'), y = 120 + i * 12;
+      dot(x, y + 1, e.k);
+      Font.draw(ctx, two(t.getDate()) + '.' + two(t.getMonth() + 1) + '. ' + two(t.getHours()) + ':' + two(t.getMinutes()), x + 10, y, '#d0b8e0', { shadow: '#000' });
+      Font.draw(ctx, (e.l || e.th || '-').toUpperCase(), cx + 64, y, '#fcfcfc', { align: 'right', shadow: '#000', fit: 82 });
+      Font.draw(ctx, Math.round((e.u || 0) / 60) + ' MIN', cx + 116, y, '#9c9c9c', { align: 'right', shadow: '#000' });
+    });
+    if (L.length) { // Legende
+      const a = tr('diagCrash'), b = tr('diagGpu'), wa = Font.width(a), wb = Font.width(b), x0 = Math.round(cx - (wa + wb + 36) / 2);
+      dot(x0, 195, 'x'); Font.draw(ctx, a, x0 + 10, 194, '#9c9c9c', { shadow: '#000' });
+      dot(x0 + wa + 26, 195, 'g'); Font.draw(ctx, b, x0 + wa + 36, 194, '#9c9c9c', { shadow: '#000' });
+    }
+    Font.draw(ctx, tr(Input.device === 'pad' ? 'diagNavPad' : 'diagNavKey'), cx, 214, '#7c7c7c', { align: 'center' });
   },
 
   cap: (id) => id[0].toUpperCase() + id.slice(1),

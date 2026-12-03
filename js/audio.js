@@ -11,7 +11,7 @@ const Audio8 = (() => {
   let ac = null, master, comp, output, musicBus, melBus, sfxBus, duckBus, voiceBus, muffleF, noiseBuf, pulseWaves = {};
   // Geräusche: sfxBus = Mitte (ohne Ort), sfxDry = direkter Weg, roomIn = Weg in den Raum, uiBus = Menü (trocken), ambBus = Klangbett
   let sfxDry = null, roomIn = null, uiBus = null, ambBus = null, hallIn = null, limiter = null, sfxLevel = 1;
-  let conv = [], convIn = [], convOut = [], convCur = 0, roomWetV = 0, echoD = null, echoFb = null, echoLp = null, echoWet = null, acoustic = null; const irCache = {};
+  let conv = [], convIn = [], convOut = [], convCur = 0, roomWetV = 0, echoD = null, echoFb = null, echoLp = null, echoWet = null, acoustic = null, roomNet = null; const irCache = {}; // roomNet: Spar-Modus, Hall ohne Faltung (js/hallnetz.js)
   // Raumakustik je Gebiet: [Halllänge s, Helligkeit 0–1, Hallanteil, Echoanteil, Echozeit s]
   const ACOUS = { cathedral: [3.6, 0.35, 0.34, 0, 0], spire: [3.2, 0.4, 0.3, 0, 0], crypt: [2.8, 0.25, 0.3, 0.06, 0.24], cave: [2.2, 0.3, 0.22, 0.2, 0.32], ice: [2.4, 0.65, 0.26, 0.16, 0.28],
     tower: [2.4, 0.4, 0.22, 0, 0], hall: [2.2, 0.4, 0.2, 0, 0], foyer: [2.0, 0.45, 0.18, 0, 0], gallery: [2.2, 0.5, 0.2, 0, 0], throne: [3.0, 0.35, 0.3, 0, 0], ballroom: [2.4, 0.55, 0.22, 0, 0],
@@ -25,9 +25,10 @@ const Audio8 = (() => {
     return (irCache[key] = b);
   }
   function setAcoustics(theme) {
-    if (!ac || !conv.length || theme === acoustic) return; acoustic = theme;
+    if (!ac || !(conv.length || roomNet) || theme === acoustic) return; acoustic = theme;
     const A = ACOUS[theme] || [1.6, 0.45, 0.12, 0, 0], t = ac.currentTime, alt = () => swapRoom(roomIR(A[0], A[1]), A[2], true);
     echoWet.gain.setTargetAtTime(A[3], t, 0.3); echoFb.gain.setTargetAtTime(A[3] ? 0.32 : 0, t, 0.3); if (A[4]) echoD.delayTime.setTargetAtTime(A[4], t, 0.2);
+    if (roomNet) { const K = typeof Klang !== 'undefined', P = K ? Klang.RAUM[theme] || Klang.STD : { dim: [16, 9, 24], rt: A[0], hi: A[1], spaet: 1.8, wet: A[2] }; roomNet.room(P, P.wet); roomWetV = P.wet; return; }
     // Raum aus dem Klangwerk (Worker, js/klang.js); ohne Worker der einfache Rauschhall wie früher
     if (typeof Klang === 'undefined') return alt();
     Klang.room(theme, (buf, wet) => { if (acoustic !== theme) return; if (buf) swapRoom(buf, wet, false); else alt(); });
@@ -66,7 +67,9 @@ const Audio8 = (() => {
     const trim = ac.createGain(); trim.gain.value = LIM_TRIM; comp.connect(limiter); limiter.connect(trim); trim.connect(output); output.connect(ac.destination);
     master = ac.createGain(); master.gain.value = 0.7; master.connect(comp);
     // SNES-artiger Hall: erzeugte Impulsantwort (dunkel, ~2 s), leise beigemischt
-    const rev = ac.createConvolver(), len = Math.floor(ac.sampleRate * 2.1), ir = ac.createBuffer(2, len, ac.sampleRate);
+    const spar = typeof HallNetz !== 'undefined' && Speicher.on(), wet = ac.createGain(); wet.gain.value = 0.32; let rev = null, revOut = null;
+    if (spar) { const h = HallNetz.make(ac, { rt: 2.8, hi: 0.8, tone: 0.18 }); rev = h.in; revOut = h.out; } else {
+    rev = revOut = ac.createConvolver(); const len = Math.floor(ac.sampleRate * 2.1), ir = ac.createBuffer(2, len, ac.sampleRate);
     const ENV = new Float32Array(1026); for (let k = 0; k <= 1025; k++) ENV[k] = Math.pow(Math.max(0, 1 - k / 1024), 2.6); // Abklingkurve als Tabelle
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch); let lp = 0;
@@ -75,9 +78,8 @@ const Audio8 = (() => {
       const k = 1 / Math.sqrt(e || 1); // auf Energie 1 normieren
       for (let i = 0; i < len; i++) d[i] *= k;
     }
-    rev.buffer = ir;
-    const wet = ac.createGain(); wet.gain.value = 0.32;
-    hallIn = ac.createGain(); hallIn.gain.value = 0.7; hallIn.connect(rev); rev.connect(wet); wet.connect(comp); // Musik und Erzähler; Geräusche haben ihren eigenen Raum
+    rev.buffer = ir; }
+    hallIn = ac.createGain(); hallIn.gain.value = 0.7; hallIn.connect(rev); revOut.connect(wet); wet.connect(comp); // Musik und Erzähler; Geräusche haben ihren eigenen Raum
     wetBus = ac.createGain(); wetBus.gain.value = muted ? 0 : MUSIC_VOL * musicLevel * 2.1; wetBus.connect(rev);
     duckBus = ac.createGain(); duckBus.connect(master); duckBus.connect(hallIn); // wird während der Sprachausgabe abgesenkt
     voiceBus = ac.createGain(); voiceBus.gain.value = 1.3; voiceBus.connect(master); voiceBus.connect(hallIn);
@@ -90,7 +92,8 @@ const Audio8 = (() => {
     sfxDry.gain.value = uiBus.gain.value = roomIn.gain.value = 0.7 * sfxLevel; ambBus.gain.value = sfxLevel;
     sfxBus.connect(sfxDry); sfxBus.connect(roomIn); sfxDry.connect(master); uiBus.connect(master); ambBus.connect(master);
     // Raumakustik: die Effekte schicken zusätzlich in einen Raumhall (Länge und Helligkeit je Gebiet) und ein Echo (Höhlen, Eis)
-    for (let k = 0; k < 2; k++) { convIn[k] = ac.createGain(); convIn[k].gain.value = k ? 0 : 1; conv[k] = ac.createConvolver(); convOut[k] = ac.createGain(); convOut[k].gain.value = 0; roomIn.connect(convIn[k]); convIn[k].connect(conv[k]); conv[k].connect(convOut[k]); convOut[k].connect(comp); }
+    if (spar) { roomNet = HallNetz.make(ac, { room: true, wet: 0 }); roomIn.connect(roomNet.in); roomNet.out.connect(comp); }
+    else for (let k = 0; k < 2; k++) { convIn[k] = ac.createGain(); convIn[k].gain.value = k ? 0 : 1; conv[k] = ac.createConvolver(); convOut[k] = ac.createGain(); convOut[k].gain.value = 0; roomIn.connect(convIn[k]); convIn[k].connect(conv[k]); conv[k].connect(convOut[k]); convOut[k].connect(comp); }
     echoD = ac.createDelay(1.0); echoD.delayTime.value = 0.3; echoFb = ac.createGain(); echoFb.gain.value = 0; echoLp = ac.createBiquadFilter(); echoLp.type = 'lowpass'; echoLp.frequency.value = 1800;
     echoWet = ac.createGain(); echoWet.gain.value = 0; roomIn.connect(echoD); echoD.connect(echoLp); echoLp.connect(echoFb); echoFb.connect(echoD); echoLp.connect(echoWet); echoWet.connect(comp);
     if (typeof Klang !== 'undefined') Klang.attach(ac);

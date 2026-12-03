@@ -26,6 +26,7 @@ const W = {
   loadRoom(stage, roomIdx) {
     this.stage = stage; this.roomIdx = roomIdx;
     const def = Levels.STAGES[stage].rooms[roomIdx];
+    Speicher.room(def); // was seit einigen Räumen niemand gebraucht hat, wird frei
     this.room = { ...def, grid: def.grid.map(r => r.slice()) };
     if (typeof Mirror !== 'undefined') Mirror.reset(); // kein Spiegelbild aus dem vorigen Raum
     this.ents = []; this.platforms = []; this.boss = null; Duell.clear();
@@ -612,7 +613,9 @@ const W = {
     }
     const maxY = Math.max(0, r.h * T - View.fh);
     if (maxY > 0) {
-      const ty = this.arenaOn && r.mini ? maxY : clamp(p.feet - 136, 0, maxY), d = ty - this.camYf; // Miniboss: Deck bleibt im Bild
+      const ride = p.ridePlat && Math.abs(p.ridePlat.dy || 0) > 4 ? clamp(p.ridePlat.dy * 8, -84, 84) : 0; // schneller Aufzug: Kamera eilt voraus
+      this.camLead = (this.camLead || 0) + (ride - (this.camLead || 0)) * 0.12;
+      const ty = this.arenaOn && r.mini ? maxY : clamp(p.feet - 136 + this.camLead, 0, maxY), d = ty - this.camYf; // Miniboss: Deck bleibt im Bild
       this.camYf += Math.abs(d) > 70 ? d * 0.25 : d * 0.12;
       this.cam.y = Math.round(this.camYf);
     } else { this.camYf = 0; this.cam.y = 0; }

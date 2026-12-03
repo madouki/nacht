@@ -72,20 +72,36 @@ class Chandelier extends Ent {
 class Elevator extends Ent {
   constructor(d) {
     super(d.x * T, d.y * T, 32, 8);
-    this.kind = 'platform'; this.yLow = d.y * T; this.yHigh = d.y1 * T; this.dir = -1; this.wait = 40; this.dx = 0; this.dy = 0;
+    this.kind = 'platform'; this.yLow = d.y * T; this.yHigh = d.y1 * T; this.goal = this.yLow; this.v = 0; this.rode = 0; this.wait = 0; this.dx = 0; this.dy = 0;
   }
+  // Kein Warten mehr (20261202): die Plattform hält sich von selbst an dem Ende auf, das dem Helden näher liegt – außerhalb des Bildes
+  // sofort, im Bild mit Eiltempo. Steigt er auf, fährt sie nach einem Augenblick zum anderen Ende und bleibt dort; ↑/↓ schickt sie zurück
   update() {
     this.t++; this.dy = 0;
-    if (this.wait > 0) { // weniger Warten (20261113): steht der Held drauf, fährt die Plattform nach einem Augenblick los; wartet er am
-      // anderen Ende, kommt sie sofort (statt die volle Pause abzusitzen)
-      const p = W.player, on = p && p.alive && p.ridePlat === this, far = this.dir < 0 ? this.yHigh : this.yLow;
-      const calls = p && p.alive && !on && Math.abs(p.cx - (this.x + 16)) < 72 && Math.abs(p.feet - far) < 40;
-      this.wait = on ? Math.min(this.wait - 1, 14) : calls ? Math.min(this.wait - 1, 4) : this.wait - 1;
-      return;
+    const p = W.player, on = !!(p && p.alive && p.ridePlat === this), far = (y) => (Math.abs(y - this.yLow) < Math.abs(y - this.yHigh) ? this.yHigh : this.yLow);
+    if (on) {
+      if (!this.rode) { this.goal = far(this.y); this.wait = 9; } // gerade aufgestiegen
+      this.rode = 40;
+      if (this.y === this.goal && p.state === 'normal') {
+        if (Input.pressed.up && this.y !== this.yHigh) this.goal = this.yHigh; else if (Input.pressed.down && this.y !== this.yLow) this.goal = this.yLow;
+      }
+    } else if (this.rode > 0) { this.rode--; } // kurz abgesprungen: die Fahrt geht weiter
+    else if (p && p.alive) {
+      const near = Math.abs(p.feet - this.yLow) < Math.abs(p.feet - this.yHigh) ? this.yLow : this.yHigh;
+      if (near !== this.goal && Math.abs(Math.abs(p.feet - this.yLow) - Math.abs(p.feet - this.yHigh)) > 20) this.goal = near;
+      if (this.y !== this.goal) { // außer Sicht: sofort dorthin, sonst ab dem Bildrand
+        const c = W.cam, seen = this.x + 32 > c.x - 16 && this.x < c.x + View.w + 16, top = c.y - 20, bot = c.y + View.fh + 20;
+        if (!seen) this.y = this.goal;
+        else if (this.y < top && this.goal > this.y) this.y = Math.min(this.goal, top);
+        else if (this.y > bot && this.goal < this.y) this.y = Math.max(this.goal, bot);
+      }
     }
-    let ny = this.y + this.dir * 1.8; // flotter (erst 0,75, dann 1,2 px je Schritt)
-    if (ny <= this.yHigh) { ny = this.yHigh; this.dir = 1; this.wait = 30; }
-    if (ny >= this.yLow) { ny = this.yLow; this.dir = -1; this.wait = 30; }
+    if (this.wait > 0) { this.wait--; return; }
+    const dist = this.goal - this.y;
+    if (!dist) { this.v = 0; return; }
+    const max = on || this.rode ? 3.4 : 6.5;
+    this.v = Math.min(max, this.v + 0.3, Math.max(0.8, Math.abs(dist) * 0.14));
+    const ny = Math.abs(dist) <= this.v ? this.goal : this.y + Math.sign(dist) * this.v;
     this.dy = ny - this.y; this.y = ny;
   }
   // PS2-3D: Rahmen aus Eisen, Riffelblech mit Rillen, gelbe Warnleiste vorn, Messingschäkel für die Seile
@@ -108,7 +124,7 @@ class Elevator extends Ent {
       for (let yy = ((Math.round(cy) % 6) + 6) % 6; yy < cy; yy += 6) ctx.fillRect(x, yy, 1, 2);
     }
     PS2.drawLocal(ctx, this.g || (this.g = {}), Elevator.mesh(), sx, sy, [-30, -32, 92, 70]);
-    if (this.wait > 0 && this.wait < 20 && (this.t & 4)) { const [lx, ly] = PS2.projLocal(sx, sy, 16, -4, -0.5); ctx.fillStyle = '#d82800'; ctx.fillRect(Math.round(lx) - 1, Math.round(ly), 3, 2); }
+    if (this.y !== this.goal && (this.t & 4)) { const [lx, ly] = PS2.projLocal(sx, sy, 16, -4, -0.5); ctx.fillStyle = '#d82800'; ctx.fillRect(Math.round(lx) - 1, Math.round(ly), 3, 2); }
   }
 }
 
@@ -1564,6 +1580,7 @@ class Waterfall extends Ent {
     if (X > View.w + 40 || X + this.w < -40 || B < -40 || B > 280) return;
     for (let k = 0; k < 10; k++) {
       const ph = (this.t * 0.55 + k * 23) % 64, r = 6 + ph * 0.35, cx = X + this.w / 2 + Math.sin(k * 2.1 + this.t * 0.01) * (this.w * 0.5 + ph * 0.5), cy = B - 4 - ph * 0.8;
+      if (View.soft) { ctx.globalAlpha = 0.5 * (1 - ph / 64); ctx.imageSmoothingEnabled = true; ctx.drawImage(FX.disc(24, [200, 226, 250], [0.62, 0.5, 0.32, 0.12]), cx - r * 1.7, cy - r * 1.15, r * 3.4, r * 2.3); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; continue; } // HD-Bild: weiche Schwaden
       ctx.fillStyle = `rgba(200,226,250,${(0.2 * (1 - ph / 64)).toFixed(3)})`;
       ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.5, r, 0, 0, Math.PI * 2); ctx.fill();
     }

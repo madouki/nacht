@@ -89,7 +89,7 @@ const Klang = (() => {
     hi.unshift({ msg: { k: 'room', P, sr: ac.sampleRate }, lost: () => cb(null, 0), done: (m) => { const b = ac.createBuffer(2, m.L.length, ac.sampleRate); b.copyToChannel(m.L, 0); b.copyToChannel(m.R, 1); rooms.unshift({ key, buf: b }); if (rooms.length > 5) rooms.pop(); cb(b, P.wet); } }); pump();
   }
   return {
-    attach, play, has, classic, room, warm, preload, mat, RAUM, MATERIAL,
+    attach, play, has, classic, room, warm, preload, mat, RAUM, STD, MATERIAL,
     hit(e) { const m = mat(e); Audio8.sfx('hit_' + m[0], e.cx, m[1]); },
     kill(e) { const m = mat(e); Audio8.sfx('kill_' + m[0], e.cx, m[1]); },
     boss(e) { const m = mat(e); Audio8.sfx('boss_' + m[0], e.cx, m[1]); },

@@ -3,6 +3,7 @@
 
 const View = {
   w: 256, h: 240, fh: 208, scale: 1, min: 256, max: 640,
+  soft: false, // HD-Bild: Licht, Nebel und Schatten weich statt gerastert (js/fx.js, js/tiles.js); gesetzt in game.js (setBild) und unten
   // Spar-Modus: sofort auf Xbox und Touch-Geräten, sonst automatisch, wenn Frames dauerhaft zu lange brauchen (game.js)
   lite: /xbox/i.test(navigator.userAgent) || (!!window.matchMedia && window.matchMedia('(pointer: coarse)').matches),
   // Tatsächlich sichtbarer Bereich: innerHeight kann in Chrome (Adressleiste, Leisten) größer sein als sichtbar.
@@ -43,3 +44,5 @@ const View = {
   },
   get cx() { return this.w / 2; },
 };
+try { View.soft = typeof Options !== 'undefined' ? Options.bild === 'hd' : (JSON.parse(localStorage.getItem('nachtmahr.opts') || '{}').bild || 'hd') === 'hd'; } catch (e) { View.soft = true; } // schon beim Vorbauen bekannt
+if (/[?&]nohd\b/.test(location.search)) View.soft = false;

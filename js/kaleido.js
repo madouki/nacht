@@ -13,7 +13,8 @@ const Kaleido = (() => {
   const SEC0 = 8, SEC = 20, PIT = 17, N = 5;      // Trommeln ab Kachel 8, je 20 Kacheln: 17 Abgrund + 3 Steinring; fünf Trommeln
   const SPIN = 0.006;                            // Drehung je Bild (rad) – flott genug, dass die Trommeln sichtbar gegeneinander kreisen
   const KZ = 2.0;                                // Brennweite: weiterer Bildwinkel – große Fenster, und die Röhre krümmt sich deutlich zum Tunnel
-  let T3 = null, tab = null, out = null, rayC = null, rayX = null;
+  let tab = null, out = null, rayC = null, rayX = null;
+  const store = Speicher.vorrat(1, () => {}), tex3 = () => store.get('t') || store.set('t', buildTex()); // Röhrentextur (22 MB): nur in der Nähe
 
   const drum = (wx) => { const k = Math.floor((wx / T - SEC0) / SEC); return k >= 0 && k < N && (wx / T - SEC0) - k * SEC < PIT ? k : -1; }; // Trommel an Welt-x (−1: Steinring/Rand)
   const dirOf = (k) => (k % 2 ? -1 : 1);
@@ -115,7 +116,8 @@ const Kaleido = (() => {
       for (let j = 0; j < o.length; j++) if (Wd.mask[j]) { const c = Wd.rgb[j], g = Wd.glw[j]; o[j] = (255 << 24) | (Math.min(255, ((c >> 16) & 255) * mm + ((g >> 16) & 255) * k) << 16) | (Math.min(255, ((c >> 8) & 255) * mm + ((g >> 8) & 255) * k) << 8) | Math.min(255, (c & 255) * mm + (g & 255) * k); }
       return o;
     })) : null;
-    T3 = { lv, wins, hi };
+    if (!(W.room && W.room.ents && W.room.ents.some(e => e.type === 'pendglass'))) Tiles.glassHiFree(); // die Fenster selbst braucht danach nur noch die Pendelhalle
+    return { lv, wins, hi };
   }
   // Röhrentabelle: jede Bildzeile y trifft die Zylinderwand an der Umfangsstelle v[y]; s[y] = Maßstab entlang der Achse
   // (fern in der Bildmitte klein, nah oben und unten groß); light[y] = Mondlicht (oben hell, unten dunkel)
@@ -161,8 +163,7 @@ const Kaleido = (() => {
   const flash = () => typeof W !== 'undefined' && W.storm && FX.stormOn(W.storm); // Gewitter über dem Schloss (world.js STORMY)
   // Hintergrund: die Röhre; jeder Bildpunkt gehört zum Abschnitt an seiner Stelle der Achse (gedreht) oder zu einem Steinring
   function drawTube(ctx, cam, frame) {
-    if (!T3) buildTex();
-    const w = View.w, H = 208, tb = table(), LV = T3.lv, RG = RING || ringTex(), RL = RG.lv, RW = RG.RW;
+    const T3 = tex3(), w = View.w, H = 208, tb = table(), LV = T3.lv, RG = RING || ringTex(), RL = RG.lv, RW = RG.RW;
     if (!out || out.w !== w) { const c = document.createElement('canvas'); c.width = w; c.height = H; const x = c.getContext('2d'), img = x.createImageData(w, H); out = { w, c, x, img, buf: new Int32Array(img.data.buffer) }; }
     const buf = out.buf, u0 = cam.x * 0.5, rots = new Float32Array(N + 2), fl = flash(), HI = T3.hi; // Blitz: alle Fenster gleißen auf
     for (let k = -1; k <= N; k++) rots[k + 1] = angle(k, frame) / (Math.PI * 2) * TH;
@@ -195,8 +196,7 @@ const Kaleido = (() => {
   // Fenster auf dem Bildschirm: je Abschnitt (auch Anfang und Ende) und Fenster die Bildzeile seiner Mitte (Umfang + Drehung), die
   // Spalte (entlang der Achse, mit der Röhrenparallaxe) und die Breite; oben steht es im Mondlicht und wirft einen Schacht
   function beams(cam, frame) {
-    if (!T3) buildTex();
-    const out = [], w = View.w, tb = table(), H = 208, u0 = cam.x * 0.5, v0 = tb.v[0], v1 = tb.v[H - 1], fl = flash();
+    const T3 = tex3(), out = [], w = View.w, tb = table(), H = 208, u0 = cam.x * 0.5, v0 = tb.v[0], v1 = tb.v[H - 1], fl = flash();
     const rowOf = (v) => { let lo = 0, hi = H - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (tb.v[m] < v) lo = m + 1; else hi = m; } return lo; };
     for (let k = -1; k <= N; k++) {
       const [A0, A1] = span(k), [aO, uO] = origin(k), rot = angle(k, frame) / (Math.PI * 2) * TH;
@@ -261,5 +261,5 @@ const Kaleido = (() => {
     if (mix[3] > 0) { const c = mix.slice(0, 3).map(v => Math.round(v / mix[3])).join(','); fog.addColorStop(0, `rgba(${c},0)`); fog.addColorStop(1, `rgba(${c},${Math.min(0.2, 0.05 * mix[3]).toFixed(3)})`); ctx.fillStyle = fog; ctx.fillRect(0, 150, w, 58); }
     ctx.restore();
   }
-  return { drawTube, drawRays, drum, SEC0, SEC, PIT, N, prewarm() { Tiles.build('glass'); if (!T3) buildTex(); table(); } }; // die Fenster kommen aus dem Glasturm
+  return { drawTube, drawRays, drum, SEC0, SEC, PIT, N, prewarm() { Tiles.build('glass'); tex3(); table(); } }; // die Fenster kommen aus dem Glasturm
 })();

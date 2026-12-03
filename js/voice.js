@@ -20,10 +20,12 @@ const Voice = (() => {
       .then(b => (b ? new Promise(res => ac.decodeAudioData(b, res, () => res(null))) : null))
       .catch(() => null);
     cache.set(id, p);
+    if (Speicher.on()) while (cache.size > 3) cache.delete(cache.keys().next().value); // Spar-Modus: entpackt sind alle vierzehn Aufnahmen 10 MB groß – nur die letzten drei bleiben
     return p;
   }
   function preload() {
     const l = Options.lang;
+    if (Speicher.on()) { if (Options.voice && REC.includes(l)) KEYS.reduce((a, k) => a.then(() => fetch(`voice/${l}/${k}.mp3?v=${window.BUILD || 1}`)).then(r => r.arrayBuffer()).catch(() => 0), Promise.resolve()); return; } // nur in den Zwischenspeicher des Browsers holen, entpackt wird beim Sprechen
     if (REC.includes(l) && Audio8.context()) KEYS.forEach(k => load(l, k));
   }
   function stop() {
