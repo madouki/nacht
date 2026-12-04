@@ -887,7 +887,7 @@ class Panther extends Enemy {
     if (this.state === 'rest') {
       if (p.alive) this.face = Math.sign(p.cx - this.cx) || this.face;
       this.physics();
-      if (p.alive && Math.abs(p.cx - this.cx) < 120 && Math.abs(p.cy - this.cy) < 110) { this.state = 'crouch'; this.timer = 0; Audio8.sfx('growl', this.cx); }
+      if (p.alive && Math.abs(p.cx - this.cx) < 120 && Math.abs(p.cy - this.cy) < 110) { this.state = 'crouch'; this.timer = 0; Audio8.sfx('panther', this.cx); }
     } else if (this.state === 'crouch') {
       this.physics();
       if (this.timer > 20) { this.state = 'leap'; this.face = Math.sign(p.cx - this.cx) || this.face; this.vx = this.face * 2.7; this.vy = -4.4; this.onGround = false; Audio8.sfx('whoosh', this.cx); }

@@ -10,7 +10,7 @@ const BLOOM = { ice: 0.5, expo: 0.6, glass: 0.6, courtyard: 0.55, bridge: 0.7, k
 const STORM_WINS = { foyer: [[44, 20, 56, 216], [300, 20, 56, 216]], library: [[296, 24, 48, 98]], hall: [[64, 40, 32, 88], [320, 40, 32, 88]], throne: [[59, 24, 32, 108], [315, 24, 32, 108]] };
 const W = {
   room: null, stage: 0, roomIdx: 0, ents: [], platforms: [], stairs: [], spawners: [],
-  player: null, cam: { x: 0, y: 0 }, camYf: 0, frame: 0, atkId: 0,
+  player: null, cam: { x: 0, y: 0 }, camYf: 0, ride: null, rideOff: 40, frame: 0, atkId: 0,
   score: 0, lives: 3, time: 300, timeSub: 0, nextLife: 20000, lifeT: 0, bloodT: 0, stageFrames: 0, stats: { hits: 0, deaths: 0, combo: 0 }, sway: { a: 0, v: 0 }, zoomFx: null, bellCd: 0,
   camLock: false, camTarget: null, boss: null, arenaOn: false, arenaX: 0, arenaW: 0, arenaBoss: null, camEase: 0, miniDone: {},
   freeze: 0, hitstop: 0, shake: 0, flash: 0, cleared: false, lightning: 0, lightningCD: 300,
@@ -180,7 +180,7 @@ const W = {
     const p = this.player, r = this.room;
     this.look = p.face * 10;
     this.cam.x = this.camXFor(p);
-    this.camYf = clamp(p.feet - 136, 0, Math.max(0, r.h * T - View.fh));
+    this.camYf = clamp(p.feet - 136, 0, Math.max(0, r.h * T - View.fh)); this.ride = null; this.rideOff = 40;
     this.cam.y = Math.round(this.camYf);
   },
 
@@ -617,12 +617,29 @@ const W = {
     }
     const maxY = Math.max(0, r.h * T - View.fh);
     if (maxY > 0) {
-      const ride = p.ridePlat && Math.abs(p.ridePlat.dy || 0) > 4 ? clamp(p.ridePlat.dy * 8, -84, 84) : 0; // schneller Aufzug: Kamera eilt voraus
-      this.camLead = (this.camLead || 0) + (ride - (this.camLead || 0)) * 0.12;
-      const ty = this.arenaOn && r.mini ? maxY : clamp(p.feet - 136 + this.camLead, 0, maxY), d = ty - this.camYf; // Miniboss: Deck bleibt im Bild
-      this.camYf += Math.abs(d) > 70 ? d * 0.25 : d * 0.12;
-      this.cam.y = Math.round(this.camYf);
+      if (!this.rideCam(p, maxY)) {
+        const ty = this.arenaOn && r.mini ? maxY : clamp(p.feet - 136, 0, maxY), d = ty - this.camYf; // Miniboss: Deck bleibt im Bild
+        if (this.rideOff < 40) this.rideOff++; // nach einer Fahrt sanft zurück zur normalen Höhe
+        this.camYf += d * (0.12 + 0.13 * clamp((Math.abs(d) - 50) / 70, 0, 1)) * Math.min(1, 0.25 + this.rideOff / 40);
+        this.cam.y = Math.round(this.camYf);
+      }
     } else { this.camYf = 0; this.cam.y = 0; }
+  },
+  // Fahrt mit einer Plattform (Aufzug): Kamera und Kabine bewegen sich genau gleich, nur die Höhe des Helden im Bild wandert weich mit
+  // der Fahrt. Vorher holte die Kamera mal schnell, mal langsam auf und das Bild ruckelte. Am Rand des Raums bremst sie weich (44 px)
+  rideCam(p, maxY) {
+    const pl = p.alive && p.onGround && p.state !== 'stairs' ? p.ridePlat : null, dy = pl ? pl.dy || 0 : 0;
+    if (!pl || this.arenaOn || (!this.ride && Math.abs(dy) < 0.6)) { if (this.ride) { this.ride = null; this.rideOff = 0; } return false; }
+    const s = Math.min(44, maxY / 2), c = clamp(this.camYf, 0, maxY);
+    let R = this.ride;
+    if (!R || R.pl !== pl) R = this.ride = { pl, v: 0, t: 0, s: p.feet - dy - (c < s ? (c <= 0 ? -s : 2 * Math.sqrt(s * c) - s) : c > maxY - s ? (c >= maxY ? maxY + s : maxY + s - 2 * Math.sqrt(s * (maxY - c))) : c) };
+    const goal = 136 - clamp(dy * 4, -34, 34);
+    R.v += (clamp((goal - R.s) * 0.06, -1.5, 1.5) - R.v) * 0.1; R.s += R.v; // Füße des Helden im Bild
+    const y = p.feet - R.s;
+    this.camYf = y < s ? (y <= -s ? 0 : (y + s) * (y + s) / (4 * s)) : y > maxY - s ? (y >= maxY + s ? maxY : maxY - (maxY + s - y) * (maxY + s - y) / (4 * s)) : y;
+    this.cam.y = Math.round(p.feet) - Math.round(p.feet - this.camYf); // gemeinsam gerundet: der Held zittert nicht gegen das Bild
+    if (dy) R.t = 0; else if (++R.t > 90 && Math.abs(goal - R.s) < 2) { this.ride = null; this.rideOff = 0; }
+    return true;
   },
 
   update() {

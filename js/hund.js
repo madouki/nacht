@@ -58,7 +58,7 @@ class Kettenhund extends Boss {
     }
     const lim = (x) => clamp(x, Math.max(this.ax + 6, this.post - this.reach), Math.min(this.ax + this.aw - this.w - 6, this.post + this.reach - this.w));
     switch (this.state) {
-      case 'intro': this.vx = 0; this.face = dx > 0 ? 1 : -1; if (this.timer === 30) Audio8.sfx('growl', this.cx); if (this.timer > 70) this.go('idle'); break;
+      case 'intro': this.vx = 0; this.face = dx > 0 ? 1 : -1; if (this.timer === 30) Audio8.sfx('growl', this.cx, 1.28); if (this.timer > 70) this.go('idle'); break;
       case 'idle': {
         if (Math.abs(dx) > 10) this.face = dx > 0 ? 1 : -1;
         this.vx = Math.abs(dx) > 70 ? this.face * 0.9 * sp : 0; this.step += Math.abs(this.vx);
@@ -81,7 +81,7 @@ class Kettenhund extends Boss {
         this.vy += 0.32; this.y += this.vy; this.x += this.vx;
         if (this.y + this.h >= this.gy && this.vy > 0) { this.y = this.gy - this.h; this.air = false; this.vx = 0; W.dust(this.cx, this.gy, 6); Audio8.sfx('boom', this.cx); W.shake = Math.max(W.shake, 10); this.go('choke'); }
         break;
-      case 'choke': this.vx = 0; if (this.timer % 12 === 0) W.spawn(new Particle(this.cx + rnd(-14, 14), this.y - 4, rnd(-0.4, 0.4), -0.7, '#ffe890', 22, 1, 0)); if (this.timer > (this.ph2 ? 66 : 86)) { this.go('recover'); this.timer = -6; Audio8.sfx('growl', this.cx); } break;
+      case 'choke': this.vx = 0; if (this.timer % 12 === 0) W.spawn(new Particle(this.cx + rnd(-14, 14), this.y - 4, rnd(-0.4, 0.4), -0.7, '#ffe890', 22, 1, 0)); if (this.timer > (this.ph2 ? 66 : 86)) { this.go('recover'); this.timer = -6; Audio8.sfx('growl', this.cx, 1.28); } break;
       case 'barkWind': this.vx = 0; this.face = dx > 0 ? 1 : -1; if (this.timer > 20 / sp) { this.go('bark'); this.barks = 0; } break;
       case 'bark':
         this.vx = 0;

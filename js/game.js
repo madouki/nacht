@@ -66,15 +66,23 @@ const Game = {
     const resume = () => { if (!goOn) return false; goOn = false; this.castleContinue(); this.note('gpuBack'); return true; }; // Grafikkarte war weg: gleich an derselben Stelle weiter
     if (window.Boot) Boot.onExit = () => { if (resume()) return; if (this.state === 'title' && !this.revealed) this.t = Math.max(this.t, 60); }; // Ladebildschirm blitzt weiß aus: Titel schlägt sofort ein
     if (!window.Boot || !Boot.hold) resume();
-    let acc = 0, last = performance.now();
-    const seen = new Set();
+    let acc = 0, last = performance.now(), grid = 0, tk = 0;
+    const seen = new Set(), STEP = 1000 / 60, tiks = [];
+    // Bildtakt des Schirms messen (Mittelwert von 31 Bildern). Läuft er mit 60, 120 oder 30 Bildern, zählt jedes Bild genau so lang, wie es
+    // gezeigt wird. Sonst kamen durch winzige Schwankungen mal null, mal zwei Schritte auf ein Bild – bei schneller Fahrt ruckelte das
+    const takt = (dt) => {
+      tiks[tk++ % 31] = dt;
+      if (tk % 16 === 0 && tiks.length === 31) { const m = [...tiks].sort((a, b) => a - b)[15]; grid = Math.abs(m - STEP) < STEP * 0.04 ? STEP : Math.abs(m - STEP / 2) < STEP * 0.02 ? STEP / 2 : Math.abs(m - STEP * 2) < STEP * 0.06 ? STEP * 2 : 0; }
+      if (!grid) return dt;
+      const q = Math.round(dt / grid); return q >= 1 && Math.abs(dt - q * grid) < grid * 0.36 ? q * grid : dt;
+    };
     const loop = (now) => {
       requestAnimationFrame(loop); // zuerst neu anmelden: ein Fehler darf die Schleife nicht beenden
-      acc += Math.min(100, now - last) * (Options.speed / 100); last = now; // Spieltempo (Optionen): langsamer = mehr Zeit zum Reagieren
+      acc += takt(Math.min(100, now - last)) * (Options.speed / 100); last = now; // Spieltempo (Optionen): langsamer = mehr Zeit zum Reagieren
       let n = 0;
       const t0 = performance.now();
       try {
-        while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; this.step(); }
+        while (acc >= STEP - 0.05 && n < 4) { acc -= STEP; n++; this.step(); }
         this.runWarm(); Speicher.tick(this.state === 'play');
         if (!(window.Boot && Boot.cover)) { this.render(); HdBild.frame(this.canvas); HdBild.watch(now, performance.now() - t0, this.state === 'play' && !this.warming()); } // unter dem deckenden Ladebildschirm nicht zeichnen
       } catch (e) { // jeden Fehler nur einmal melden, Spiel läuft weiter statt einzufrieren
@@ -208,12 +216,13 @@ const Game = {
     if (this.state !== 'play') return;
     Audio8.sfx('door');
     this.fadeTo = Castle.on ? Castle.forward() : null; // Schloss: wohin führt dieser Ausgang?
-    this.fadeWarm(); this.go('fade');
+    this.fadeWarp = false; this.fadeWarm(); this.go('fade');
   },
   // Spar-Modus: was der Zielraum an Bildern braucht, entsteht während der Blende (sie hält so lange dunkel, s. 'fade')
   fadeWarm() { this.fadeHold = 0; const t = this.fadeTo; if (t && Speicher.on() && t.s === W.stage) this.prewarmNear(t.s, t.r, false); },
   // Schloss-Modus: durch eine Tür (Rand, ↑-Tür, Ausgang) – Mosaik-Überblendung, dann castleEnter
-  castleGo(tg) { Audio8.sfx('door'); Flug.spur('T', tg.s + ':' + tg.r); this.fadeTo = tg; this.fadeWarm(); this.go('fade'); },
+  castleGo(tg, warp = false) { Audio8.sfx(warp ? 'warp' : 'door'); Flug.spur('T', tg.s + ':' + tg.r); this.fadeWarp = warp; this.fadeTo = tg; this.fadeWarm(); this.go('fade'); },
+  warpGo(tg) { this.castleGo(tg, true); }, // Reise über Warpkammer, Portal oder Schnellreise: ein blauer Wirbel statt der Tür
   castleEnter(tg) { // andere Region: Regionskarte wie ein Kapitelstart, sonst nur den Raum wechseln
     if (tg.s !== W.stage) { this.arrival = tg; this.startStage(tg.s, tg.r); this.arrival = null; return; }
     if (this.pendingView) this.applyView(this.pendingView);
@@ -630,7 +639,7 @@ const Game = {
       case 'warp': { // Schnellreise (Warpkammer): Pfeile wählen das Ziel, Sprung/Angriff reist, Start zurück
         if (this.t < 8) break;
         const tg = Castle.warpInput(P);
-        if (tg === 'cancel') { this.go('play'); Audio8.sfx('pause'); } else if (tg) { this.state = 'play'; Audio8.sfx('bigItem'); this.castleGo(tg); }
+        if (tg === 'cancel') { this.go('play'); Audio8.sfx('pause'); } else if (tg) { this.state = 'play'; this.warpGo(tg); }
         break;
       }
       case 'fade':
@@ -819,7 +828,7 @@ const Game = {
         if (this.state === 'shop') Castle.drawShop(ctx, this.t);
         if (this.state === 'equip') Castle.drawEquip(ctx, this.t);
         if (this.state === 'tools') Castle.drawTools(ctx, this.t);
-        if (this.state === 'fade') this.mosaicFade(ctx, this.t < 18 ? this.t / 16 : 1 - (this.t - 18) / 12);
+        if (this.state === 'fade') { const a = this.t < 18 ? this.t / 16 : 1 - (this.t - 18) / 12; this.mosaicFade(ctx, a); if (this.fadeWarp) this.warpSwirl(ctx, a); }
         if (this.state === 'respawn') this.mosaicFade(ctx, this.t < 30 ? this.t / 28 : 1 - (this.t - 30) / 14);
         if (this.hurryT > 0 && this.state === 'play') this.drawHurry(ctx);
         if (this.state === 'play' && W.boss && this.bossName > 0 && this.bossName < 150) this.drawBossBanner(ctx);
@@ -845,6 +854,21 @@ const Game = {
     if (a <= 0) return;
     Mode7.mosaic(ctx, 32, 208, View.w, 1 + Math.floor(a * 10));
     ctx.fillStyle = `rgba(0,0,0,${a * 0.85})`; ctx.fillRect(0, 32, View.w, 208);
+  },
+
+  // Reise durch eine Warpkammer: Lichtarme wirbeln um den Helden, ziehen sich zusammen (a → 1) und gehen am Ziel wieder auf
+  warpSwirl(ctx, a) {
+    const p = W.player; a = clamp(a, 0, 1); if (!p || a <= 0) return;
+    const tower = W.room && W.room.wrap, cx = tower ? View.cx : clamp(p.cx - W.cam.x, 20, View.w - 20), cy = 32 + clamp(p.cy - W.cam.y, 20, View.fh - 20), t = this.t;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 32, View.w, 208); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+    for (let arm = 0; arm < 4; arm++) for (let i = 0; i < 24; i++) {
+      const u = i / 23, an = arm * 1.571 + u * 4.6 + t * 0.2, r = 6 + (14 + u * 150) * (1.12 - a), s = Math.max(1, Math.round(4 - u * 3)), x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r * 0.86;
+      ctx.globalAlpha = Math.min(1, a * 1.6) * (1 - u * 0.75); ctx.fillStyle = u < 0.2 ? '#ffffff' : u < 0.55 ? '#a8ecff' : arm & 1 ? '#38a8ff' : '#7c70ff';
+      ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s);
+    }
+    const R = Math.round(10 + a * 30); // heller Kern
+    for (let k = 3; k > 0; k--) { ctx.globalAlpha = a * 0.22; ctx.fillStyle = k === 1 ? '#ffffff' : '#58c8ff'; ctx.beginPath(); ctx.arc(cx, cy, R * k / 3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
   },
 
   // Kino-Balken beim Boss-Auftritt

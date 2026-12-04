@@ -51,7 +51,7 @@ class ShortcutLift extends Ent {
       return;
     }
     const goal = this.stops[this.to], dist = goal - this.y, dir = Math.sign(dist);
-    this.v = Math.min((this.d.speed || 4.2) * 2.3, this.v + 0.4, Math.max(0.9, Math.abs(dist) * 0.11)); // anfahren, gleiten, sanft halten
+    this.v = Math.min(Math.round((this.d.speed || 4.2) * 2.3), this.v + 0.4, Math.max(1, Math.abs(dist) * 0.11)); // anfahren, gleiten (ganze Pixel je Bild, sonst zittert die Fahrt), sanft halten
     const ny = Math.abs(dist) <= this.v ? goal : this.y + dir * this.v;
     this.dy = ny - this.y; this.y = ny; this.hum++;
     if (this.hum % 24 === 0) Audio8.sfx('cog');

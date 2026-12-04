@@ -1801,10 +1801,59 @@ const Castle = (() => {
     return (chamberCache[k] = out);
   }
   const allChambers = () => { const out = []; S().forEach((st, s) => st.rooms.forEach((d, r) => out.push(...chambersOf(s, r)))); return out; };
+  // Kammertore (js/kammertor.js): jeder Durchgang zu einer Kammer leuchtet. chamberIn: die Kammer eines eigenen Kammerraums (nicht das
+  // Hotel – dort stehen Sternlampe und Aufzug offen in der Lobby); gatesOf: alle Türen eines Raums, hinter denen eine Kammer liegt
+  const chamberIn = (s, r) => { const d = S()[s] && S()[s].rooms[r]; return d && d.side && d.hall ? chambersOf(s, r)[0] || null : null; };
+  const chamberFresh = (c) => (c.kind === 'warp' ? !warp[c.key] : !(seen[roomKey(c.s, c.r)] && seen[roomKey(c.s, c.r)].size)); // noch nie benutzt
+  function gatesOf(s, r) {
+    const def = S()[s].rooms[r], out = [];
+    for (const d of doorsOf(s, r)) {
+      const c = chamberIn(d.to.s, d.to.r), k = c && kindOf(def, d.place);
+      if (!c) continue;
+      const o = { kind: c.kind, c, d, fresh: () => chamberFresh(c) };
+      if (k === 'edgeL' || k === 'edgeR') { o.side = k === 'edgeL' ? 'L' : 'R'; o.x = k === 'edgeL' ? 0 : def.w * T; o.feet = (edgeRow(def, d.place) + 1) * T; }
+      else if (k === 'edgeT') { // Schacht nach oben: das Zeichen schwebt daneben, auf der Seite ohne Treppe
+        const X = d.place.x; let left = true;
+        for (let y = 0; y < Math.min(6, def.h); y++) for (let x = Math.max(0, X - 4); x < X; x++) if ('/\\'.includes(def.grid[y][x])) left = false;
+        o.side = 'T'; o.x = (X + 1) * T + (left ? -40 : 40); o.feet = 6;
+      } else continue;
+      out.push(o);
+    }
+    return out;
+  }
+  // Warptore: wo ein Boss oder Nebenboss fiel, bleibt sein Portal stehen – Ankunft und Abfahrt wie eine Warpkammer. Der Ort ist der vom
+  // Sieg (flag.rg_<Raum> = [Mitte, Füße] in px); bei älteren Spielständen die nächste freie Stelle an der Arena.
+  const portalRoom = (s, r) => { const d = S()[s].rooms[r]; return !!(d.arena || d.mini) && !d.offmap && !d.wrap && d.waterLine === undefined && S()[s].id !== 'arrival' && !(s === S().length - 1 && d.arena); };
+  function portalSpot(s, r) { // freie Stelle an der Arena, so nah wie möglich an ihrer Mitte
+    const d = S()[s].rooms[r], fix = d.ents.find(e => e.type === 'rgate'); if (fix) return [(fix.x + 0.5) * T, (fix.y + 1) * T];
+    const X = d.mini ? Math.round(((d.mini.x0 ?? d.mini.x) + (d.mini.x1 ?? d.mini.x)) / 2) : d.w - 14, Y = (d.start && d.start.y) || 10;
+    const taken = doorsOf(s, r).map(o => (o.place && typeof o.place === 'object' ? o.place.x : undefined)).filter(x => x !== undefined);
+    for (const dy of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) for (let k = 0; k < 26; k++) {
+      const x = X + (k & 1 ? -1 : 1) * ((k + 1) >> 1), y = Y + dy;
+      if (x < 3 || x > d.w - 5 || !spotOk(d, x, y) || taken.some(t => Math.abs(t - x) < 4) || (d.lift && Math.abs(d.lift.x - x) < 5)) continue;
+      if (d.ents.some(e => typeof e.x === 'number' && typeof e.y === 'number' && Math.abs(e.x - x) < 3 && Math.abs(e.y - y) < 4)) continue;
+      return [(x + 1) * T, (y + 1) * T];
+    }
+    return null;
+  }
+  function portalAt(s, r) {
+    const k = roomKey(s, r); if (!(boss[k] || mini[k]) || !portalRoom(s, r)) return null;
+    const f = flag['rg_' + k]; if (Array.isArray(f)) return f;
+    const q = portalSpot(s, r); return q && (flag['rg_' + k] = q);
+  }
+  const portalMemo = { f: -999, v: [] };
+  function portals() { // alle Portale des Schlosses: { s, r, cx, feet }
+    const m = portalMemo, f = rpg.frames; if (f >= m.f && f - m.f < 90 && m.n === Object.keys(boss).length + Object.keys(mini).length) return m.v;
+    m.f = f; m.n = Object.keys(boss).length + Object.keys(mini).length; m.v = [];
+    S().forEach((st, s) => st.rooms.forEach((d, r) => { if (!d.arena && !d.mini) return; const q = portalAt(s, r); if (q) m.v.push({ s, r, cx: q[0], feet: q[1], key: 'portal:' + roomKey(s, r), portal: true, h: 108 }); }));
+    return m.v;
+  }
+  const stations = () => allChambers().filter(c => c.kind === 'warp' && warp[c.key]).map(c => ({ s: c.s, r: c.r, cx: (c.x + 1) * T, feet: (c.y + 1) * T, key: c.key, h: 96 })).concat(portals()); // alles, wovon man reisen kann
+  const placeName = (s, r) => { const d = S()[s] && S()[s].rooms[r]; if (d && d.label) return d.label; const e = Game.sectionList().find(x => !x.head && x.s === s && x.r === r); return e ? e.label.replace(/^\S+\s+/, '').replace(/ +- .*$/, '') : tr(S()[s].nameKey); }; // Ortsname für Schilder
 
   // Kammer in der Welt: Steinnische mit Rundbogen; Speichern: Sarg zwischen zwei Kerzen im warmen Licht, Warp: kreisender Strudel
   class CastleChamber extends Ent {
-    constructor(c) { super((c.x + 1) * T - 20, (c.y + 1) * T - 52, 40, 52); this.kind = 'prop'; this.c = c; this.pulse = 0; }
+    constructor(c) { super((c.x + 1) * T - 20, (c.y + 1) * T - 52, 40, 52); this.kind = 'prop'; this.c = c; this.pulse = 0; this.hold = 0; this.used = false; this.lastX = -99; }
     update() { this.t++; if (this.pulse > 0) this.pulse--; }
     lightUp(L, cx, cy) {
       const save = this.c.kind === 'save', on = save || warp[this.c.key];
@@ -1821,7 +1870,8 @@ const Castle = (() => {
         if (save) return;
         const on = !!warp[this.c.key], p = W.player;
         ChamberPortal.floor(ctx, cx, bot, on, t); ChamberPortal.draw(ctx, cx, bot - 50 + Math.round(Math.sin(t * 0.03) * 2), on, t, this.pulse); // schwebt über dem Runenkreis
-        if (Math.abs(p.cx - this.cx) < 14 && Math.abs(p.feet - bot - W.cam.y) < 8 && on) Font.draw(ctx, '↑', cx - 2, bot - 90 + Math.round(Math.sin(t * 0.12) * 2), '#fcfcfc', { shadow: '#000' });
+        if (this.hold > 4) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#bdf0ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, bot - 50, 40, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, this.hold / 52)); ctx.stroke(); ctx.restore(); } // der Ring füllt sich
+        if (Math.abs(p.cx - this.cx) < 14 && Math.abs(p.feet - bot - W.cam.y) < 8 && on) Font.draw(ctx, '↑', cx - 2, bot - 102 + Math.round(Math.sin(t * 0.12) * 2), '#fcfcfc', { shadow: '#000' });
         return;
       }
       const hallRoom = W.room.hall && typeof ChamberHall !== 'undefined'; // Gewölbekammer: die Nische sitzt in der gemalten Schildwand
@@ -1924,7 +1974,7 @@ const Castle = (() => {
       const p = W.player;
       if (rel(this.k) || !p.alive || !Phys.overlap(this, p)) return;
       relic[this.k] = 1; save(); this.dead = true;
-      Game.note('castleRelic', tr('relic_' + this.k), tr('relicD_' + this.k)); announceGoal(250);
+      Game.note('castleRelic', tr('relic_' + this.k), tr('relicD_' + this.k)); announceGoal(250); gateT = 150; // danach: Portal zum nächsten Ziel, wenn es Wege spart
       Audio8.sfx('bigItem'); Audio8.sfx('rosary'); Input.rumble(0.6, 0.5, 400); W.flash = 8;
       for (let i = 0; i < 30; i++) W.spawn(new Particle(this.cx + rnd(-8, 8), this.y + rnd(0, 20), rnd(-1.4, 1.4), rnd(-2.4, -0.4), i % 2 ? RELIC_COL[this.k] : '#fcfcfc', 56, 1, 0));
     }
@@ -2478,6 +2528,7 @@ const Castle = (() => {
   // nach jedem Raumaufbau (Tür, Kapitelstart, Wiedereinstieg nach dem Tod): Türen setzen, besiegte Bosse fernhalten,
   // bei Ankunft den Helden an die Tür stellen
   let guard = false, push = 0, lastX = 0, lockT = 0, roomT = 0;
+  let nearGate = null, nearT = 0, gateT = 0; // Hinweis auf eine nahe Kammer; Frist bis zum Rückweg-Portal nach einem Fund
   function settle(arrive) {
     const s = W.stage, r = W.roomIdx, def = S()[s].rooms[r], key = roomKey(s, r);
     if (W.player) W.player.superT = 0;
@@ -2496,10 +2547,18 @@ const Castle = (() => {
     for (const d of doorsOf(s, r)) if (isHatch(d)) { hatchSet(d, d.place.e === 'T' && gateOpen(d)); if (!d.gate.far) W.spawn(new BoltLever(d, def)); } // Abkürzung: Klappe und Hebel
     for (const g of def.grates || []) W.spawn(new CastleGrate(g)); // Gitter (nur Nebel kommt durch)
     for (const c of chambersOf(s, r)) W.spawn(new CastleChamber(c));
+    if (typeof Kammertor !== 'undefined') { // leuchtende Tore vor den Kammern; die erste noch unbekannte Kammer meldet sich einmal unten im Bild
+      W.ents = W.ents.filter(e => !(e instanceof Kammertor.Tor));
+      nearGate = null; gateT = 0;
+      for (const g of gatesOf(s, r)) { W.spawn(new Kammertor.Tor(g)); if (arrive && g.fresh() && !flag['near_' + g.c.key] && !nearGate) { nearGate = g.c; nearT = 150; } }
+    }
     for (const e of def.ents) if (e.type === 'vessel') { const k = key + ':v' + (e.id ?? e.x); if (!vessel[k]) W.spawn(new LifeVessel(e, k)); } // Lebensgefäße
-    for (const e of def.ents) if (e.type === 'rgate') W.spawn(new ReturnGate((e.x + 0.5) * T, (e.y + 1) * T)); // fester Rückweg (Glockenstuhl: Stollen am Ende)
+    W.ents = W.ents.filter(e => !(e instanceof ReturnGate));
+    if (toast && toast.col === 'warp') toast = null; for (let k = toastQ.length - 1; k >= 0; k--) if (toastQ[k].col === 'warp') toastQ.splice(k, 1); // Hinweis auf eine Abkürzung gilt nur in seinem Raum
+    for (const e of def.ents) if (e.type === 'rgate') W.spawn(new ReturnGate((e.x + 0.5) * T, (e.y + 1) * T, true)); // fester Rückweg (Glockenstuhl: Stollen am Ende)
+    { const q = !Rausch.on && !def.ents.some(e => e.type === 'rgate') && portalAt(s, r); if (q) W.spawn(new ReturnGate(q[0], q[1], true)); } // Boss schon besiegt: sein Warptor steht noch
     if (arrive) wingEnter(s, r);
-    if (arrive && def.side) { if (def.safe) Game.note('castleSideSafe', def.label); else Game.note('castleSideRoom', def.label, '*'.repeat(def.tier)); } // Zusatzraum: Name und Gefahrenstufe (Dorf: sicher)
+    if (arrive && def.side) { const ci = chamberIn(s, r); if (ci) Game.note(ci.kind === 'save' ? 'castleRoomSave' : 'castleRoomWarp', def.label); else if (def.safe) Game.note('castleSideSafe', def.label); else Game.note('castleSideRoom', def.label, '*'.repeat(def.tier)); } // Zusatzraum: Name und Gefahrenstufe (Kammer, Dorf: sicher)
     if (arrive && arrive.place && (arrive.place.chamber === 'save' || arrive.place.resume)) announceGoal(90); // Fortsetzen: woran war ich?
     spawnRelics(s, r, def, arrive);
     if (S()[s].id === 0 && !flag.curse) { // Burgtor: der Fluch des Grafen raubt die Kräfte (einmal)
@@ -2614,6 +2673,7 @@ const Castle = (() => {
     if (guard && !inExit()) { guard = false; W.exiting = false; }
     if (lockT > 0) lockT--;
     roomT++;
+    if (gateT > 1) gateT--; else if (gateT === 1 && W.player.onGround && !W.arenaOn && !W.boss) { gateT = 0; if (nextStop()) spawnReturnGate(); } // Relikt gefunden: Portal zum nächsten Ziel, wenn es Wege spart
     const p = W.player, def = S()[s].rooms[r];
     if (def.grates) grateBlock(p); // Gitter: nur Nebel kommt durch
     if (def.crumbleLedges) crumbleTick(p, def);
@@ -2627,9 +2687,11 @@ const Castle = (() => {
     if (rg) {
       const inside = p.onGround && Math.abs(p.cx - rg.cx) < 13 && Math.abs(p.feet - (rg.y + rg.h)) < 12 && travelOk();
       if (!inside) { rg.hold = 0; rg.used = false; }
+      else if (roomT < 30) rg.used = true; // gerade darin angekommen: erst hinausgehen
       else if (!rg.used) {
         rg.hold = Math.abs(p.cx - rg.lastX) < 0.3 && !P.attack ? rg.hold + 1 : 0;
         if (rg.hold % 12 === 11) Audio8.sfx('tick');
+        if (rg.hold >= 52 && rg.next) { const w = rg.next.to; push = 0; rg.hold = 0; rg.used = true; Game.warpGo({ s: w.s, r: w.r, place: w.place || { x: w.x, y: w.y, chamber: 'warp' } }); return; } // gleich zum nächsten Ziel (Schild darüber)
         if (P.up || rg.hold >= 52) { push = 0; rg.hold = 0; rg.used = true; openTravel(); Game.go('warp'); Audio8.sfx('select'); return; }
       }
       rg.lastX = p.cx;
@@ -2649,8 +2711,15 @@ const Castle = (() => {
         if (!warp[c.key]) { warp[c.key] = 1; save(); Game.note('castleWarpOn'); Audio8.sfx('bigItem'); planT = flag['plan_' + pw] ? 0 : 150; }
         else if (!flag['plan_' + pw] && planT <= 0) planT = 1;
         if (planT > 0 && --planT === 0 && !flag['plan_' + pw]) { flag['plan_' + pw] = 1; save(); Game.note('castlePlan', wingName(pw)); Audio8.sfx('page'); } // Kartenstation: der Plan dieses Schlossteils steht jetzt auf der Karte
-        if (P.up) { push = 0; Game.openWarp(c); return; }
-      }
+        const e = W.ents.find(o => o instanceof CastleChamber && o.c.key === c.key); // stehen bleiben, bis der Ring um die Kugel voll ist (↑ öffnet sofort); wer gerade ankam oder sie eben erst aktiviert hat, geht erst einmal weg
+        if (e) {
+          if (roomT < 30 || planT > 0) e.used = true;
+          e.hold = !e.used && Math.abs(p.cx - e.lastX) < 0.3 && !P.attack && travelOk() ? e.hold + 1 : 0;
+          e.lastX = p.cx;
+          if (e.hold % 12 === 11) Audio8.sfx('tick');
+        }
+        if (P.up || (e && e.hold >= 52)) { push = 0; if (e) { e.hold = 0; e.used = true; } Game.openWarp(c); return; }
+      } else { const e = W.ents.find(o => o instanceof CastleChamber && o.c.key === c.key); if (e && (e.used || e.hold)) { e.hold = 0; e.used = false; } }
     }
     const I = Input.held;
     for (const d of doorsOf(s, r)) {
@@ -2676,17 +2745,24 @@ const Castle = (() => {
     push = pushing ? push + 1 : 0; lastX = p.x;
   }
 
-  // Rückweg-Portal: erscheint nach einem Bosssieg neben dem Helden; ↑ davor öffnet die Schnellreise (bleibt, bis der Raum verlassen wird)
+  // Rückweg-Portal: erscheint nach einem Bosssieg oder Fund neben dem Helden (bleibt, bis der Raum verlassen wird). Spart eine Reise
+  // mindestens zwei Räume bis zum nächsten Ziel, steht der Ort darüber und Stehenbleiben führt gleich dorthin; sonst (und mit ↑) öffnet
+  // es die Karte der Schnellreise.
   class ReturnGate extends Ent {
-    constructor(cx, feet) { super(cx - 8, feet - 30, 16, 30); this.kind = 'fx'; this.hold = 0; this.used = false; this.lastX = -99; }
+    constructor(cx, feet, perm = false) { super(cx - 8, feet - 30, 16, 30); this.kind = 'prop'; this.hold = 0; this.used = perm; this.lastX = -99; this.next = null; this.grow = perm ? 1 : 0; } // perm: stand beim Betreten schon da
     update() {
-      this.t++;
+      this.t++; this.grow = Math.min(1, this.grow + 0.016);
+      if (this.t === 2 && this.grow < 0.5) Audio8.sfx('warp', this.cx);
+      if (this.t % 45 === 1) { this.next = nextStop(); this.label = this.next ? tr('gateNext', placeName(this.next.to.s, this.next.to.r)) : tr('pauseTravel'); }
       if (this.t % 4 === 0) W.spawn(new Particle(this.cx + rnd(-6, 6), this.y + this.h - rnd(0, 6), rnd(-0.2, 0.2), rnd(-1.1, -0.4), this.t % 8 ? '#7cdcfc' : '#fcfcfc', 30, 1, 0));
     }
-    lightUp(L, cx, cy) { L.push({ x: this.cx - cx, y: this.cy - cy, r: 36, c: [110, 200, 252], a: 0.5 }); }
+    lightUp(L, cx, cy) { L.push({ x: this.cx - cx, y: this.y + this.h - 32 - cy, r: 44, c: [110, 200, 252], a: 0.36 * this.grow }); }
     draw(ctx) {
-      const x = Math.round(this.cx - W.cam.x), y = Math.round(this.y + this.h - W.cam.y), t = this.t, grow = Math.min(1, t / 30), p = W.player;
+      const x = Math.round(this.cx - W.cam.x), y = Math.round(this.y + this.h - W.cam.y), t = this.t, grow = this.grow, p = W.player;
+      if (x < -60 || x > View.w + 60) return;
+      const rg = typeof Kammertor !== 'undefined' && Kammertor.ring(ctx, x, y, t, grow); // Ring mit Wirbel (js/kammertor.js)
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      if (rg) { if (this.hold > 4) { ctx.globalAlpha = 1; ctx.strokeStyle = '#fce8a0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - 32, 17, 24, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, this.hold / 52)); ctx.stroke(); } } else {
       for (let k = 0; k < 3; k++) { // drei pulsierende Ovale, innen heller
         const pu = 1 + Math.sin(t * 0.09 + k * 2.1) * 0.06, rx = (9 - k * 2.4) * grow * pu, ry = (15 - k * 4) * grow * pu;
         ctx.globalAlpha = 0.28 + k * 0.16; ctx.fillStyle = k === 2 ? '#e8f8ff' : k ? '#7cdcfc' : '#2c6cc8';
@@ -2694,18 +2770,26 @@ const Castle = (() => {
       }
       ctx.globalAlpha = 0.9; ctx.strokeStyle = '#a4e4fc'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y - 15, 10 * grow, 16 * grow, 0, 0, Math.PI * 2); ctx.stroke();
       if (this.hold > 4) { ctx.globalAlpha = 1; ctx.strokeStyle = '#fce8a0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - 15, 13, 19, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, this.hold / 52)); ctx.stroke(); } // der Ring füllt sich
+      }
       ctx.restore();
-      if (p && Math.abs(p.cx - this.cx) < 22 && this.hold <= 4 && !this.used && ((t >> 4) & 1)) { ctx.fillStyle = '#fcfcfc'; for (let k = 0; k < 3; k++) ctx.fillRect(x - 5 + k * 4, y - 40 - (((t >> 3) % 3) === k ? 1 : 0), 2, 2); } // drei Punkte: kurz warten
+      if (p && Math.abs(p.cx - this.cx) < 22 && this.hold <= 4 && !this.used && ((t >> 4) & 1)) { ctx.fillStyle = '#fcfcfc'; for (let k = 0; k < 3; k++) ctx.fillRect(x - 5 + k * 4, y - 68 - (((t >> 3) % 3) === k ? 1 : 0), 2, 2); } // drei Punkte: kurz warten
+      if (this.label && grow >= 1 && p && Math.abs(p.cx - this.cx) < 150) { // Schild: wohin es geht
+        const lw = Font.width(this.label) + 10, lx = clamp(x, lw / 2 + 3, View.w - lw / 2 - 3) | 0, ly = y - 84;
+        ctx.globalAlpha = 0.78; ctx.fillStyle = '#04101e'; ctx.fillRect(Math.round(lx - lw / 2), ly, Math.round(lw), 12); ctx.globalAlpha = 1;
+        ctx.fillStyle = this.next ? '#7cdcfc' : '#587890'; ctx.fillRect(Math.round(lx - lw / 2), ly, Math.round(lw), 1); ctx.fillRect(Math.round(lx - lw / 2), ly + 11, Math.round(lw), 1);
+        Font.draw(ctx, this.label, lx, ly + 2, this.next ? '#e0f8ff' : '#a8c0d0', { align: 'center', shadow: '#000' });
+      }
     }
   }
-  function spawnReturnGate() {
-    const p = W.player; if (!p || W.ents.some(e => e instanceof ReturnGate && !e.dead)) return;
-    const free = (x) => !W.ents.some(e => (e instanceof CastleDoor || e instanceof CastleChamber) && !e.dead && Math.abs(e.cx - x) < 30); // nicht auf eine Tür stellen
-    const cand = [-30, 30, -62, 62, -94, 94].map(d => clamp(p.cx + d * (p.face > 0 ? 1 : -1), 28, W.room.w * T - 28));
-    const gx = cand.find(free) ?? cand[0], tx = Math.floor(gx / T);
-    let ty = Math.floor((p.feet - 1) / T), feet = p.feet;
-    for (let k = 0; k < 14; k++, ty++) if (Phys.solidTile(tx, ty)) { feet = ty * T; break; }
+  function spawnReturnGate() { // liefert den Platz [Mitte, Füße], wenn dort fester ebener Boden ist (dann darf das Portal bleiben)
+    const p = W.player; if (!p || W.ents.some(e => e instanceof ReturnGate && !e.dead)) return null;
+    const free = (x) => !W.ents.some(e => (e instanceof CastleDoor || e instanceof CastleChamber || e instanceof RelicStone) && !e.dead && Math.abs(e.cx - x) < 30); // nicht auf eine Tür stellen
+    const ground = (x) => { const tx = Math.floor(x / T); let ty = Math.floor((p.feet - 1) / T); for (let k = 0; k < 14; k++, ty++) if (Phys.solidTile(tx, ty)) return k ? ty : -1; return -1; };
+    const flat = (x) => { const ty = ground(x); return ty > 3 && [x - 10, x + 10].every(c => { const a = Math.floor(c / T); return Phys.solidTile(a, ty) && !Phys.solidTile(a, ty - 1) && !Phys.solidTile(a, ty - 2); }); };
+    const cand = [-30, 30, -62, 62, -94, 94, -126, 126].map(d => clamp(p.cx + d * (p.face > 0 ? 1 : -1), 28, W.room.w * T - 28));
+    const good = cand.find(x => free(x) && flat(x)), gx = Math.round(good ?? cand.find(free) ?? cand[0]), ty = ground(gx), feet = ty > 0 ? ty * T : p.feet;
     W.spawn(new ReturnGate(gx, feet));
+    return good !== undefined ? [gx, feet] : null;
   }
   // Lohn nach jedem Bosssieg (Fluss wie in Infernax: Sieg → Lohn → gleich weiter): Kopfgeld, HP und MP voll; beim ersten Mal
   // der Hinweis auf die Schnellreise
@@ -2714,7 +2798,8 @@ const Castle = (() => {
     W.addScore(gold); p.hp = p.maxHp; if (mpMax()) mp = mpMax();
     W.popup(p.cx, p.y - 30, tr('bounty', gold), '#f8b800'); Audio8.sfx('money');
     if (!flag.travelTip) { flag.travelTip = 1; Game.note('travelTip'); }
-    spawnReturnGate();
+    const k = roomKey(W.stage, W.roomIdx), q = spawnReturnGate(); // das Portal bleibt: sein Platz wird gemerkt
+    if (q && (boss[k] || mini[k]) && !flag['rg_' + k]) { flag['rg_' + k] = q; save(); }
   }
   // Boss besiegt (Orb eingesammelt): Siegel statt Kapitelende – die Arena öffnet sich, weiter geht es zu Fuß
   function bossBeaten() {
@@ -4119,7 +4204,6 @@ const Castle = (() => {
     { done: () => bossDone([0, -1]), verb: 'castleGoalBeat', obj: () => bossName(0), where: 'whereHall', at: [[0, -1], 'arena'] },
     { done: () => rel('dash'), verb: 'castleGoalFind', obj: () => tr('relic_dash'), where: 'whereHall', at: [[0, -1], 'arena'] },
     { done: () => rel('ring'), verb: 'castleGoalFind', obj: () => tr('relic_ring'), where: 'whereIce', at: [[1, 2], 12, 10] },
-    { done: () => rel('wolf'), verb: 'castleGoalFind', obj: () => tr('relic_wolf'), get where() { return witchDone() ? 'whereCrypt' : 'whereWitch'; }, get at() { return witchDone() ? [[1, 4], 6, 10] : [[1, 3], 29, 104]; } },
     { done: () => bossDone([1, -1]), verb: 'castleGoalBeat', obj: () => bossName(1), where: 'whereCrypt', at: [[1, -1], 'arena'] },
     { done: () => rel('wall'), verb: 'castleGoalFind', obj: () => tr('relic_wall'), where: 'whereCrypt', at: [[1, -1], 'arena'] },
     { done: () => bossDone([2, -1]), verb: 'castleGoalBeat', obj: () => bossName(2), where: 'whereGallery', at: [[2, -1], 'arena'] },
@@ -4131,10 +4215,9 @@ const Castle = (() => {
     { done: () => S().some((st, s) => st.id === 3 && layout(s).some(r => seen[r.key] && seen[r.key].size)), verb: 'castleGoalGate', obj: () => '', where: 'whereSeal', at: [[0, 1], SEAL.x, SEAL.y] },
     { done: () => false, verb: 'castleGoalBeat', obj: () => bossName(3), where: 'whereThrone', at: [[3, -1], 'arena'] },
   ];
-  const witchDone = () => { const a = ref(MINI_RELIC[0][0]); return !!(a && mini[roomKey(a.s, a.r)]); }; // Eishexe besiegt: der Wolf wartet in der Gruft
   const mainGoal = () => GOALS.find(g => !g.done()) || null;
-  // Nebenbosse (Zusatzräume mit .mini) gehören seit 20261112 zum Wegweiser: sobald der Hauptweg eine höhere Gefahrenstufe
-  // erreicht hat als ihr Raum und ihr Tor offen ist, schickt er den Helden zuerst dorthin (leichtere zuerst, dann der nähere).
+  // Nebenbosse (Zusatzräume mit .mini) und die Wolfsgestalt sind freiwillig: der Wegweiser führt nur den Hauptweg entlang (seit
+  // 202612, vorher ging er zu jedem erreichbaren Nebenboss); erst wenn kein Hauptziel mehr offen ist, zeigt er zu ihnen.
   // Der Mond hängt nur an der Mondkanone (kein Türweg): nach dem Sternbild zeigt das Ziel auf die Sternkuppel.
   const MINI_NAME = { hauptmann: 'bossHauptmann', hund: 'bossHund', angler: 'bossAngler', diva: 'bossDiva', vitrina: 'bossVitrina', schrank: 'bossSchrank', hahn: 'bossHahn', olm: 'bossOlm', walross: 'bossWalross', theo: 'bossTheo', waechter: 'bossWaechter', gaukler: 'bossGaukler', conductor: 'bossConductor', doppel: 'bossDoppel', golem: 'bossGolem', awakened: 'bossAwakened', amt: 'bossAmt', post: 'bossFrank', chef: 'bossChef', stern: 'bossStern', mond: 'bossMond', reiss: 'bossReiss', kuckuck: 'bossKuckuck' };
   let sideMemo = null;
@@ -4184,13 +4267,7 @@ const Castle = (() => {
     }
     return (m.g = best);
   }
-  function goal() {
-    const g = mainGoal(), sg = sideGoal();
-    if (!sg) return g;
-    if (!g) return sg;
-    const a = g.at && ref(g.at[0]);
-    return tierOf(sg.side.s, sg.side.r) < (a ? tierOf(a.s, a.r) : 99) ? sg : g;
-  }
+  const goal = () => mainGoal() || sideGoal();
   const whereText = (g) => (g.whereRaw !== undefined ? g.whereRaw : tr(g.where));
   const bossTally = () => { // [besiegt, alle]: Hauptbosse (Arenen) und Nebenbosse
     let n = 0, all = 0;
@@ -4206,32 +4283,47 @@ const Castle = (() => {
     return { x: rm.ax + c.x, y: rm.ay + c.y };
   }
   // eigene Einblendung unten im Bild (unabhängig von den Raum-Hinweisen oben, die sie sonst überschreiben würden)
-  let toast = null, goalWait = 0, lastGoalId;
+  let toast = null, goalWait = 0, lastGoalId, wayTold;
+  const toastQ = []; // weitere Zeilen warten, bis die laufende verschwunden ist
+  const TOAST = { gold: ['#c89020', '#f8b800', '#d0c0a0'], warp: ['#2c8cd8', '#8ce4fc', '#b8d0e0'], save: ['#c03448', '#ff8c94', '#e0c0c0'] };
+  function say(a, b, col = 'gold', t = 330) {
+    const o = { a, b, col, t, t0: t };
+    if (toast && toast.a === a || toastQ.some(q => q.a === a)) return;
+    if (toast && toast.t > 30) { if (toastQ.length < 3) toastQ.push(o); } else toast = o;
+  }
   function announceGoal(delay = 200) { goalWait = Math.max(1, delay); }
   function goalTick() {
     const cur = goal(), cid = cur ? (cur.id || GOALS.indexOf(cur)) : -1; // neues Ziel (auch ein Nebenboss, dessen Tor gerade aufging): ansagen
     if (cid !== lastGoalId) { if (lastGoalId !== undefined && !goalWait && typeof cid === 'string') goalWait = 160; lastGoalId = cid; }
-    if (goalWait > 0 && --goalWait === 0) { const g = goal(); if (g) toast = { a: tr('castleGoalNote', goalText(g)), b: whereText(g), t: 330 }; }
-    else if (toast && --toast.t <= 0) toast = null;
+    if (goalWait > 0 && --goalWait === 0) { const g = goal(); if (g) say(tr('castleGoalNote', goalText(g)), whereText(g)); }
+    else if (toast && --toast.t <= 0) toast = toastQ.shift() || null;
+    if (nearT > 0 && --nearT === 0 && nearGate) { const c = nearGate; nearGate = null; if (chamberFresh(c) && !flag['near_' + c.key]) { flag['near_' + c.key] = 1; save(); say(tr(c.kind === 'save' ? 'nearSave' : 'nearWarp'), placeName(c.s, c.r), c.kind, 300); } }
+    if (rpg.frames % 50 === 25 && roomT > 120 && !toast && !goalWait && !W.arenaOn && !W.boss && Options.guide !== false) { // lohnt sich die Warpkammer? einmal je Ziel sagen
+      const tg = guideTarget(), ww = tg && !(tg.s === W.stage && tg.r === W.roomIdx) && wayTold !== tg.id && warpWay(W.stage, W.roomIdx, tg.s + ':' + tg.r);
+      if (ww) { wayTold = tg.id; say(tr(ww.c.portal ? 'warpShortP' : 'warpShort', placeName(ww.c.s, ww.c.r)), tr('warpShort2', ww.saved), 'warp', 360); }
+    }
   }
   function drawGoalToast(ctx) {
     if (!toast) { drawAchToast(ctx); return; }
-    const k = toast.t, a = Math.min(1, (330 - k) / 20, k / 30), w = Math.min(View.w - 8, Math.max(Font.width(toast.a), Font.width(toast.b)) + 16), x = Math.round(View.cx - w / 2), y = 206;
+    const k = toast.t, a = Math.max(0, Math.min(1, (toast.t0 - k) / 20, k / 30)), C = TOAST[toast.col] || TOAST.gold, ic = toast.col === 'gold' ? 0 : 22;
+    const w = Math.min(View.w - 8, Math.max(Font.width(toast.a), Font.width(toast.b)) + 16 + ic), x = Math.round(View.cx - w / 2), y = 206, tx = View.cx + ic / 2, fit = w - 12 - ic;
     ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(x, y, w, 24);
-    ctx.fillStyle = '#c89020'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 23, w, 1);
-    Font.draw(ctx, toast.a, View.cx, y + 4, '#f8b800', { align: 'center', shadow: '#000' });
-    Font.draw(ctx, toast.b, View.cx, y + 14, '#d0c0a0', { align: 'center', shadow: '#000' });
+    ctx.fillStyle = C[0]; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 23, w, 1);
+    const med = ic && typeof Kammertor !== 'undefined' && Kammertor.pic('med' + (toast.col === 'save' ? 'S' : 'W')); if (med) ctx.drawImage(med, x + 4, y + 1);
+    Font.draw(ctx, toast.a, tx, y + 4, C[1], { align: 'center', shadow: '#000', fit });
+    Font.draw(ctx, toast.b, tx, y + 14, C[2], { align: 'center', shadow: '#000', fit });
     ctx.globalAlpha = 1;
   }
   function drawGoalBanner(ctx, y) { // Pausenmenü: nächstes Ziel oben im Bild
     const g = goal();
     if (!g) return;
-    const w = View.w, cx = View.cx;
-    ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(0, y - 3, w, 25);
-    ctx.fillStyle = '#c89020'; ctx.fillRect(0, y - 3, w, 1); ctx.fillRect(0, y + 21, w, 1);
-    Font.draw(ctx, tr('castleGoalLabel') + ': ' + goalText(g), cx, y, '#f8b800', { align: 'center', shadow: '#000' });
-    Font.draw(ctx, whereText(g), cx, y + 11, '#d0c0a0', { align: 'center', shadow: '#000' });
+    const w = View.w, cx = View.cx, n = travelOk() && nextStop(), up = n ? 11 : 0; // spart die Schnellreise Wege, steht es als dritte Zeile darüber
+    ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(0, y - 3 - up, w, 25 + up);
+    ctx.fillStyle = '#c89020'; ctx.fillRect(0, y - 3 - up, w, 1); ctx.fillRect(0, y + 21, w, 1);
+    Font.draw(ctx, tr('castleGoalLabel') + ': ' + goalText(g), cx, y - up, '#f8b800', { align: 'center', shadow: '#000' });
+    Font.draw(ctx, whereText(g), cx, y + 11 - up, '#d0c0a0', { align: 'center', shadow: '#000' });
+    if (n) Font.draw(ctx, tr('travelSaves', n.saved), cx, y + 11, '#8ce4fc', { align: 'center', shadow: '#000', fit: w - 8 });
   }
 
   // ---------------- Wegweiser im Bild: goldener Pfeil zur nächsten Tür auf dem Weg zum Ziel ----------------
@@ -4317,16 +4409,52 @@ const Castle = (() => {
     }
     return null;
   }
-  const guide = { key: '', t: -99, step: null, spot: null };
+  // Abkürzungen: bestes Reiseziel in Richtung des nächsten Ziels (nextStop) und die Warpkammer, über die es am kürzesten geht (warpWay)
+  function bestTrip(dist) { // Reiseziel mit den wenigsten Raumwechseln bis zum Ziel (bei Gleichstand eine Kammer vor einem Raumeingang)
+    let to = null, bc = Infinity;
+    for (const w of tripList()) {
+      const d = dist[w.s + ':' + w.r]; if (d === undefined) continue;
+      const c = d * 4 + (w.room ? 1 : 0) + (w.s === W.stage ? 0 : 0.5);
+      if (c < bc) { bc = c; to = w; }
+    }
+    return to;
+  }
+  const nsMemo = { key: '', f: -999, v: null };
+  function nextStop() { // { to, saved }: so viele Raumwechsel spart eine Reise von hier (mindestens zwei), sonst null
+    const tg = on && travelAny() && guideTarget(); if (!tg || (tg.s === W.stage && tg.r === W.roomIdx)) return null;
+    const key = W.stage + ':' + W.roomIdx + '>' + tg.id, f = rpg.frames;
+    if (nsMemo.key === key && f >= nsMemo.f && f - nsMemo.f < 60) return nsMemo.v;
+    nsMemo.key = key; nsMemo.f = f; nsMemo.v = null;
+    const dist = hopsFrom(tg.s + ':' + tg.r, true), here = dist[W.stage + ':' + W.roomIdx], to = bestTrip(dist);
+    if (!to) return null;
+    const saved = (here === undefined ? 99 : here) - dist[to.s + ':' + to.r];
+    return (nsMemo.v = saved >= 2 ? { to, saved: Math.min(saved, 99) } : null);
+  }
+  const wwMemo = { key: '', f: -999, v: null };
+  function warpWay(s, r, tk) { // { c, to, saved }: über die freigeschaltete Warpkammer c zum Reiseziel to – lohnt sich ab drei gesparten Räumen
+    const key = s + ':' + r + '>' + tk, f = rpg.frames;
+    if (wwMemo.key === key && f >= wwMemo.f && f - wwMemo.f < 90) return wwMemo.v;
+    wwMemo.key = key; wwMemo.f = f; wwMemo.v = null;
+    if (inPrologue()) return null;
+    const dist = hopsFrom(tk, true), here = dist[s + ':' + r], to = bestTrip(dist);
+    if (!to) return null;
+    let best = null, bh = Infinity; // nächste Station: freigeschaltete Warpkammer oder Portal eines besiegten Bosses
+    for (const c of stations()) { const h = c.s === s && c.r === r ? 0 : hopsFrom(c.s + ':' + c.r, true)[s + ':' + r]; if (h !== undefined && h < bh) { bh = h; best = c; } }
+    if (!best) return null;
+    const saved = (here === undefined ? 99 : here) - (bh + 1 + dist[to.s + ':' + to.r]);
+    return (wwMemo.v = saved >= 3 ? { c: best, to, saved: Math.min(saved, 99) } : null);
+  }
+  const guide = { key: '', t: -99, step: null, spot: null, ww: null };
   function guideSpot(s, r, def, p) {
     const tg = guideTarget();
     if (!tg) return null;
     const key = s + ':' + r + '>' + tg.id, f = W.frame;
     if (guide.key === key && f >= guide.t && f - guide.t < 30) return guide.spot;
     const keep = guide.key === key ? guide.step : null;
-    guide.key = key; guide.t = f; guide.step = null; guide.spot = null;
+    guide.key = key; guide.t = f; guide.step = null; guide.spot = null; guide.ww = null;
     if (tg.s === s && tg.r === r) return (guide.spot = goalSpot(s, r, def, tg.at));
-    const tk = tg.s + ':' + tg.r;
+    const ww = guide.ww = warpWay(s, r, tg.s + ':' + tg.r), tk = ww ? ww.c.s + ':' + ww.c.r : tg.s + ':' + tg.r; // kürzer über eine Warpkammer: dorthin (blauer Pfeil)
+    if (ww && ww.c.s === s && ww.c.r === r) return (guide.spot = { k: 'spot', x: ww.c.cx, feet: ww.c.feet, h: ww.c.h }); // schon da: auf die Kugel oder das Portal
     for (const open of [true, false]) {
       const dist = hopsFrom(tk, open);
       let best = null, bh = Infinity, bd = Infinity;
@@ -4345,9 +4473,9 @@ const Castle = (() => {
     const def = S()[s] && S()[s].rooms[r];
     if (!def) return null;
     guide.key = '';
-    const sp = guideSpot(s, r, def, W.player || { cx: 0 }), st = guide.step, tg = guideTarget();
+    const sp = guideSpot(s, r, def, W.player || { cx: 0 }), st = guide.step, tg = guideTarget(), ww = guide.ww, at = ww && ww.c.s === s && ww.c.r === r;
     guide.key = '';
-    return { target: tg ? roomKey(tg.s, tg.r) : null, spot: sp, to: st ? roomKey(st.to.s, st.to.r) : null, next: st ? { s: st.to.s, r: st.to.r } : null };
+    return { target: tg ? roomKey(tg.s, tg.r) : null, spot: sp, to: st ? roomKey(st.to.s, st.to.r) : null, next: st ? { s: st.to.s, r: st.to.r } : at ? { s: ww.to.s, r: ww.to.r, warp: true } : null, saved: ww ? ww.saved : 0 };
   }
   function guideProj(wx, wy) { // Weltpunkt → Bildpunkt im Spielfeld; Turm: auf dem Zylinder (null = hinter dem Turm)
     const room = W.room, cam = W.cam, TW = typeof PS2 !== 'undefined' && PS2.Tower;
@@ -4356,7 +4484,7 @@ const Castle = (() => {
     return { x: wx - cam.x, y: wy - cam.y };
   }
   // goldener Pfeil mit dunkler Kante, Spitze bei (x, y); dir: 'down' | 'up' | 'left' | 'right'; 14 px lang, Spitze 13 px breit
-  function guideArrow(ctx, x, y, dir, t) {
+  function guideArrow(ctx, x, y, dir, t, warpC = false) { // warpC: Abkürzung über eine Warpkammer – blauer Pfeil
     x = Math.round(x); y = Math.round(y);
     const row = (u, v0, v1) => { // Zeile u Pixel hinter der Spitze, quer von v0 bis v1
       const n = v1 - v0 + 1;
@@ -4364,13 +4492,13 @@ const Castle = (() => {
       else if (dir === 'right') ctx.fillRect(x - u, y + v0, 1, n); else ctx.fillRect(x + u, y + v0, 1, n);
     };
     const k = 0.5 + 0.5 * Math.sin(t * 0.15), ax = dir === 'left' ? 7 : dir === 'right' ? -7 : 0, ay = dir === 'up' ? 7 : dir === 'down' ? -7 : 0;
-    ctx.globalAlpha = 0.14 + 0.16 * k; ctx.fillStyle = '#f8b800'; // pulsierender Schein um den Pfeil
+    ctx.globalAlpha = 0.14 + 0.16 * k; ctx.fillStyle = warpC ? '#38b0ff' : '#f8b800'; // pulsierender Schein um den Pfeil
     ctx.beginPath(); ctx.arc(x + ax, y + ay, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1; ctx.fillStyle = '#1c1008'; // dunkle Kante
+    ctx.globalAlpha = 1; ctx.fillStyle = warpC ? '#06142c' : '#1c1008'; // dunkle Kante
     row(-1, 0, 0); for (let u = 0; u < 7; u++) row(u, -u - 1, u + 1); row(7, -6, 6); for (let u = 8; u < 14; u++) row(u, -3, 3); row(14, -2, 2);
-    ctx.fillStyle = 'rgb(252,' + (184 + k * 44 | 0) + ',' + (k * 90 | 0) + ')'; // Gold, pulsiert ins Helle
+    ctx.fillStyle = warpC ? 'rgb(' + (60 + k * 90 | 0) + ',' + (176 + k * 50 | 0) + ',252)' : 'rgb(252,' + (184 + k * 44 | 0) + ',' + (k * 90 | 0) + ')'; // Gold (Abkürzung: Blau), pulsiert ins Helle
     for (let u = 0; u < 7; u++) row(u, -u, u); for (let u = 7; u < 14; u++) row(u, -2, 2);
-    ctx.fillStyle = '#fcf0c8'; for (let u = 2; u < 7; u++) row(u, 1 - u, 1 - u); for (let u = 7; u < 13; u++) row(u, -1, -1); // Lichtkante
+    ctx.fillStyle = warpC ? '#e0f8ff' : '#fcf0c8'; for (let u = 2; u < 7; u++) row(u, 1 - u, 1 - u); for (let u = 7; u < 13; u++) row(u, -1, -1); // Lichtkante
   }
   function drawGuide(ctx) { // Bildkoordinaten: das Spielfeld beginnt bei y = 32
     const p = W.player, s = W.stage, r = W.roomIdx, st = S()[s], def = st && st.rooms[r], room = W.room;
@@ -4393,7 +4521,7 @@ const Castle = (() => {
       else { const R = q ? q.x > vw / 2 : wx > p.cx; dir = R ? 'right' : 'left'; x = R ? vw - 7 + bob : 7 - bob; y = clamp(yv, 12, 196); } // seitlich
     }
     ctx.save(); ctx.beginPath(); ctx.rect(0, 32, vw, 208); ctx.clip(); ctx.translate(0, 32);
-    guideArrow(ctx, x, y, dir, t);
+    guideArrow(ctx, x, y, dir, t, !!guide.ww);
     ctx.restore();
   }
 
@@ -4992,15 +5120,15 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
-    [[0, 1], 'chgHalle', []],                                             // Eingangshalle: viel weniger Last (Absturz-Schutz)
-    [[0, 2], 'chgGlocke', [[11, 2, 3, 4]]],                               // Glockenturm: die Glocke läuten (js/wuerze.js, auch die folgenden)
-    [[0, 3], 'chgLeuchter', [[21, 5, 3, 3]]],                             // Kronleuchter zum Kappen
-    [[1, 4], 'chgLaterne', [[41.6, 7, 2, 4], [52, 7, 2, 4], [61, 7, 2, 4]]], // Grablaternen
-    [[2, 3], 'chgStatue', [[13.5, 7.5, 2, 3.5], [39.3, 7.2, 2, 3.8], [46, 9, 2, 2]]], // Lauerstatue, Spiegel, Gorgonenrelief
-    [[2, 1], 'chgLeise', []],                                             // Bibliotheksturm: Ruhe!
-    [['expo', 1], 'chgDampf', [[29.6, 13.8, 2, 2], [26, 14, 3, 2]]],      // Dampfventil und Gitter
-    [[3, 4], 'chgVorhang', [[64, 2.2, 3, 7], [70, 2.2, 3, 7], [84.5, 2.2, 3, 7]]], // Vorhänge im Thronsaal
-    [['side', 'kolosseum'], 'chgBahn', [[54, 9.8, 1.2, 1.2], [63, 8.6, 7, 2.4]]], // Kegelbahn
+    [[0, 1], 'chgTiere', []],                                             // Eingangshalle: Panther mit neuen Lauten
+    [[1, 1], 'chgTor', [[24.7, 16.2, 3.3, 5.8]]],                         // Brunnenschacht: Kammertor zur Felsenkammer (js/kammertor.js)
+    [['side', 'felsenkammer'], 'chgTor2', [[28.7, 5.2, 3.3, 5.8]]],       // Felsenkammer: Tor zur Warpkammer
+    [['side', 'grottenportal'], 'chgWarp', [[15, 6.6, 2.4, 4.4]]],        // Warpkammer: stehen bleiben öffnet die Reisekarte
+    [[0, 3], 'chgPortal', [], () => !!boss['0:3']],                       // Große Halle: Warptor bleibt nach dem Sieg
+    [[1, 4], 'chgPortal', [], () => !!boss['1:4']],                       // Gruft: ebenso
+    [['side', 'eisaufzug'], 'chgAufzug', []],                             // Aufzüge fahren ruhig
+    [['side', 'pumpenschacht'], 'chgAufzug', []],
+    [['side', 'himmelsaufzug'], 'chgAufzug', []],
   ];
   const recentEntry = (s, r) => { for (const e of RECENT) { const a = ref(e[0]); if (a && a.s === s && a.r === r) return e; } return null; };
   function recentNote(s, r) { const e = recentEntry(s, r); return e ? e[1] : null; }
@@ -5073,9 +5201,8 @@ const Castle = (() => {
   }
   // Schnellreise: Auswahl unter allen freigeschalteten Warpkammern auf der Schlosskarte
   const trip = { list: [], sel: 0, from: null };
-  function openWarp(c) {
-    trip.list = tripList(); trip.from = c.key;
-    trip.sel = Math.max(0, trip.list.findIndex(w => w.key === c.key)); view.zoom = false;
+  function openWarp(c) { // vorgewählt wie bei der Schnellreise; ist die eigene Kammer schon der beste Ort, bleibt sie gewählt
+    openTravel(); trip.from = c.key;
   }
   // Schnellreise aus dem Pausenmenü (seit 20261112): von überall zu jeder schon betretenen Warpkammer – nicht im Bosskampf,
   // nicht im Vorspiel. Spart die Lauferei zurück zur nächsten Kammer.
@@ -5094,7 +5221,9 @@ const Castle = (() => {
     S().forEach((st, s) => st.rooms.forEach((d, r) => {
       const k = roomKey(s, r);
       if (!seen[k] || !seen[k].size || !d.start || st.id === 'arrival' || (s === last && d.arena) || (s === W.stage && r === W.roomIdx) || skip.has(s + ':' + r)) return;
-      out.push({ key: 'room:' + k, kind: 'warp', s, r, x: d.start.x, y: d.start.y, place: 'start', room: true });
+      const q = portalAt(s, r); // besiegter Boss: Ankunft an seinem Warptor
+      if (q) out.push({ key: 'portal:' + k, kind: 'warp', s, r, x: Math.floor(q[0] / T), y: Math.floor(q[1] / T) - 1, place: { px: q[0], feet: q[1], face: 1 }, portal: true });
+      else out.push({ key: 'room:' + k, kind: 'warp', s, r, x: d.start.x, y: d.start.y, place: 'start', room: true });
     }));
     return out;
   }
@@ -5134,12 +5263,18 @@ const Castle = (() => {
     return null;
   }
 
+  // Kammern auf der Karte: [Farbe, Farbe mit dem Helden darin]; Warpkammern grau, solange sie nicht aktiviert sind
+  const chamberCol = (c) => (c.kind === 'save' ? ['#b01c38', '#f06880'] : warp[c.key] ? ['#1868c0', '#68c0fc'] : ['#44506c', '#7c8cac']);
+  function chamberIcon(ctx, kind, cx, cy, cs, col) { if (typeof Kammertor !== 'undefined') Kammertor.icon(ctx, kind, Math.round(cx - 2.5), Math.round(cy - 2.5), col || (kind === 'save' ? '#ffd0d4' : '#d8f4ff')); }
   // Legende der Karte: Farbe und Nummer jedes Schlossteils (noch nie betreten: grau), der eigene umrahmt, über dem Teil mit dem Ziel eine goldene Marke
   function drawLegend(ctx, y, here, target, t) {
     const known = new Set(); for (const r of castle()) if (seen[r.key] && seen[r.key].size) known.add(wingOf(r.s, r.i));
     const items = [1, 2, 3, 4, 5, 6, WEST_W].filter(w => w !== WEST_W || known.has(w)).map(w => [w, w === WEST_W ? tr('wingWestShort') : ['I', 'II', 'III', 'IV', 'V', 'VI'][w - 1]]);
-    const samples = View.w >= 400 ? [tr('mapMain'), tr('mapSide')] : [], wOf = (s) => 9 + Font.width(s) + 8;
-    let x = Math.round(View.cx - (items.reduce((n, i) => n + wOf(i[1]), 0) + samples.reduce((n, s) => n + wOf(s), samples.length ? 8 : 0)) / 2) + 4;
+    const samples = View.w >= 400 ? [tr('mapMain'), tr('mapSide')] : [], wOf = (s) => 9 + Font.width(s) + 8, rooms = [['save', tr('mapSave'), '#ff5c6c'], ['warp', tr('mapWarp'), '#58c8ff']]; if (portals().length) rooms.push(['star', tr('mapPortal'), '#58c8ff']);
+    const len = () => items.reduce((n, i) => n + wOf(i[1]), 0) + samples.reduce((n, s) => n + wOf(s), samples.length ? 8 : 0) + rooms.reduce((n, s) => n + wOf(s[1]), 8);
+    if (len() > View.w - 12) samples.length = 0; // zu schmal: lieber die Kammern als die Wegfarben
+    if (len() > View.w - 12) for (const q of rooms) q[1] = ''; // noch schmaler: nur die Zeichen
+    let x = Math.round(View.cx - len() / 2) + 4;
     for (const [w, label] of items) {
       const on = known.has(w);
       if (w === here) { ctx.fillStyle = '#fcfcfc'; ctx.fillRect(x - 1, y - 1, 8, 8); }
@@ -5150,6 +5285,8 @@ const Castle = (() => {
     }
     x += 8;
     samples.forEach((s, i) => { ctx.fillStyle = WING[here === WEST_W ? 1 : here || 1][i]; ctx.fillRect(x, y, 6, 6); Font.draw(ctx, s, x + 9, y, '#9c9cb0', { shadow: '#000' }); x += wOf(s); });
+    if (samples.length) x += 8;
+    for (const [k, s, col] of rooms) { ctx.fillStyle = '#0a0a18'; ctx.fillRect(x - 2, y - 1, 9, 8); if (k === 'star') { ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, 4, 4); ctx.fillStyle = '#0a0a18'; for (const [a, b] of [[1, 1], [4, 1], [1, 4], [4, 4]]) ctx.fillRect(x + a, y + b, 1, 1); ctx.fillStyle = '#e8fcff'; ctx.fillRect(x + 2, y + 2, 2, 2); } else if (typeof Kammertor !== 'undefined') Kammertor.icon(ctx, k, x, y, col); Font.draw(ctx, s, x + 9, y, col, { shadow: '#000' }); x += wOf(s); }
   }
   // Overlay (Select/Tab im Spiel): dieselbe Karte durchscheinend über dem laufenden Spiel, um den Helden zentriert
   let overlayOn = false;
@@ -5214,11 +5351,11 @@ const Castle = (() => {
       const set = seen[r.key];
       if (!set || !set.size) continue;
       any = true;
-      const cur = r.s === W.stage && r.i === W.roomIdx, wc = WING[wingOf(r.s, r.i)];
+      const cur = r.s === W.stage && r.i === W.roomIdx, wc = WING[wingOf(r.s, r.i)], ci = chamberIn(r.s, r.i), cc3 = ci && chamberCol(ci); // Kammern: ganz rot (Speichern) oder blau (Warp)
       for (const i of set) {
         const x = i % r.cw, y = Math.floor(i / r.cw), px = ox + (r.ax + x) * cs, py = oy + (r.ay + y) * cs;
         if (y >= r.ch) continue;
-        ctx.fillStyle = wc[cur ? 2 : r.def.side ? 1 : 0]; ctx.fillRect(px, py, cs, cs);
+        ctx.fillStyle = cc3 ? cc3[cur ? 1 : 0] : wc[cur ? 2 : r.def.side ? 1 : 0]; ctx.fillRect(px, py, cs, cs);
         if (cs < 4) continue;
         ctx.fillStyle = '#d8dcf4'; // Raumgrenzen (zwischen Zellen desselben Raums keine Linie)
         if (x === 0) ctx.fillRect(px, py, 1, cs);
@@ -5242,8 +5379,11 @@ const Castle = (() => {
         if (hatch) ctx.fillRect(ox + (r.ax + c.x) * cs + Math.floor(cs / 2) - 2, oy + (r.ay + c.y) * cs + (d.place.e === 'T' ? 0 : cs - 2), 4, 2); // Klappe: Strich an der Ober- oder Unterkante
         else ctx.fillRect(ox + (r.ax + c.x) * cs + Math.floor(cs / 2) - 1, oy + (r.ay + c.y) * cs + cs - Math.max(2, m) - 1, 2, Math.max(2, m));
       }
+      const pq = !ci && (r.def.arena || r.def.mini) && portalAt(r.s, r.i), pc3 = pq && placeCell(r, { x: Math.floor(pq[0] / T), y: Math.floor(pq[1] / T) - 1 });
+      if (pc3 && cs >= 4) { const px = ox + (r.ax + pc3.x) * cs + Math.floor(cs / 2), py = oy + (r.ay + pc3.y) * cs + Math.floor(cs / 2); ctx.fillStyle = '#06142c'; ctx.fillRect(px - 2, py - 2, 4, 4); ctx.fillStyle = '#58c8ff'; ctx.fillRect(px - 1, py - 2, 2, 4); ctx.fillRect(px - 2, py - 1, 4, 2); if ((t >> 4) & 1) { ctx.fillStyle = '#e8fcff'; ctx.fillRect(px - 1, py - 1, 2, 2); } } // Warptor eines besiegten Bosses: blauer Stern
       const half = Math.max(1, Math.floor(cs / 2));
-      for (const c of chambersOf(r.s, r.i)) { // Kammern: Speichern rot (linke Hälfte), Warp hellblau (rechte Hälfte, grau vor dem Betreten)
+      if (ci) { if (cs >= 4) chamberIcon(ctx, ci.kind, ox + (r.ax + r.cw / 2) * cs, oy + (r.ay + r.ch / 2) * cs, cs); }
+      else for (const c of chambersOf(r.s, r.i)) { // Kammern mitten in anderen Räumen: Speichern rot (linke Hälfte), Warp hellblau (rechte Hälfte, grau vor dem Betreten)
         const cc = placeCell(r, c);
         if (!set.has(cc.y * r.cw + cc.x)) continue;
         const mx = ox + (r.ax + cc.x) * cs + (c.kind === 'warp' ? cs - half : 0), my = oy + (r.ay + cc.y) * cs + Math.floor((cs - half) / 2);
@@ -5271,6 +5411,17 @@ const Castle = (() => {
         ctx.fillStyle = ok ? '#ffffff' : '#fc5c5c';
         if (o.dir[0]) ctx.fillRect(px + (o.dir[0] > 0 ? cs - 1 : -1), py + Math.floor((cs - d) / 2), 2, d);
         else ctx.fillRect(px + Math.floor((cs - d) / 2), py + (o.dir[1] > 0 ? cs - 1 : -1), d, 2);
+      }
+    }
+    if ((t >> 4) % 3 !== 2) for (const r of L) { // noch nie betretene Kammern hinter einer schon gesehenen Tür: Umriss in ihrer Farbe mit Zeichen
+      const set = seen[r.key]; if (!set || !set.size) continue;
+      for (const gt of gatesOf(r.s, r.i)) {
+        const rm2 = roomAt(gt.c.s, gt.c.r), dc = placeCell(r, gt.d.place);
+        if (!rm2 || (seen[rm2.key] && seen[rm2.key].size) || !set.has(dc.y * r.cw + dc.x)) continue;
+        const px = ox + rm2.ax * cs, py = oy + rm2.ay * cs, col = gt.kind === 'save' ? '#ff5c6c' : '#58c8ff';
+        ctx.globalAlpha = overlay ? 0.5 : 0.8; ctx.fillStyle = '#0a0a18'; ctx.fillRect(px, py, rm2.cw * cs, rm2.ch * cs);
+        ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, rm2.cw * cs - 1, rm2.ch * cs - 1); ctx.globalAlpha = overlay ? 0.78 : 1;
+        if (cs >= 4) chamberIcon(ctx, gt.kind, px + rm2.cw * cs / 2, py + rm2.ch * cs / 2, cs, col);
       }
     }
     ctx.fillStyle = '#ffd858'; // Türen zwischen benachbarten Zellen: goldene Lücke in der Wand
@@ -5520,6 +5671,7 @@ const Castle = (() => {
     need.push('bossBurg', 'burgBossTipp', 'burgBossRuf', 'burgBossSieg', 'ach_burgboss', 'achD_burgboss', 'burgBossHallo', 'burgBossWieder');
     need.push('castleSideSafe', 'umlandDorf', 'npcWirtin', 'npcBuerger', 'npcEulalia', 'story_wirtin', 'story_wirtinAgain', 'story_buerger', 'story_buergerAgain', 'story_buergerq2', 'story_buergerq2Again', 'story_eulalia', 'story_eulaliaAgain', 'story_eulalia2', 'story_eulalia2Again', 'item_unkenkrone', 'itemD_unkenkrone', 'item_book_donner', 'itemD_book_donner');
     need.push('kunst_eis', 'kunst_blitz', 'kunst_sterne', 'gargNote', 'wacheNote', 'spinneNote', 'frostNote', 'froschNote', 'wetterNote', 'wetterCrow', 'sargNote', 'sargGrumble', 'pfadTitel', 'pfadGleis', 'pfadEinsteigen', 'pfadHilfe', 'pfadNeu', 'pfadA', 'pfadL1', 'pfadL2', 'pfadL3', 'pfadL4', 'pfadS', 'pfadG', 'pfadF', 'pfadZug', 'pfadBetreten', 'pfadTaler', 'pfadTalerAlle', 'pfadKurs', 'pfadMitte', 'pfadZiel', 'pfadBonus', 'pfadSchluessel', 'pfadGeheim', 'pfadGlocke', 'ach_insel', 'achD_insel', 'ach_taler', 'achD_taler', 'umlandPalast', 'bossWaechter', 'epi_bossWaechter', 'bossWaechterNote', 'beastD_Granitus', 'waechterOhne', 'waechterWut', 'waechterTipp', 'waechterTipp2', 'item_hellebarde', 'itemD_hellebarde', 'ach_palast', 'achD_palast', 'banter_bossWaechter', 'umlandTitel', 'umlandBahnhof', 'umlandHuette', 'umlandHoehle', 'umlandGrab', 'umlandBetreten', 'umlandZug', 'umlandGraben', 'umlandEinsteigen', 'umlandGleis', 'umlandHilfe', 'umlandKampf', 'umlandLeer', 'umlandDu', 'grabFund', 'npcWalburga', 'walburgaAgain', 'story_walburga', 'kapelleHoer', 'kapelleOle', 'kapelleBuff', 'kapelleEnd', 'bossTheo', 'epi_bossTheo', 'bossTheoNote', 'bossTheoTip', 'beastD_Theobald', 'item_schaufel', 'itemD_schaufel', 'theoFeierabend', 'theoWut', 'theoFest', 'bossWalross', 'epi_bossWalross', 'bossWalrossNote', 'bossWalrossTip', 'beastD_Waldemar', 'item_strickschal', 'itemD_strickschal', 'walrossWach', 'walrossWut', 'walrossSpeck', 'walrossHatschi', 'orakelIn', 'orakelArm', 'orakelTitel', 'orakelSieht', 'orakel_vessel', 'orakel_mini', 'orakel_room', 'orakelWo', 'orakelKarte', 'orakelLeer', 'orakelJ1', 'orakelJ2', 'orakelJ3', 'orakelJ4', 'orakelJ5', 'orakelJ6', 'budeTitel', 'budeSchild', 'budeIn', 'budeArm', 'budeLos', 'budePunkte', 'budeZeit', 'budeEnde', 'budeBest', 'budeRekord', 'budeWeiter', 'budeNix', 'budeTrost', 'budeHerz', 'budeGold', 'budeKoenig', 'budeOma', 'budeAlle', 'npcKuester', 'story_kuester', 'story_kuesterAgain', 'story_kuester2', 'story_kuester2Again', 'kollekteN', 'beutelBitte', 'beutelDanke', 'beutelZurueck', 'sub_quietsch', 'sub_flasche', 'bossOlm', 'epi_bossOlm', 'bossOlmNote', 'bossOlmTip', 'beastD_Gustav', 'banter_bossOlm', 'olmBack', 'olmWut', 'bossHahn', 'epi_bossHahn', 'bossHahnNote', 'bossHahnTip', 'beastD_Kasimir', 'banter_bossHahn', 'hahnCrow', 'hahnSturm', 'bossSchrank', 'epi_bossSchrank', 'bossSchrankNote', 'bossSchrankTip', 'beastD_Kunibert', 'banter_bossSchrank', 'schrankSpit', 'schrankMotten', 'bossVitrina', 'epi_bossVitrina', 'bossVitrinaNote', 'bossVitrinaTip', 'beastD_Vitrina', 'banter_bossVitrina', 'vitrinaCaught', 'vitrinaStare', 'vitrinaRage', 'bossDiva', 'epi_bossDiva', 'bossDivaNote', 'bossDivaTip', 'beastD_Primadonna', 'banter_bossDiva', 'divaApplaus', 'divaBravo', 'divaZugabe', 'bossAngler', 'epi_bossAngler', 'bossAnglerNote', 'bossAnglerTip', 'beastD_AnglerFisch', 'banter_bossAngler', 'bossHund', 'epi_bossHund', 'bossHundNote', 'bossHundTip', 'banter_bossHund', 'hundWau', 'updateReady', 'famSay_dog', 'walzerNote', 'walzerOuch', 'kuecheNote', 'kuecheHi', 'kuecheTab', 'kuecheHelp', 'kuecheMissing', 'kuecheAgain', 'kuecheReady', 'kuecheEaten', 'kuecheFirst', 'kuecheLoot', 'kuecheLck', 'bossHauptmann', 'epi_bossHauptmann', 'bossHauptmannNote', 'bossHauptmannTip', 'banter_bossHauptmann');
+    need.push('castleRoomSave', 'castleRoomWarp', 'nearSave', 'nearWarp', 'warpShort', 'warpShortP', 'warpShort2', 'travelSaves', 'mapPortal', 'gateNext', 'mapSave', 'mapWarp');
     need.push('kegelTip', 'kegelN', 'kegelRow', 'kegelAll', 'leuchterNote', 'leuchterPop', 'lightNote', 'lightPop', 'lightRest', 'statueNote', 'statueKollege', 'statuePit', 'statueCrash', 'reliefPop', 'mirrorNote', 'mirrorPop', 'mirrorStone', 'bellNote', 'steamNote', 'dawnShout', 'dawnNote', 'dawnPop', 'kegelNote', 'kegelRinne', 'kegelFoul', 'kegelVon', 'kegelMurr0', 'kegelMurr1', 'kegelMurr2', 'kegelMurr3', 'kegelSchild0', 'kegelSchild1', 'leiseNote', 'leiseWin', 'pst'); // Würze
     need.push('kunst_wucht', 'kunst_kreuz', 'kunst_blut', 'kunst_feuer', 'kunst_reissen', 'kunstFirst', 'mimicNote', 'mimicWin');
     need.push('arenaDaily', 'arenaDailyDone', 'arenaDailyWin', ...Arena.MODS.map(m => 'mod_' + m));
@@ -5589,7 +5741,7 @@ const Castle = (() => {
   }
 
   return {
-    hush: () => { toast = null; goalWait = 0; }, // Ziel-Tafel ausblenden (Trailer-Aufnahmen)
+    hush: () => { toast = null; toastQ.length = 0; goalWait = 0; nearT = 0; }, // Ziel-Tafel ausblenden (Trailer-Aufnahmen)
     on, update, settle, forward, bossBeaten, draw, openMap, mapInput, openWarp, warpInput, layout, castle, percent, roomPercent, recentNote, firstVisit, seals,
     wingOf, wingName, actName, wingColor: (w) => WING[w][2], wingPercent,
     bossDone: (s, r) => !!boss[roomKey(s, r)],
@@ -5609,6 +5761,7 @@ const Castle = (() => {
     k3at, art, whenArt, dishToday, buffInfo: () => buff && { id: buff.id, k: buff.t / BUFF_T }, // Behördentrakt (js/trakt.js), HUD: Mahlzeit
     bolts: () => BOLTS.map(b => ({ id: b[0], open: !!flag['bolt_' + b[0]], a: ref(b[1]), pa: b[2], b: ref(b[3]), pb: b[4] })), hatchRows, gateOk, // Tests
     toolsInput, drawTools, selfCheck, mapReport, mapLayout: () => castle(), doorsOf, forwardOf, get god() { return god; }, get best() { return best; },
+    gatesOf, chamberIn, portals, portalAt, portalSpot, portalRoom, stations, nextStop, warpWay, placeName, get toastNow() { return toast; }, ReturnGate, spawnReturnGate, // Kammertore (Tests)
     toggleOverlay, get overlay() { return overlayOn; }, travelOk, openTravel, bossTally, shaftAudit, tripInfo: () => ({ n: trip.list.length, sel: trip.sel, cur: trip.list[trip.sel] ? { s: trip.list[trip.sel].s, r: trip.list[trip.sel].r, room: !!trip.list[trip.sel].room, key: trip.list[trip.sel].key } : null, rooms: trip.list.filter(w => w.room).length }), bountyList, get statusPageNo() { return statusPage; }, hasReturnGate: () => W.ents.some(e => e instanceof ReturnGate && !e.dead), sideBosses: () => sideBosses().map(b => ({ id: b.id, s: b.s, r: b.r, done: sideDone(b), label: b.d.label })), goalInfo: () => { const g = goal(); return g ? { text: goalText(g), where: whereText(g), id: g.id || GOALS.indexOf(g) } : null; },
     tier: (s) => (TIER[S()[s].id] || 1) + 2 * (flag.ngp || 0), side: SIDE, startEpilogue, resultsInput, drawResults, ngPlus, ngRestore, drawGoalBanner, drawGoalToast, announceGoal, drawGuide, guidePlan, inPrologue, goal: () => { const g = goal(); return g && { text: goalText(g), where: tr(g.where) }; }, get vessels() { return vessel; }, get relics() { return relic; }, get cracks() { return crack; }, has,
     get seen() { return seen; }, get warps() { return warp; },

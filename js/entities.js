@@ -640,7 +640,7 @@ class Player {
       const prevFeet = this.feet - this.vy - 0.5;
       let top = p.y, inX = this.x + this.w > p.x && this.x < p.x + p.w;
       if (p.surfaceAt) { const s = p.surfaceAt(this.cx); inX = s !== null; top = s === null ? 0 : s; } // schräge Fläche
-      const up = was === p ? 6 : 0.5, slack = p.slack || 0; // wer schon draufsteht, bleibt kleben
+      const up = was === p ? Math.max(6, Math.abs(p.dy || 0) + 3) : 0.5, slack = p.slack || 0; // wer schon draufsteht, bleibt kleben (auch bei schneller Fahrt)
       if (inX && prevFeet <= top + 3 + slack && this.feet >= top - up && this.feet <= top + 10 + slack) {
         if (p.onStand) p.onStand();
         this.ridePlat = p;

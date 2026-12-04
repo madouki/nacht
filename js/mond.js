@@ -223,7 +223,7 @@ class MannImMond extends Boss {
   say(k, col) { W.popup(clamp(this.mx, W.cam.x + 90, W.cam.x + View.w - 90), this.my - this.R - 16, tr(k), col); }
   attack() {
     const r = Math.random(), ph = this.phase;
-    if (ph === 2 && r < 0.35) { this.go('quake'); this.angry = 1; Audio8.sfx('growl', this.mx); }
+    if (ph === 2 && r < 0.35) { this.go('quake'); this.angry = 1; Audio8.sfx('growl', this.mx, 0.7); }
     else if (ph === 2 && r < 0.6) this.go('rain');
     else if (ph >= 1 && r < 0.55) this.go('sickle');
     else if (r < 0.5) { this.go('blowWind'); Audio8.sfx('charge', this.mx); }

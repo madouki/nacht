@@ -805,7 +805,7 @@ class Awakened extends Boss {
         const order = this.ph2 ? ['charge', 'slam', 'throw', 'slam', 'charge', 'throw'] : ['slam', 'throw', 'charge'];
         let a = order[this.seq++ % order.length]; if (Math.abs(dx) > 150 && a === 'slam') a = 'throw';
         this.go(a === 'charge' ? 'wind' : a === 'slam' ? 'slamUp' : 'throw');
-        if (a === 'charge') Audio8.sfx('growl', this.cx);
+        if (a === 'charge') Audio8.sfx('growl', this.cx, 0.84);
       }
     } else if (s === 'wind') { // duckt sich, scharrt, die Elektroden knistern
       this.face = Math.sign(dx) || this.face; hunch = true;

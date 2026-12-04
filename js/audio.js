@@ -130,7 +130,9 @@ const Audio8 = (() => {
   let outBus = null; // während sfx(name, x): Stereo-Panner der aktuellen Quelle
   let vary = 1;      // während sfx(name): Tonhöhe leicht verstellt (± 5 %), damit oft gehörte Geräusche nicht jedes Mal gleich klingen
   const VARY = new Set(['step_wood', 'step_metal', 'step_snow', 'step_soft', 'whip', 'hit', 'kill', 'candle', 'hurt', 'bossHit', 'explode', 'wall', 'splash', 'step', 'stepWet', 'klack', 'klack2', 'crumble', 'crash', 'shatter', 'clank',
-    'flap', 'page', 'splat', 'slime', 'chomp', 'squeak', 'bat', 'throw', 'axe', 'whoosh', 'tink', 'zap', 'laser', 'djump', 'crack', 'boom', 'raven', 'crit', 'ghost', 'stone', 'cast', 'kegel', 'rollen', 'glass', 'steam']);
+    'flap', 'page', 'splat', 'slime', 'chomp', 'squeak', 'bat', 'throw', 'axe', 'whoosh', 'tink', 'zap', 'laser', 'djump', 'crack', 'boom', 'raven', 'crit', 'ghost', 'stone', 'cast', 'kegel', 'rollen', 'glass', 'steam', 'growl', 'panther', 'raunen', 'roar', 'hiss', 'schleier']);
+  // Mindestabstand in Sekunden: Tierlaute überlagern sich nicht und nutzen sich nicht ab
+  const PAUSE = { schleier: 0.8, growl: 1.4, panther: 2.4, raunen: 16, roar: 0.5, hiss: 0.14 };
   function tone(type, f0, f1, dur, vol, duty, t0) {
     if (!ac) return;
     const t = t0 || ac.currentTime;
@@ -227,7 +229,7 @@ const Audio8 = (() => {
     eagle: () => { tone('pulse', 2400, 1300, 0.28, 0.07, 0.125); tone('pulse', 1800, 1100, 0.22, 0.05, 0.25); }, // Adlerschrei
     squeak: () => { if (!ac) return; const t = ac.currentTime; tone('pulse', 1400, 2300, 0.09, 0.07, 0.25, t); tone('pulse', 2300, 1500, 0.1, 0.06, 0.25, t + 0.1); }, // Gummihuhn
     bat: () => tone('pulse', 2400, 1800, 0.05, 0.05, 0.125),
-    roar: () => { noise(1.4, 0.55, 'lowpass', 900, 90); tone('pulse', 140, 50, 1.2, 0.22, 0.5); tone('triangle', 90, 40, 1.3, 0.4); },
+    roar: () => { noise(1.4, 0.4, 'lowpass', 760, 90); tone('triangle', 120, 46, 1.2, 0.34); tone('triangle', 78, 38, 1.3, 0.36); },
     beat: () => { if (!ac) return; const t = ac.currentTime; tone('triangle', 75, 38, 0.14, 0.6, 0, t); tone('triangle', 70, 36, 0.12, 0.45, 0, t + 0.19); },
     bell: () => { // Kirchenglocke: unharmonische Teiltöne mit langem Ausklang
       if (!ac) return;
@@ -248,7 +250,7 @@ const Audio8 = (() => {
     cog: () => { noise(0.03, 0.1, 'highpass', 3200); tone('pulse', 1900, 1750, 0.025, 0.045, 0.125); },
     latch: () => { tone('pulse', 1800, 2600, 0.06, 0.12, 0.125); noise(0.08, 0.2, 'highpass', 5000); },
     whoosh: () => noise(0.22, 0.28, 'bandpass', 600, 3000),
-    hiss: () => { noise(0.7, 0.2, 'highpass', 5200, 2600); noise(0.4, 0.08, 'bandpass', 900, 500); }, // Dampf zischt (Automatenwerk)
+    hiss: () => { noise(0.5, 0.13, 'bandpass', 3000, 2000); noise(0.35, 0.08, 'bandpass', 800, 460); }, // Dampf zischt (Automatenwerk)
     neigh: () => { // Geisterpferd wiehert: zitternd auf und ab, Atemrauschen, Schnauben am Ende (im Hall)
       const t = ac.currentTime, seq = [620, 1180, 1460, 1320, 1420, 1240, 1300, 1060, 1120, 820, 700, 520];
       seq.forEach((f, i) => tone('pulse', f, f * (i % 2 ? 0.88 : 1.1), 0.075, 0.07, 0.25, t + i * 0.055));
@@ -281,6 +283,8 @@ const Audio8 = (() => {
     ready: () => arp(['e6', 'a6', 'e7'], 0.04, 'pulse', 0.12, 0.125),
     tell: () => { tone('triangle', 1320, 1760, 0.1, 0.07); tone('sine', 660, 880, 0.14, 0.05); }, // Boss holt aus: heller, kurzer Warnton
     crash: () => { arp(['a4', 'e5', 'a5', 'c#6', 'e6', 'a6', 'c#7'], 0.035, 'pulse', 0.16, 0.5); noise(0.9, 0.4, 'highpass', 5000, 800); tone('triangle', 220, 55, 0.7, 0.4); },
+    schleier: () => { noise(0.3, 0.05, 'bandpass', 1400, 4200); tone('sine', 1047, 1568, 0.26, 0.035); }, // Lichtschleier vor einer Kammer teilt sich
+    warp: () => { const t = ac.currentTime; noise(0.95, 0.15, 'bandpass', 260, 3000); tone('sine', 130, 520, 0.95, 0.15); [523, 784, 1047].forEach((f, i) => tone('sine', f, f, 0.5, 0.07, null, t + 0.8 + i * 0.06)); }, // Reise durch den Wirbel
     checkpoint: () => {
       const t = ac.currentTime;
       // Zwei Glockenschläge; die längere Antwort schließt auf der offenen Quinte.
@@ -342,7 +346,9 @@ const Audio8 = (() => {
     laugh: () => { arp(['a5', 'f5', 'a5', 'f5', 'd5'], 0.07, 'square', 0.06, 0.1); noise(0.38, 0.07, 'bandpass', 1500, 900); }, // Totengräber Theobald kichert (js/totengraeber.js)
     sneeze: () => { noise(0.26, 0.12, 'bandpass', 900, 1700); noise(0.32, 0.46, 'highpass', 2800, 5200, ac.currentTime + 0.3); tone('square', 320, 110, 0.22, 0.08); }, // Ha… TSCHI!
     chomp: () => { noise(0.07, 0.4, 'bandpass', 1500, 500); tone('square', 240, 70, 0.09, 0.16); tone('triangle', 120, 50, 0.12, 0.2); }, // Fangblatt schnappt zu
-    growl: () => { noise(0.5, 0.3, 'lowpass', 500, 160); tone('sawtooth', 110, 70, 0.45, 0.12); tone('pulse', 220, 140, 0.3, 0.05, 0.25); }, // Jaguar faucht
+    growl: () => { noise(0.6, 0.16, 'lowpass', 420, 130); tone('triangle', 74, 48, 0.6, 0.24); }, // tiefes Knurren
+    panther: () => { noise(0.34, 0.1, 'bandpass', 1100, 560); tone('triangle', 82, 56, 0.3, 0.12); }, // Jaguar holt Luft
+    raunen: () => { noise(0.9, 0.05, 'bandpass', 520, 760); }, // hinter dem Ahnenbild atmet jemand
     shatter: () => { noise(0.5, 0.45, 'highpass', 5000, 1800); arp(['e7', 'c7', 'g6', 'e7', 'b6', 'g7'], 0.03, 'pulse', 0.06, 0.125); tone('triangle', 180, 60, 0.3, 0.3); }, // Kristall zerspringt
     clank: () => { tone('square', 340, 300, 0.07, 0.1); tone('square', 520, 470, 0.05, 0.07); noise(0.12, 0.2, 'bandpass', 2600, 1600); }, // Rüstung scheppert
     flap: () => { noise(0.07, 0.14, 'bandpass', 1300, 700); noise(0.05, 0.1, 'bandpass', 1700, 900, ac.currentTime + 0.08); }, // Buchdeckel schlagen
@@ -402,7 +408,7 @@ const Audio8 = (() => {
     const K = typeof Klang !== 'undefined' ? Klang : null, alt = K ? K.classic(name) : name, hd = !!K && K.has(name);
     if (!hd && !SFX[alt]) return;
     const now = ac.currentTime;
-    if (last[name] && now - last[name] < 0.035) return;
+    if (last[name] && now - last[name] < (PAUSE[name] || 0.035)) return;
     last[name] = now;
     const dst = UI.has(name) ? uiBus : place(x);
     vary = (VARY.has(alt) ? 0.95 + Math.random() * 0.1 : 1) * (rate || 1);

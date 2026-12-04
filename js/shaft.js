@@ -6,12 +6,18 @@
 //   ice   – vereistes Maschinenhaus: Frostglas im Stahlgerüst, Rohre, Schwungräder, Eiszapfen unter den Rosten
 //   works – Pumpwerk unter der Kuppel: Glaswand im Eisengitter, Ziegel, Gitterroste auf Nietträgern, Schwungräder, Kolben, Rohre
 //   sky   – außen an der Sonnenkathedrale: die Stadt der Kathedralen (PS2.drawCathedral), man sinkt an ihr hinab
-// Gerendert in halber Auflösung (lite: Drittel) und weich hochskaliert, nur neu, wenn sich die Kamera bewegt oder etwas dreht.
+// Gerendert in halber Auflösung und weich hochskaliert. Je Kamerahöhe gibt es ein fertiges Bild (nach zwei Geschossen wiederholt sich die
+// Halle): beim Fahren wird nur noch kopiert. Räder und Kolben drehen sich in einer kleinen Ebene davor.
 'use strict';
 
 class LiftShaft extends Ent {
-  constructor(d) { super(0, 0, 1, 1); this.kind = 'prop'; this.noWrap = true; this.style = d.style || 'hotel'; this.buf = null; this.cache = new Map(); }
-  update() { this.t++; }
+  constructor(d) { super(0, 0, 1, 1); this.kind = 'prop'; this.noWrap = true; this.style = d.style || 'hotel'; this.set = null; this.mv = null; this.camY = -1; this.cache = new Map(); }
+  update() { // solange die Kamera ruht, ein Bild auf Vorrat rechnen (vom jetzigen Standort aus nach beiden Seiten)
+    this.t++;
+    if (this.style === 'sky') return;
+    if (W.cam.y === this.camY) { const F = this.vorrat(), N = LiftShaft.N; if (F.n < N) { const i0 = Math.round((W.cam.y + 104) / LiftShaft.Q); for (let d = 0; d <= N / 2; d++) { const a = (((i0 + d) % N) + N) % N, b = (((i0 - d) % N) + N) % N; if (!F.f[a]) { this.bild(a); break; } if (!F.f[b]) { this.bild(b); break; } } } }
+    this.camY = W.cam.y;
+  }
   draw() { }
   drawBack(ctx) {
     if (this.style === 'sky') PS2.drawCathedral(ctx, W.cam, W.frame, { rise: 520 });
@@ -20,34 +26,42 @@ class LiftShaft extends Ent {
   }
 
   // ---------------- die Halle in PS2-3D ----------------
+  vorrat() { // alle Bilder der Halle für diesen Stil und diese Bildbreite
+    const w = View.w, cx = W.cam.x + w / 2, key = this.style + '|' + Math.round(cx) + '|' + w;
+    if (!this.set || this.set.key !== key) this.set = LiftShaft.SETS.get(key) || LiftShaft.SETS.set(key, { key, cx, w: Math.ceil(w / 2), h: Math.ceil((208 + 2 * LiftShaft.PAD) / 2), f: [], n: 0 });
+    return this.set;
+  }
+  render3d(x, F, list, cy) { PS2.render(x, F.w, F.h, list, { x: F.cx, y: -cy, z: -200, yaw: 0, pitch: 0, f: 100, near: 20, cx: F.w / 2, cy: F.h / 2 }, LiftShaft.STYLE[this.style].env); }
+  range(cy) { const P = LiftShaft.P, hh = (104 + LiftShaft.PAD) * (LiftShaft.ZB + 200) / 200; return [Math.floor((cy - hh) / P) - 1, Math.ceil((cy + hh) / P)]; }
+  bild(i) { // Kamerahöhe i · Q
+    const F = this.vorrat(); if (F.f[i]) return F.f[i];
+    const S = LiftShaft.STYLE[this.style], c = Sprites.canvas(F.w, F.h), x = c.getContext('2d', { willReadFrequently: true }), g = x.createLinearGradient(0, 0, 0, F.h), cy = i * LiftShaft.Q, [k0, k1] = this.range(cy), list = [];
+    g.addColorStop(0, S.bg[0]); g.addColorStop(0.5, S.bg[1]); g.addColorStop(1, S.bg[2]); x.fillStyle = g; x.fillRect(0, 0, F.w, F.h);
+    for (let k = k0; k <= k1; k++) { let m = this.cache.get(k); if (!m) { m = LiftShaft.storey(this.style, k); this.cache.set(k, m); } list.push(m); }
+    this.render3d(x, F, list, cy);
+    F.f[i] = c; if (++F.n >= LiftShaft.N) this.cache.clear();
+    return c;
+  }
   drawHall(ctx) {
-    const w = View.w, dv = View.lite ? 3 : 2, Wb = Math.ceil(w / dv), Hb = Math.ceil(208 / dv), S = LiftShaft.STYLE[this.style], t = W.frame;
-    if (!this.buf || this.buf.w !== Wb || this.buf.h !== Hb) { const c = document.createElement('canvas'); c.width = Wb; c.height = Hb; this.buf = { c, x: c.getContext('2d', { willReadFrequently: true }), w: Wb, h: Hb, key: null }; }
-    const B = this.buf, cx = W.cam.x + w / 2, cy = W.cam.y + 104, key = Math.round(cx) + '|' + Math.round(cy) + '|' + (S.anim ? t >> 1 : 0) + '|' + Wb;
-    if (B.key !== key) {
-      B.key = key;
-      const x = B.x, g = x.createLinearGradient(0, 0, 0, Hb);
-      g.addColorStop(0, S.bg[0]); g.addColorStop(0.5, S.bg[1]); g.addColorStop(1, S.bg[2]); x.fillStyle = g; x.fillRect(0, 0, Wb, Hb);
-      const P = LiftShaft.P, hh = 104 * (LiftShaft.ZB + 200) / 200, k0 = Math.floor((cy - hh) / P) - 1, k1 = Math.ceil((cy + hh) / P), list = [];
-      for (let k = k0; k <= k1; k++) {
-        const ck = this.style + '|' + k;
-        let m = this.cache.get(ck);
-        if (!m) { if (this.cache.size > 24) this.cache.clear(); m = LiftShaft.storey(this.style, k); this.cache.set(ck, m); }
-        list.push(m);
-      }
-      if (S.anim) list.push(LiftShaft.moving(this.style, k0, k1, t));
-      PS2.render(x, Wb, Hb, list, { x: cx, y: -cy, z: -200, yaw: 0, pitch: 0, f: 200 / dv, near: 20, cx: Wb / 2, cy: Hb / 2 }, S.env);
-      const v = x.createLinearGradient(0, 0, 0, Hb); v.addColorStop(0, S.fogA); v.addColorStop(0.3, 'rgba(0,0,0,0)'); v.addColorStop(0.7, 'rgba(0,0,0,0)'); v.addColorStop(1, S.fogA);
-      x.fillStyle = v; x.fillRect(0, 0, Wb, Hb); // oben und unten verliert sich die Halle im Dunst
+    const w = View.w, S = LiftShaft.STYLE[this.style], F = this.vorrat(), Q = LiftShaft.Q, N = LiftShaft.N, PAD = LiftShaft.PAD, cy = W.cam.y + 104, i0 = Math.round(cy / Q), c = this.bild(((i0 % N) + N) % N);
+    const k = F.h / (208 + 2 * PAD), sy = (PAD + (cy - i0 * Q) * 0.31) * k, sh = 208 * k; // Rest der Kamerahöhe: das ganze Bild verschieben (mittlere Tiefe)
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, sy, F.w, sh, 0, 0, w, 208);
+    if (S.anim) { // Räder und Kolben
+      const key = i0 + '|' + (W.frame >> 1);
+      let B = this.mv; if (!B || B.c.width !== F.w) { const m = Sprites.canvas(F.w, F.h); B = this.mv = { c: m, x: m.getContext('2d', { willReadFrequently: true }), key: '' }; }
+      if (B.key !== key) { B.key = key; B.x.clearRect(0, 0, F.w, F.h); const [k0, k1] = this.range(i0 * Q); this.render3d(B.x, F, [LiftShaft.moving(this.style, k0, k1, W.frame)], i0 * Q); }
+      ctx.drawImage(B.c, 0, sy, F.w, sh, 0, 0, w, 208);
     }
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(B.c, 0, 0, Wb, Hb, 0, 0, w, 208); ctx.restore();
+    const v = ctx.createLinearGradient(0, 0, 0, 208); v.addColorStop(0, S.fogA); v.addColorStop(0.3, 'rgba(0,0,0,0)'); v.addColorStop(0.7, 'rgba(0,0,0,0)'); v.addColorStop(1, S.fogA);
+    ctx.fillStyle = v; ctx.fillRect(0, 0, w, 208); // oben und unten verliert sich die Halle im Dunst
+    ctx.restore();
   }
   // Ein Geschoss (Boden auf Welt-y k·P): Rückwand und zwei Seitenwände des Lichthofs mit Türen/Fenstern, umlaufende Galerie mit
   // Brüstung, Säulen an den Ecken und entlang der Seiten, dazu je Stil Lampen, Eiszapfen und Kristalle oder Nietträger und Rohre.
   // Große Flächen sind in Felder geteilt, damit die Tiefensortierung (Maleralgorithmus) stimmt.
   static storey(style, k) {
     const S = LiftShaft.STYLE[style], P = LiftShaft.P, ZB = LiftShaft.ZB, ZF = 150, AW = LiftShaft.AW, RC = 128, PS = PS2, m = PS.mesh();
-    const Y0 = -(k + 1) * P, Y1 = -k * P, h = (n) => { const s = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }; // Y0 Boden, Y1 Decke
+    const Y0 = -(k + 1) * P, Y1 = -k * P, kk = ((k % 2) + 2) % 2, h = (n) => { const s = Math.sin(n * 127.1 + kk * 311.7) * 43758.5453; return s - Math.floor(s); }; // Y0 Boden, Y1 Decke; zwei Geschosse wechseln sich ab
     const quad = (a, b, c, d, col, o) => PS.face(m, [a, b, c, d].map(p => PS.vtx(m, ...p)), col, o && o.C || null, o);
     const facing = (C) => ({ C }); // Normale weg von C (zur Kamera hin)
     const SEG = 120, nb = Math.round(2 * AW / SEG), nz = Math.round((ZB - ZF) / SEG);
@@ -152,6 +166,8 @@ class LiftShaft extends Ent {
   }
 }
 LiftShaft.P = 256; LiftShaft.ZB = 720; LiftShaft.AW = 420; // Geschosshöhe, Tiefe der Rückwand, halbe Hofbreite
+LiftShaft.Q = 8; LiftShaft.N = 2 * LiftShaft.P / LiftShaft.Q; LiftShaft.PAD = 4; // Bildvorrat: alle 8 px ein Bild, 64 Bilder (halbe Auflösung, knapp 6 MB); Rand für das Verschieben
+LiftShaft.SETS = Speicher.vorrat(1, (F) => F.f.forEach(c => Speicher.shrink(c)));
 LiftShaft.STYLE = (() => {
   const env = (v, sunC, amb, sky, fog, fogD) => { const l = Math.hypot(...v); return { static: true, sun: v.map(c => c / l), sunC, amb, sky, fog, fogD }; };
   return {

@@ -178,22 +178,32 @@ const Klangwerk = (() => {
     feder(S) { aus(S, 0.75); MAT.feder(S, 1.2); const fa = S.rr(19, 25); S.noise({ t: 0.03, type: 'bp', f0: 1700, f1: 700, q: 0.8, a: 0.02, t60: 0.5, g: 0.6, am: (t) => Math.max(0.05, Math.sin(TAU * fa * t)) }); },
     funken(S) { aus(S, 0.8); MAT.funken(S, 1.4); S.grains(16, 0.03, 0.44, 1.3, (t, k, u) => tick(S, S.rx(2600, 5600), S.rr(0.005, 0.016), S.rr(0.3, 0.9) * (1 - u * 0.6), t)); },
   };
-  // Stimme eines Ungeheuers: rauer Kehlton (schwankende Grundfrequenz, Untertöne) durch wandernde Formanten
-  function kehle(S, dur, fa, fb, o = {}) {
-    const N = Math.floor(dur * S.sr), src = new Float32Array(N), jf = o.jit || 0.06, sus = o.sus || 0.45; let p = 0, jit = 0, sub = 0, lp = 0;
-    for (let i = 0; i < N; i++) {
-      const u = i / N; if (i % 96 === 0) jit += ((S.R() * 2 - 1) * jf - jit) * 0.5;
-      const f = fa * Math.pow(fb / fa, u) * (1 + jit) * (1 + (o.bow || 0) * Math.sin(Math.PI * u));
-      p += f / S.sr; if (p >= 1) { p -= 1; sub ^= 1; }
-      const saw = 1 - 2 * p, gl = Math.max(0, saw) * (sub ? 1 : 0.62); lp += ((S.R() * 2 - 1) - lp) * 0.4;
-      const env = Math.min(1, u / (o.att || 0.08)) * Math.pow(Math.max(0, 1 - Math.max(0, u - sus) / (1 - sus)), 1.3);
-      src[i] = (gl - 0.28 + lp * (o.luft || 0.5) * (0.4 + gl)) * env * (1 + 0.3 * Math.sin(TAU * (o.rauh || 31) * i / S.sr));
+  // Rachen großer Tiere: einzelne, unregelmäßige Luftstöße der Stimmfalten (jeder anders lang und anders laut), im Takt dazu Atem,
+  // dahinter ein Rachen aus wandernden Formanten. f0, env und luft sind Funktionen von u (0 … 1 über die Dauer).
+  function rachen(S, dur, o) {
+    const sr = S.sr, N = Math.floor(dur * sr), src = new Float32Array(N), jit = o.jit === undefined ? 0.1 : o.jit, shim = o.shim === undefined ? 0.45 : o.shim, sub = o.sub || 0, luft = typeof o.luft === 'function' ? o.luft : () => (o.luft === undefined ? 0.35 : o.luft);
+    let i = 0, k = 0, lp = 0, drift = 0, hi = 0;
+    while (i < N) { // ein Stoß nach dem anderen
+      const u = i / N; drift += ((S.R() * 2 - 1) * 0.5 - drift) * 0.35;
+      const f = o.f0(u) * (1 + drift * jit + (S.R() * 2 - 1) * jit * 0.5), n = Math.max(8, Math.floor(sr / f * ((k++ & 1) ? 1 + sub : 1 - sub)));
+      const a = o.env(u) * (1 - shim * S.R()), oq = (o.oq || 0.55) * S.rr(0.85, 1.12), nO = Math.floor(n * oq * 0.68), nC = Math.max(3, Math.floor(n * oq * 0.32)), L = luft(u);
+      let g0 = 0;
+      for (let j = 0; j < n && i + j < N; j++) {
+        let g = 0; if (j < nO) g = 0.5 - 0.5 * Math.cos(Math.PI * j / nO); else if (j < nO + nC) g = Math.cos(Math.PI / 2 * (j - nO) / nC);
+        const w = S.R() * 2 - 1; lp += (w - lp) * 0.5; hi += (w - hi) * 0.08; // Atemrauschen, ohne tiefe Anteile
+        src[i + j] = ((g - g0) * n * 0.16 + (lp - hi * 0.6) * L * (0.25 + 0.75 * g)) * a; g0 = g;
+      }
+      i += n;
     }
-    const i0 = Math.floor((o.t || 0) * S.sr);
-    (o.form || [[430, 360, 5, 1], [900, 720, 7, 0.75], [2300, 1900, 8, 0.4], [3400, 3000, 9, 0.2]]).forEach(([f0, f1, q, g]) => {
-      let ic1 = 0, ic2 = 0, a1 = 0, a2 = 0, a3 = 0; const k = 1 / q;
-      for (let i = 0; i < N && i0 + i < S.N; i++) { if ((i & 15) === 0) { const gg = Math.tan(Math.PI * (f0 + (f1 - f0) * i / N) / S.sr); a1 = 1 / (1 + gg * (gg + k)); a2 = gg * a1; a3 = gg * a2; } const v3 = src[i] - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; S.out[i0 + i] += v1 * g * (o.g || 1); }
+    const i0 = Math.floor((o.t || 0) * sr), W = o.mund || ((u) => 1); // Mundöffnung verschiebt alle Formanten
+    (o.form || [[330, 300, 4, 1], [760, 640, 6, 0.6], [1500, 1300, 7, 0.3], [2600, 2300, 8, 0.12]]).forEach(([f0, f1, q, g], z) => {
+      let ic1 = 0, ic2 = 0, a1 = 0, a2 = 0, a3 = 0, wob = 0; const kq = 1 / q;
+      for (let j = 0; j < N && i0 + j < S.N; j++) {
+        if ((j & 15) === 0) { const u = j / N; wob += ((S.R() * 2 - 1) * 0.05 - wob) * 0.02; const ff = Math.min(sr * 0.45, (f0 + (f1 - f0) * u) * W(u) * (1 + wob)), gg = Math.tan(Math.PI * ff / sr); a1 = 1 / (1 + gg * (gg + kq)); a2 = gg * a1; a3 = gg * a2; }
+        const v3 = src[j] - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; S.out[i0 + j] += v1 * kq * 2 * g * (o.g || 1);
+      }
     });
+    return S;
   }
 
   // ---------------- Geräusche: [Dauer s, Varianten, Ziel-Lautheit (LUFS, 100 ms), Bau, tief? (halbe Abtastrate genügt)] ----------------
@@ -252,13 +262,54 @@ const Klangwerk = (() => {
   D('zap', 0.4, 3, -17, (S) => { let on = 1, nx = 0; S.noise({ type: 'hp', f0: 2600, t60: 0.16, hold: 0.09, g: 1, am: (t) => { if (t >= nx) { on = S.R() < 0.5 ? 1 : 0.05; nx = t + S.rr(0.002, 0.012); } return on; } }); S.tone({ f0: 120, f1: 94, hold: 0.08, t60: 0.12, g: 0.4, sh: 'saw' }); tick(S, 1400, 0.02, 0.8); });
   D('thunder', 3.0, 2, -15, (S) => { S.grains(6, 0, 0.17, 1, (t) => S.noise({ t, type: 'bp', f0: S.rx(700, 3000), q: 0.7, t60: S.rr(0.04, 0.1), g: S.rr(0.5, 1.1) })); let a = 1, z = 1; S.noise({ t: 0.04, type: 'lp', f0: 820, f1: 46, gl: 1.6, a: 0.05, hold: 0.25, t60: 2.2, g: 2.4, q: 0.7, am: () => { if (S.R() < 0.0005) z = S.rr(0.25, 1.25); return (a += (z - a) * 0.0007); } }); S.tone({ t: 0.05, f0: 58, f1: 26, gl: 0.4, a: 0.04, t60: 1.9, g: 0.55 }); S.sat(1.3); }, true);
   // Ungeheuer
-  D('roar', 1.7, 3, -14, (S) => { const p = S.rr(0.92, 1.1); kehle(S, 1.5, 96 * p, 62 * p, { bow: 0.32, att: 0.1, sus: 0.42, rauh: S.rr(27, 34), luft: 0.75, g: 1.2 }); kehle(S, 1.45, 49 * p, 33 * p, { bow: 0.3, att: 0.12, sus: 0.4, luft: 0.3, rauh: 19, form: [[170, 140, 2.5, 1], [430, 330, 4, 0.5]] }); S.noise({ t: 0.02, type: 'bp', f0: 1100, f1: 520, q: 0.8, a: 0.12, hold: 0.3, t60: 0.8, g: 0.22 }); S.sat(1.6); }, true);
-  D('growl', 0.85, 3, -20, (S) => { const p = S.rr(0.9, 1.15); kehle(S, 0.75, 84 * p, 66 * p, { att: 0.12, sus: 0.5, rauh: S.rr(23, 29), luft: 0.6, bow: 0.12, form: [[360, 320, 5, 1], [760, 640, 6, 0.7], [1800, 1500, 7, 0.28]] }); kehle(S, 0.72, 42 * p, 34 * p, { att: 0.14, sus: 0.5, luft: 0.2, form: [[150, 130, 2.5, 1]], g: 0.8 }); S.sat(1.4); }, true);
+  const bogen = (a, b, p = 1) => (u) => Math.pow(Math.min(1, u / a), 1.2) * Math.pow(Math.min(1, Math.max(0, (1 - u) / b)), 1.4) * p; // weicher An- und Abschwung
+  // Knurren: tief aus der Brust, schwillt an und fällt ab; keine gleichmäßige Fläche
+  D('growl', 1.15, 4, -25, (S) => {
+    const p = S.rr(0.9, 1.12), d = S.rr(0.85, 1.05), sp = S.rr(0.28, 0.4), env = (u) => Math.pow(Math.min(1, u / sp), 1.6) * Math.pow(Math.max(0, 1 - Math.max(0, u - sp) / (1 - sp)), 1.5) * (0.82 + 0.18 * Math.sin(TAU * 3.1 * u + p));
+    rachen(S, d, { f0: (u) => (44 + 12 * Math.sin(Math.PI * Math.min(1, u * 1.15))) * p, env, jit: 0.14, shim: 0.55, sub: 0.1, oq: 0.5, luft: 0.5, mund: (u) => 0.86 + 0.26 * Math.sin(Math.PI * Math.min(1, u * 1.2)), form: [[190, 170, 2, 0.3], [430, 370, 3.6, 1], [980, 820, 4.5, 1.25], [1750, 1500, 5, 0.85], [2700, 2400, 6, 0.4]] });
+    S.noise({ t: 0.05, type: 'bp', f0: 620, f1: 420, q: 0.9, a: 0.2, hold: 0.1, t60: 0.5, g: 0.04, pink: true });
+    S.slap(11, 0.16);
+  });
+  // Brüllen: Ansatz aus der Brust, Maul geht auf (Formanten steigen), Kraft in der Mitte, fällt in ein Grollen zurück
+  D('roar', 1.9, 3, -16, (S) => {
+    const p = S.rr(0.92, 1.08), d = 1.75, env = (u) => (u < 0.2 ? Math.pow(u / 0.2, 1.3) : Math.pow(Math.max(0, 1 - (u - 0.2) / 0.8), 1.25)) * (0.9 + 0.1 * Math.sin(TAU * 4.3 * u)), mund = (u) => 0.72 + 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(u, 0.62))), 0.9);
+    rachen(S, d, { f0: (u) => (58 + 46 * Math.sin(Math.PI * Math.pow(u, 0.55)) - 14 * u) * p, env, jit: 0.1, shim: 0.4, sub: 0.14, oq: 0.6, luft: (u) => 0.45 + 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.4)), mund, form: [[260, 220, 2, 0.35], [560, 480, 3.4, 1], [1080, 940, 4.2, 1.3], [1900, 1700, 5, 1], [2900, 2600, 6, 0.55]] });
+    rachen(S, d * 0.96, { t: 0.03, f0: (u) => (34 - 7 * u) * p, env: (u) => env(u) * 0.9, jit: 0.16, shim: 0.6, luft: 0.15, form: [[110, 95, 1.6, 0.45], [240, 200, 3, 0.4]] });
+    S.noise({ t: 0.08, type: 'bp', f0: 900, f1: 520, q: 0.7, a: 0.2, hold: 0.25, t60: 0.8, g: 0.1, pink: true });
+    S.sat(1.25); S.slap(17, 0.2);
+  }, true);
+  // Jaguar vor dem Sprung: kurzes, heiseres „Hhrrr“ – mehr Atem als Ton, leise
+  D('panther', 0.62, 4, -30, (S) => {
+    const p = S.rr(0.92, 1.12), d = S.rr(0.46, 0.54), env = bogen(0.22, 0.62);
+    rachen(S, d, { f0: (u) => (62 - 14 * u) * p, env, jit: 0.16, shim: 0.6, sub: 0.08, oq: 0.45, luft: 1.1, mund: (u) => 0.95 + 0.25 * Math.sin(Math.PI * u), form: [[260, 220, 2.2, 0.3], [620, 520, 3.6, 0.9], [1350, 1150, 4.5, 0.95], [2500, 2100, 4.5, 0.4]] });
+    S.noise({ type: 'bp', f0: 1500, f1: 900, gl: 0.3, q: 0.9, a: 0.09, hold: 0.06, t60: 0.28, g: 0.09, pink: true }); S.slap(9, 0.14);
+  });
+  // Ahnenbild: hinter der Leinwand atmet jemand; der Rahmen knarrt dazu
+  D('raunen', 1.5, 3, -33, (S) => {
+    const f = S.rr(0.92, 1.08); S.noise({ type: 'bp', f0: 520 * f, f1: 760 * f, gl: 0.5, q: 2.2, a: 0.42, hold: 0.08, t60: 0.7, g: 0.8, pink: true }); S.noise({ t: 0.1, type: 'bp', f0: 1250 * f, f1: 1700 * f, gl: 0.5, q: 3, a: 0.36, hold: 0.04, t60: 0.6, g: 0.28 });
+    S.tone({ t: 0.16, f0: 92 * f, f1: 78 * f, gl: 0.5, a: 0.3, hold: 0.2, t60: 0.6, g: 0.05, vib: [5, 0.02] });
+    let t = 0.5; const b = S.rr(300, 360); while (t < 0.95) { S.modes({ t, f: [b, b * 1.83, b * 3.1], d: [0.03, 0.024, 0.016], g: 0.05 * S.rr(0.4, 1) }); t += S.rr(0.02, 0.05); }
+  });
+  // Dampf, Gas, Schlange: kurzes Zischen mit rundem Anfang, ohne schneidende Höhen
+  D('hiss', 0.8, 4, -27, (S) => {
+    const p = S.rr(0.92, 1.1); S.noise({ type: 'bp', f0: 3000 * p, f1: 2100 * p, gl: 0.3, q: 0.7, a: 0.02, hold: 0.1, t60: 0.5, g: 0.8 }); S.noise({ t: 0.01, type: 'bp', f0: 5200 * p, f1: 3600 * p, gl: 0.25, q: 0.8, a: 0.015, hold: 0.04, t60: 0.32, g: 0.35 });
+    S.noise({ type: 'bp', f0: 700, f1: 420, q: 0.8, a: 0.012, t60: 0.22, g: 0.5, pink: true }); tick(S, 1400, 0.018, 0.2);
+  });
   D('flap', 0.34, 4, -33, (S) => [0, S.rr(0.1, 0.125)].forEach((t, k) => { S.noise({ t, type: 'bp', f0: 620, f1: 260, q: 0.8, a: 0.014, t60: 0.09, g: k ? 0.8 : 1 }); S.noise({ t: t + 0.012, type: 'bp', f0: 1900, f1: 1100, q: 0.9, a: 0.008, t60: 0.05, g: 0.3 }); }));
   D('page', 0.28, 4, -29, (S) => { S.noise({ type: 'bp', f0: 1500, f1: 4200, gl: 0.12, q: 0.8, a: 0.03, t60: 0.12, g: 0.4 }); S.grains(18, 0, 0.17, 1, (t) => S.noise({ t, type: 'hp', f0: S.rx(1800, 4200), t60: S.rr(0.006, 0.018), g: S.rr(0.1, 0.4) })); });
   // Würze (js/wuerze.js): Kegel, Steinkugel, Spiegel, Vorhang, Dampf, „PSSST!“
   D('kegel', 0.5, 4, -20, (S) => { MAT.holz(S, 0.82); const b = S.rr(820, 960); S.modes({ t: 0.003, f: [b, b * 1.72, b * 2.6, b * 3.9], d: [0.07, 0.05, 0.036, 0.026], g: 0.5 }); tick(S, 3000, 0.012, 0.4); S.grains(3, 0.07, 0.2, 1, (t) => { const f = S.rx(620, 1300); S.modes({ t, f: [f, f * 1.9], d: [0.05, 0.03], g: S.rr(0.1, 0.24) }); }); });
   D('rollen', 0.36, 4, -31, (S) => { S.noise({ type: 'lp', f0: 230, f1: 170, a: 0.05, hold: 0.08, t60: 0.16, g: 1.2, am: (t) => 0.7 + 0.3 * Math.sin(TAU * 17 * t) }); S.tone({ f0: 62, f1: 52, a: 0.04, hold: 0.08, t60: 0.14, g: 0.5 }); S.grains(6, 0, 0.24, 1, (t) => S.noise({ t, type: 'bp', f0: S.rx(500, 1500), q: 3, t60: 0.02, g: S.rr(0.1, 0.3) })); });
+  // Kammern: Lichtschleier vor dem Tor teilt sich; Reise durch den Wirbel
+  D('schleier', 0.7, 3, -33, (S) => { const p = S.rr(0.94, 1.06); S.noise({ type: 'bp', f0: 900 * p, f1: 4200 * p, gl: 0.34, q: 1.4, a: 0.12, hold: 0.04, t60: 0.34, g: 0.5 }); S.grains(16, 0.02, 0.42, 0.9, (t, k, u) => { const f = [1047, 1319, 1568, 2093][k & 3] * p * (1 + u * 0.02); S.modes({ t, f: [f, f * 2.01, f * 3.02], d: [S.rr(0.14, 0.26), 0.09, 0.05], g: S.rr(0.1, 0.24) * (1 - u * 0.4) }); }); });
+  D('warp', 1.7, 2, -21, (S) => {
+    S.noise({ type: 'bp', f0: 180, f1: 2600, gl: 0.95, q: 1.3, a: 0.75, hold: 0.06, t60: 0.5, g: 1, am: (t) => 0.62 + 0.38 * Math.sin(TAU * (4 + t * 9) * t) });
+    S.noise({ type: 'lp', f0: 140, f1: 420, gl: 0.9, a: 0.6, hold: 0.1, t60: 0.5, g: 0.8 });
+    [[110, 1], [165, 0.6], [220.8, 0.5]].forEach(([f, g]) => S.tone({ f0: f, f1: f * 4, gl: 0.95, a: 0.5, hold: 0.25, t60: 0.5, g: 0.2 * g }));
+    S.grains(30, 0.1, 0.9, 0.7, (t, k, u) => { const f = S.rx(1200, 3000) * (1 + u); S.modes({ t, f: [f, f * 1.5], d: [0.07, 0.04], g: S.rr(0.05, 0.14) * u }); });
+    [523.3, 659.3, 784, 1046.5, 1568].forEach((f, i) => S.modes({ t: 0.86 + i * 0.045, f: [f, f * 2, f * 3.01], d: [0.8, 0.5, 0.3], gs: [1, 0.3, 0.12], g: 0.2 }));
+    S.slap(11, 0.24);
+  });
   D('glass', 1.3, 3, -23, (S) => { const b = S.rr(1180, 1290); S.modes({ f: [b, b * 1.5, b * 2.01, b * 2.98, b * 4.2, b * 5.6], d: [1.1, 0.9, 0.7, 0.5, 0.36, 0.24], gs: [0.7, 0.4, 0.6, 0.4, 0.28, 0.2], g: 0.45, det: 0.004 }); tick(S, 6400, 0.02, 0.5); S.noise({ type: 'hp', f0: 5200, a: 0.01, t60: 0.12, g: 0.16 }); });
   D('rip', 1.1, 2, -18, (S) => { S.grains(46, 0, 0.5, 0.8, (t, k, u) => S.noise({ t, type: 'bp', f0: S.rx(1300, 2600) * (1 + u), q: 1.6, t60: S.rr(0.012, 0.03), g: S.rr(0.4, 1) * (0.5 + u * 0.7) })); S.noise({ type: 'bp', f0: 1500, f1: 3400, gl: 0.4, q: 0.9, a: 0.03, hold: 0.36, t60: 0.1, g: 0.4 }); S.noise({ t: 0.46, type: 'lp', f0: 900, f1: 180, a: 0.02, t60: 0.5, g: 1 }); thump(S, 120, 52, 0.2, 0.2, 0.05); });
   D('steam', 1.7, 2, -18, (S) => { S.noise({ type: 'hp', f0: 1700, f1: 3600, gl: 0.3, a: 0.03, hold: 0.4, t60: 1.1, g: 0.8 }); S.noise({ type: 'bp', f0: 620, f1: 380, q: 0.7, a: 0.02, hold: 0.2, t60: 0.9, g: 0.9, pink: true }); S.tone({ f0: 96, f1: 58, gl: 0.1, a: 0.01, t60: 0.5, g: 0.6 }); S.tone({ t: 0.05, f0: 2250, f1: 2080, gl: 0.6, a: 0.08, hold: 0.25, t60: 0.6, g: 0.05, vib: [7, 0.006] }); });

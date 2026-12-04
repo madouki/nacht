@@ -42,7 +42,9 @@ const Klang = (() => {
   const ALIAS = { hit: 'hit_fleisch', kill: 'kill_fleisch', bossHit: 'boss_fleisch' };
   const classic = (n) => (n.startsWith('hit_') ? 'hit' : n.startsWith('kill_') ? 'kill' : n.startsWith('boss_') ? 'bossHit' : n === 'blade' || n === 'pole' ? 'whip' : n);
   const CORE = ['select', 'whip', 'crack', 'candle', 'step', 'hit_fleisch', 'kill_fleisch', 'hit_knochen', 'kill_knochen', 'hurt', 'djump', 'land', 'whoosh', 'hit_metall', 'kill_metall', 'tink', 'throw', 'crit', 'door', 'latch', 'wall', 'crumble',
-    'thunder', 'step_wood', 'stepWet', 'boss_fleisch', 'explode', 'splash', 'creak', 'shatter', 'boom', 'roar'];
+    'thunder', 'step_wood', 'stepWet', 'boss_fleisch', 'explode', 'splash', 'creak', 'shatter', 'boom', 'roar', 'growl', 'panther', 'raunen', 'hiss'];
+  // Stimmen: lieber einmal stumm als die alte 8-Bit-Fassung, solange die gerechnete Probe noch fehlt
+  const STIMME = new Set(['roar', 'growl', 'panther', 'raunen', 'hiss', 'psst']);
 
   let ac = null, w = null, dead = false, vars = null, seq = 0, flying = 0, bytes = 0;
   const bufs = Object.create(null), asked = Object.create(null), lastV = Object.create(null), open = new Map(), hi = [], lo = [], rooms = [];
@@ -59,25 +61,34 @@ const Klang = (() => {
     try { w = new Worker('js/klangwerk.js?v=' + (window.BUILD || '')); } catch (e) { dead = true; return; }
     w.onerror = fail; w.onmessageerror = fail;
     w.onmessage = (e) => { const m = e.data, j = open.get(m.id); if (!j) return; open.delete(m.id); flying--; if (!m.fehler) j.done(m); else if (j.lost) j.lost(); pump(); };
-    hi.push({ msg: { k: 'names' }, done: (m) => { vars = m.vars; preload(CORE); if (typeof W !== 'undefined' && W.ents) warm(W.ents); } }); pump();
+    hi.push({ msg: { k: 'names' }, done: (m) => { vars = m.vars; preload(CORE); if (typeof W !== 'undefined' && W.ents) warm(W.ents); rest(); } }); pump();
   }
   const job = (n, v) => ({ n, msg: { k: 'sfx', n, v, sr: Math.min(spar() ? 32000 : 48000, ac.sampleRate) }, done: (m) => { const b = ac.createBuffer(1, m.data.length, m.rate); b.copyToChannel(m.data, 0); bytes += m.data.length * 4; (bufs[n] || (bufs[n] = [])).push(b); } });
   function preload(list) { // erst je eine Variante von allem, dann die übrigen
     if (!vars || dead) return; const neu = list.filter(n => vars[n] && !asked[n]); neu.forEach(n => { asked[n] = 1; });
     for (let v = 0; v < (spar() ? 3 : 4); v++) neu.forEach(n => { if (v < vars[n]) lo.push(job(n, v)); }); pump();
   }
+  // Danach von allen übrigen Geräuschen je eine Variante (gut 3 MB): so klingt schon das erste Mal richtig. Wird eines gespielt, folgen die anderen
+  function rest() {
+    if (!vars || dead || (typeof Flug !== 'undefined' && Flug.tight)) return;
+    for (const n of Object.keys(vars)) if (!asked[n]) { asked[n] = 2; lo.push(job(n, 0)); }
+    pump();
+  }
   function need(n) { // wird gerade gebraucht: nach vorn
-    if (!asked[n]) { preload([n]); }
+    if (asked[n] === 2) { asked[n] = 1; for (let v = 1; v < (spar() ? 3 : 4); v++) if (v < vars[n]) lo.push(job(n, v)); } // die übrigen Varianten
+    else if (!asked[n]) preload([n]);
     for (let i = lo.length - 1; i >= 0; i--) if (lo[i].n === n) hi.unshift(lo.splice(i, 1)[0]); pump();
   }
   function warm(ents) { // beim Betreten eines Raums: die Materialien seiner Gegner
     if (!vars || dead) return; const set = new Set();
     for (const e of ents) if (e && (e.kind === 'enemy' || e.kind === 'boss')) { const m = mat(e)[0]; set.add('hit_' + m); if (e.kind === 'boss') set.add('boss_' + m); else set.add('kill_' + m); }
+    for (const n of set) if (asked[n] === 2) need(n);
     preload([...set]);
   }
   const has = (n) => on() && !dead && !!vars && (ALIAS[n] || n) in vars;
   function play(n, dst, rate) { // true = gespielt
-    if (!has(n)) return false; const k = ALIAS[n] || n, b = bufs[k]; if (!b || !b.length) { need(k); return false; }
+    if (!has(n)) return false; const k = ALIAS[n] || n, b = bufs[k]; if (!b || !b.length) { need(k); return STIMME.has(k); }
+    if (asked[k] === 2) need(k);
     let i = Math.floor(Math.random() * b.length); if (b.length > 1 && i === lastV[k]) i = (i + 1) % b.length; lastV[k] = i;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b[i]; s.playbackRate.value = (rate || 1) * (0.975 + Math.random() * 0.05); g.gain.value = 0.9 + Math.random() * 0.2; s.connect(g); g.connect(dst); s.start();
     return true;

@@ -97,7 +97,7 @@ class Waldemar extends Boss {
     switch (s) {
       case 'intro': // schnarcht – dann weckt ihn der Held
         if (t % 40 === 0) Audio8.sfx('snore', this.cx);
-        if (t === 70) { W.popup(clamp(this.cx, W.cam.x + 80, W.cam.x + View.w - 80), this.y - 20, tr('walrossWach'), '#fcfcfc'); Audio8.sfx('growl', this.cx); W.shake = Math.max(W.shake, 4); }
+        if (t === 70) { W.popup(clamp(this.cx, W.cam.x + 80, W.cam.x + View.w - 80), this.y - 20, tr('walrossWach'), '#fcfcfc'); Audio8.sfx('growl', this.cx, 0.78); W.shake = Math.max(W.shake, 4); }
         if (t > 110) this.go('idle');
         break;
       case 'idle': {
@@ -111,7 +111,7 @@ class Waldemar extends Boss {
       }
       case 'windup': // holt Schwung: schiebt sich zurück, der Strich am Boden zeigt die Bahn
         if (t < 16) this.x -= this.face * 0.35;
-        if (t === 2) Audio8.sfx('growl', this.cx);
+        if (t === 2) Audio8.sfx('growl', this.cx, 0.78);
         if (t > 20) { this.go('slide'); this.vx = this.face * (this.ph2 ? 5.8 : 5.2); Audio8.sfx('whoosh', this.cx); }
         break;
       case 'slide': // Bauchrutscher übers Eis
@@ -125,7 +125,7 @@ class Waldemar extends Boss {
         } else if (Math.abs(this.vx) < 1.2 || t > 160) this.go('idle');
         break;
       case 'rear': // richtet sich auf (Ansage), dann der Stampfer
-        if (t === 1) Audio8.sfx('growl', this.cx);
+        if (t === 1) Audio8.sfx('growl', this.cx, 0.78);
         if (t > 16) this.go('slam');
         break;
       case 'slam': { // Stoßzähne ins Eis: Eiswellen nach beiden Seiten (in Phase 2 eine zweite, schnellere Welle)

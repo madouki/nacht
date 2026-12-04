@@ -433,7 +433,7 @@ class Count extends Boss {
         if (this.timer > 36) { this.state = 'closed'; this.timer = 0; }
         break;
       case 'closed':
-        if (this.timer > (phase2 ? 14 : 22)) { this.state = 'open'; this.timer = 0; if (this.cycle % 3 === 0) Audio8.sfx('growl', this.cx); }
+        if (this.timer > (phase2 ? 14 : 22)) { this.state = 'open'; this.timer = 0; if (this.cycle % 3 === 0) Audio8.sfx('growl', this.cx, 0.86); }
         break;
       case 'open':
         if (this.timer === 10) this.aimFire(phase2 ? 5 : 3, 0.26, phase2 ? 1.75 : 1.5);
@@ -706,7 +706,7 @@ class Medusa extends Boss {
     switch (this.state) {
       case 'rise': // steigt zischend aus dem Marmor
         this.y = Math.max(this.floorY, this.y - 1.2);
-        if (this.timer === 1) { Audio8.sfx('growl', this.cx); W.shake = 8; }
+        if (this.timer === 1) { Audio8.sfx('hiss', this.cx, 0.86); W.shake = 8; }
         if (this.timer % 6 === 0) W.debris(this.cx + rnd(-16, 16), this.floorY + 70, '#d8d0c0', 2);
         if (this.timer > 70) { this.state = 'glide'; this.timer = 0; }
         break;
@@ -738,7 +738,7 @@ class Medusa extends Boss {
       }
       case 'heads': // Medusenköpfe fliegen von beiden Seiten heran
         if (this.timer % 22 === 1 && this.timer < 66) { const s = (this.timer / 22 | 0) % 2 ? 1 : -1; W.spawn(new MedusaHead(s > 0 ? W.cam.x - 12 : W.cam.x + View.w + 2, W.cam.y + 122 + rnd(-8, 8), s)); }
-        if (this.timer === 1) Audio8.sfx('growl', this.cx);
+        if (this.timer === 1) Audio8.sfx('hiss', this.cx, 0.8);
         if (this.timer > 70) { this.state = 'glide'; this.timer = 0; }
         break;
     }

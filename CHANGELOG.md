@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261204-0925](#20261204-0925--kammern-warptore-ruhige-aufzüge) – Kammern, Warptore, ruhige Aufzüge
 - [20261204-0245](#20261204-0245--absturz-schutz-für-die-xbox) – Absturz-Schutz für die Xbox
 - [20261203-1506](#20261203-1506--das-schloss-kämpft-mit) – Das Schloss kämpft mit
 - [20261203-1416](#20261203-1416--stabiler-schärfer-schneller) – Stabiler, schärfer, schneller
@@ -115,6 +116,33 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261204-0925 – Kammern, Warptore, ruhige Aufzüge
+
+**Speicher- und Warpkammern**
+- Vor jeder Kammer steht jetzt ein leuchtendes Tor. **Rotes Herz = Speichern, blauer Wirbel = Warp.** Sein Vorhang aus Licht öffnet sich, wenn du näher kommst.
+- Ist eine neue Kammer in der Nähe, sagt dir das eine Zeile unten im Bild. Ein Zeichen am Bildrand zeigt die Richtung. Mit wenig Energie zeigt es immer zur Speicherkammer.
+- Auf der Karte haben Kammern eigene Zeichen und Farben: rot für Speichern, blau für Warp. Kammern, die du noch nicht betreten hast, blinken als Umriss.
+- In der Warpkammer genügt es jetzt, kurz stehen zu bleiben. Das beste Ziel ist schon ausgewählt.
+
+**Weniger zurücklaufen**
+- **Warptore:** Wo du einen Boss oder Nebenboss besiegst, bleibt ein Warptor stehen. Über ihm steht, wohin es führt, zum Beispiel „WEITER: EINGANGSHALLE“. Stell dich kurz hinein, dann reist du direkt dorthin. Zurück geht es genauso.
+- Auch nach einem Relikt erscheint ein Tor, wenn es mindestens zwei Räume spart.
+- **Blauer Pfeil:** Spart die Schnellreise mindestens drei Räume, zeigt der Wegweiser blau zur nächsten Warpkammer oder zum nächsten Warptor. Im Pausenmenü steht, wie viele Räume du sparst.
+- Der Wegweiser führt jetzt nur noch über den Hauptweg. Früher schickte er dich nach manchen Bossen erst zu Nebenbossen.
+- Gemessen: von der Gruft bis zu Medusa 4 Raumwechsel statt 10, vom Sonnenwächter bis zur Menschenfalle 4 statt 13.
+
+**Aufzüge**
+- Sie fahren ohne Ruckeln. Bild und Plattform bewegen sich jetzt gleichmäßig, auch auf 120-Hz-Bildschirmen. Gemessen: der Ruck im Bild sinkt von rund 12 auf höchstens 3 Punkte.
+
+**Tierlaute**
+- Das Fauchen ist weg. Panther, Hunde, Werwölfe und Bosse haben neue, tiefere Laute mit Atem und Kehle. Sie sind seltener zu hören.
+
+**Beim Testen ansehen**
+- Findest du Speicher- und Warpkammern jetzt schneller? Gute Stelle: Brunnenschacht, rechts.
+- Besieg einen Boss und stell dich in das Warptor. Musst du noch lange zurücklaufen? Wo?
+- Fahr mit den Aufzügen im Eisaufzug, Pumpenschacht und Himmelsaufzug. Ruckelt noch etwas?
+- Klingen die Gegner jetzt besser?
 
 ## 20261204-0245 – Absturz-Schutz für die Xbox
 

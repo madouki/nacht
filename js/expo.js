@@ -257,7 +257,7 @@ class Snapper extends Enemy {
     super.update(); this.st++;
     const p = W.player, dx = p.cx - this.cx;
     if (this.state === 'idle') {
-      if (this.st > 50 && Math.abs(dx) < 74 && Math.abs(p.feet - (this.y + this.h)) < 44 && p.alive) { this.face = Math.sign(dx) || this.face; this.state = 'open'; this.st = 0; Audio8.sfx('growl', this.cx); }
+      if (this.st > 50 && Math.abs(dx) < 74 && Math.abs(p.feet - (this.y + this.h)) < 44 && p.alive) { this.face = Math.sign(dx) || this.face; this.state = 'open'; this.st = 0; Audio8.sfx('page', this.cx, 0.66); }
     } else if (this.state === 'open' && this.st > 22) { this.state = 'bite'; this.st = 0; Audio8.sfx('chomp', this.cx); }
     else if (this.state === 'bite' && this.st > 16) { this.state = 'idle'; this.st = 0; }
     if (this.state === 'bite' && this.st > 1 && this.st < 12 && p.alive && Phys.overlap(this.head(), p)) p.hurt(this.dmg, this.cx);
@@ -358,7 +358,7 @@ class ManTrap extends Boss {
     this.x = ox; this.y = oy;
     if (ok && best) {
       const h = best.head; h.flash = 14; h.rdir = Math.sign(h.x - p.cx) || 1; W.sparks(best.x + best.w / 2, best.y + best.h / 2, 10);
-      if (h.st === 'stuck') { if (++h.bites >= 2) { h.st = 'back'; h.t = 0; h.recoil = 14; Audio8.sfx('growl', h.x); } } // nach zwei Treffern reißt er sich los
+      if (h.st === 'stuck') { if (++h.bites >= 2) { h.st = 'back'; h.t = 0; h.recoil = 14; Audio8.sfx('growl', h.x, 0.8); } } // nach zwei Treffern reißt er sich los
       else h.recoil = 12;
     }
     return ok;
@@ -391,7 +391,7 @@ class ManTrap extends Boss {
       else { this.go('roots'); }
     }
     if (this.state === 'roots') {
-      if (this.timer === 1) { Audio8.sfx('growl'); for (const h of this.heads) { h.open = 0.8; } }
+      if (this.timer === 1) { Audio8.sfx('growl', this.cx, 0.74); for (const h of this.heads) { h.open = 0.8; } }
       if (this.timer === 12 || this.timer === 40 || (half && this.timer === 68)) W.spawn(new ThornRoot(clamp(p.cx, this.ax + 16, this.ax + this.aw - 16), this.floor));
       if (this.timer > 110) this.go('idle');
     }
@@ -559,7 +559,7 @@ class ThirstyPlant extends Ent {
       this.look = p.cx < this.sx ? -1 : 1;
       this.open += ((near ? 0.55 + 0.4 * Math.sin(this.t * 0.25) : 0.12 + 0.06 * Math.sin(this.t * 0.05)) - this.open) * 0.2;
       if (near && p.limo) { p.limo = false; this.state = 'drink'; this.st = 0; Game.note('plantDrink'); }
-      else if (near && !this.noteCd) { Game.note('plantThirst'); Audio8.sfx('growl', this.sx); this.noteCd = 420; }
+      else if (near && !this.noteCd) { Game.note('plantThirst'); Audio8.sfx('growl', this.sx, 1.3); this.noteCd = 420; }
     } else if (this.state === 'drink') { // gierig trinken, dann ein gewaltiger Rülpser
       this.open = this.st < 70 ? 0.3 + 0.22 * Math.sin(this.st * 0.45) : Math.min(1, this.open + 0.1);
       if (this.st % 16 === 1 && this.st < 64) Audio8.sfx('glug', this.sx);

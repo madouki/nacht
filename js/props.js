@@ -99,8 +99,8 @@ class Elevator extends Ent {
     if (this.wait > 0) { this.wait--; return; }
     const dist = this.goal - this.y;
     if (!dist) { this.v = 0; return; }
-    const max = on || this.rode ? 3.4 : 6.5;
-    this.v = Math.min(max, this.v + 0.3, Math.max(0.8, Math.abs(dist) * 0.14));
+    const max = on || this.rode ? 4 : 7; // ganze Pixel je Bild: gleitet ohne Zittern
+    this.v = Math.min(max, this.v + 0.25, Math.max(1, Math.abs(dist) * 0.12));
     const ny = Math.abs(dist) <= this.v ? this.goal : this.y + Math.sign(dist) * this.v;
     this.dy = ny - this.y; this.y = ny;
   }
@@ -117,7 +117,7 @@ class Elevator extends Ent {
     return (Elevator.M = [m]);
   }
   draw(ctx) {
-    const sx = this.x - W.cam.x, sy = this.y - W.cam.y;
+    const sx = this.x - W.cam.x, sy = Math.round(this.y) - W.cam.y; // gerundet wie der Held, der darauf steht
     for (const ax of [5, 27]) { // Seile senkrecht nach oben (bleiben in der Tiefe der Schäkel)
       const [cx, cy] = PS2.projLocal(sx, sy, ax, 3, 11), x = Math.round(cx);
       ctx.fillStyle = '#3c3c3c'; ctx.fillRect(x, 0, 1, Math.round(cy)); ctx.fillStyle = '#6c6c6c';
@@ -1422,7 +1422,7 @@ class Portrait extends Ent {
     const px = W.player.cx - W.cam.x, near = this.rects.some(([X]) => Math.abs(px - (X + PORTRAITS.FW / 2)) < 46);
     this.glow = near ? Math.min(40, this.glow + 1) : Math.max(0, this.glow - 1);
     this.tear = this.glow > 24 ? Math.min(14, this.tear + 0.12) : Math.max(0, this.tear - 0.3);
-    if (this.glow === 25 && near) Audio8.sfx('growl', W.player.cx);
+    if (this.glow === 25 && near) Audio8.sfx('raunen', W.player.cx);
   }
   lights(L) { // die Augen schimmern im Dunkeln
     for (const [X, Y, v] of this.rects) { const red = v === 2 || this.glow > 20; for (const [ex, ey] of PORTRAITS.eyes) L.push({ x: X + ex + 3, y: Y + ey + 2, r: red ? 16 : 10, c: red ? [232, 30, 30] : [210, 200, 180], a: red ? 0.5 : 0.3 }); }
