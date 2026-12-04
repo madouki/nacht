@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261204-2004](#20261204-2004--sternprojektor-und-buntglas) – Sternprojektor und Buntglas
 - [20261204-1945](#20261204-1945--ein-orchester-für-das-schloss) – Ein Orchester für das Schloss
 - [20261204-1005](#20261204-1005--das-schloss-aus-gestohlenen-träumen) – Das Schloss aus gestohlenen Träumen
 - [20261204-0925](#20261204-0925--kammern-warptore-ruhige-aufzüge) – Kammern, Warptore, ruhige Aufzüge
@@ -116,6 +117,24 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261204-2004 – Sternprojektor und Buntglas
+
+**Neue Hintergründe**
+- Im Planetarium steht jetzt links ein großer Sternprojektor: zwei Kugeln voller Linsen, die einzeln funkeln. Falls der echte Himmel mal ausfällt.
+- In der Pendelhalle sind unten zwei neue Buntglasfenster. Die untere Wand war vorher an diesen Stellen leer.
+
+**Anzeige**
+- Oben rechts steht jetzt KARTE und daneben, wie viel Prozent des Schlosses du schon erkundet hast. Vorher stand dort eine Raumnummer wie STAGE 2-41.
+- Steigt der Wert, blinkt die Zahl kurz.
+- Das NEU-Schild an der Option MUSIKKLANG ist wieder weg.
+
+**Beim Testen ansehen**
+- Planetarium: Siehst du links den Projektor auf seinem Sockel? Funkeln die Linsen?
+- Pendelhalle: Passen die zwei neuen Fenster unten links und unten rechts zu den anderen?
+- Steigt die Zahl bei KARTE, wenn du neue Räume betrittst?
 
 ---
 

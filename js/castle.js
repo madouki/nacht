@@ -716,7 +716,7 @@ const Castle = (() => {
       .stair(1, 35, 18, 1)                                                             // Treppe vom linken Absatz hinauf
       .fill(19, 18, 38, 19, '#').fill(49, 18, 58, 19, '#').fill(71, 18, 93, 19, '#').fill(102, 18, 127, 19, '#') // obere Etage (Träger der Pendel)
       .cog(702 / 16, 283 / 16, 64, 4, 0.011).cog(1040 / 16, 283 / 16, 82, 4, 0.011).cog(1568 / 16, 283 / 16, 50, 4, 0.011) // Zahnrad-Riesenräder über den Lücken
-      .prop('pendglass', { list: [[16, 2, 0], [44, 2, 1], [84, 2, 2], [112, 2, 6], [40, 24, 5], [88, 24, 4]] }) // Rückwand aus Quadern mit den Figurenfenstern (oben vier, unten zwei neben dem Zifferblatt)
+      .prop('pendglass', { list: [[16, 2, 0], [44, 2, 1], [84, 2, 2], [112, 2, 6], [16, 24, 3], [40, 24, 5], [88, 24, 4], [112, 24, 7]] }) // Rückwand aus Quadern mit den Figurenfenstern (oben vier, unten vier – zwei davon neben dem Zifferblatt)
       .prop('gearworks', {}).prop('clockface', { x: 64, y: 26, r: 150 }) // Zifferblatt als Öffnung in der Wand, das ferne Zahnwerk scheint durch sein Milchglas
       .prop('gears', { list: [ // Räderwerk wie im Uhrturm unter dem Gewölbe der oberen Etage (dreht mit, nicht begehbar)
         { type: 'wheel', ax: 30 * 16, ay: 4 * 16, r: 48, v: 0.4, walk: false, post: false }, { type: 'wheel', mesh: 0, ang: 20, r: 32, walk: false, post: false },
@@ -5253,11 +5253,8 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
-    [[0, 1], 'chgFeuer7', [[34.6, 14.4, 3.8, 3.6]]],                      // Eingangshalle: das Traumfeuer (js/traum.js)
-    [[0, -1], 'chgSchlaf7', []], [[1, -1], 'chgSchlaf7', []], [[2, -1], 'chgSchlaf7', []], // Bosskammern: Nebelwand, danach erwacht der Schläfer
-    [['sun', -1], 'chgSchlaf7', []], [['expo', -1], 'chgSchlaf7', []],
-    [[0, 0], 'chgBot7', []], [[0, 2], 'chgBot7', []], [[1, 2], 'chgBot7', []], [[2, 1], 'chgBot7', []], // Bodenbotschaften
-    [['expo', 1], 'chgBot7', []], [['side', 'hotel'], 'chgBot7', []], [['side', 'kolosseum'], 'chgBot7', []],
+    [['side', 'planetarium'], 'chgProjektor8', [[10.5, 22, 7, 8]]],      // Planetarium: Sternprojektor als Kulisse (js/kulisse.js)
+    [['side', 'pendelhalle'], 'chgFenster8', []],                        // Pendelhalle: zwei Buntglasfenster mehr in der unteren Reihe (Parallaxe, darum ohne Rahmen)
   ];
   const recentEntry = (s, r) => { for (const e of RECENT) { const a = ref(e[0]); if (a && a.s === s && a.r === r) return e; } return null; };
   function recentNote(s, r) { const e = recentEntry(s, r); return e ? e[1] : null; }

@@ -1372,8 +1372,18 @@ const Game = {
       Font.draw(ctx, tr('hudTime'), boxCx - 13, 3, label, { align: 'right' });
       Font.draw(ctx, pad(W.time, 4), boxCx - 9, 3, W.time <= 30 && (W.frame & 16) ? '#fc7460' : val, { shadow: '#000' });
     }
-    Font.draw(ctx, tr('hudStage'), Wd - 35, 3, label, { align: 'right' });
-    Font.draw(ctx, pad(W.stage + 1, 1) + '-' + (W.roomIdx + 1), Wd - 30, 3, val, { shadow: '#000' });
+    if (Castle.on) { // Schloss: wie viel vom Schloss erkundet ist, statt der Stage-Nummer (die gilt nur in der Arcade); wächst der Wert, blinkt die Zahl kurz
+      if (!(this._mapCk-- > 0)) { // unter 10 % mit einer Nachkommastelle, sonst wäre am Anfang lange nur 0 % zu sehen
+        this._mapCk = 30; const v = +Castle.percent(), m = v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v);
+        if (this._mapPct !== undefined && m > this._mapPct) this._mapFx = 50; this._mapPct = m;
+      }
+      if (this._mapFx > 0) this._mapFx--;
+      Font.draw(ctx, tr('hudMap'), Wd - 35, 3, label, { align: 'right' });
+      Font.draw(ctx, (this._mapPct < 10 ? this._mapPct.toFixed(1) : this._mapPct) + '%', Wd - 30, 3, this._mapFx > 0 && (W.frame & 4) ? '#fce0a8' : val, { shadow: '#000' });
+    } else {
+      Font.draw(ctx, tr('hudStage'), Wd - 35, 3, label, { align: 'right' });
+      Font.draw(ctx, pad(W.stage + 1, 1) + '-' + (W.roomIdx + 1), Wd - 30, 3, val, { shadow: '#000' });
+    }
     const B = this.bars, ghostCols = ['#fcfcfc', '#f0d8c8', '#a88c80'];
     const bar = (y, v, cols, ghost = 0) => {
       R('#000', 51, y - 1, 65, 8);
@@ -1840,11 +1850,8 @@ const Game = {
       } else if (it.key === 'sfx') {
         for (let k = 0; k < 10; k++) { ctx.fillStyle = k < Options.sfx ? '#f8b800' : '#3c3c3c'; ctx.fillRect(cx + 54 + k * 6, y, 4, 7); }
       } else if (it.key === 'hdsfx') { val = Options.hdsfx ? '< HD >' : '< 8-BIT >'; good = Options.hdsfx; }
-      else if (it.key === 'hdmusic') { // neu: kleines NEU-Schild hinter dem Namen, wenn Platz ist
-        val = Options.hdmusic ? '< ' + tr('optOrch') + ' >' : '< 8-BIT >'; good = Options.hdmusic;
-        const tag = tr('secNew'), lx = cx - 108 + Font.width(tr(it.label)) + 5;
-        if (lx + Font.width(tag) < cx + 110 - Font.width(val) - 6) { ctx.fillStyle = '#2c9c4c'; ctx.fillRect(lx - 2, y - 2, Font.width(tag) + 4, 11); Font.draw(ctx, tag, lx, y, '#f8f8f8', { noFit: true }); }
-      } else if (it.key === 'lang') { val = '< ' + I18N.NAMES[Options.lang] + ' >'; good = true; }
+      else if (it.key === 'hdmusic') { val = Options.hdmusic ? '< ' + tr('optOrch') + ' >' : '< 8-BIT >'; good = Options.hdmusic; }
+      else if (it.key === 'lang') { val = '< ' + I18N.NAMES[Options.lang] + ' >'; good = true; }
       else if (it.key === 'bild') { val = '< ' + tr(this.bild === 'hd' ? 'bildHd' : this.bild === 'crt' ? 'bildCrt' : 'bildPixel') + ' >'; good = true; }
       else if (it.key === 'speed') { val = '< ' + Options.speed + ' % >'; good = Options.speed === 100; }
       else if (it.key === 'diag') { val = (Flug.list.length || tr('diagNone')) + ' >'; good = !Flug.list.length; }

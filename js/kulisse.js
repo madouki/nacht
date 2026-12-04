@@ -1,9 +1,9 @@
-// Kulissen (Blender: tools/blender/kulisse_bl.py → pack_kulisse.py → img/kulisse3d.png): große Stücke hinter der Spielebene für Räume,
+// Kulissen (Blender: tools/blender/kulisse_bl.py, kulisse2_bl.py, kulisse3_bl.py → pack_kulisse*.py → img/kulisse3d.png): große Stücke hinter der Spielebene für Räume,
 // die bisher leer wirkten. Sie stehen nur im Bild, haben keine Kollision und sind abgedunkelt, damit Held und Gegner vorn klar bleiben.
 // ROOMS: Raumschlüssel (Zusatzraum: sein Name, sonst 'Region:Raum') → Stücke [Art, Mitte x in Kacheln, Unterkante y in Kacheln ('f' = Boden), Optionen]
 'use strict';
 const Kulisse = (() => {
-  const MAP = {"teleskop":[0,0,176,144],"bohrer":[177,0,112,116],"palme":[0,145,88,112],"stuetze":[89,145,72,104],"schleuse":[162,145,88,88],"rohr":[0,258,112,84],"lore":[113,258,72,44],"orgel":[0,343,168,152],"gladiator":[169,343,96,136],"globus":[266,343,72,104],"eis":[0,496,116,92],"fluegel":[117,496,124,84],"sarkophag":[242,496,104,64]};
+  const MAP = {"teleskop":[0,0,176,144],"bohrer":[177,0,112,116],"palme":[0,145,88,112],"stuetze":[89,145,72,104],"schleuse":[162,145,88,88],"rohr":[0,258,112,84],"lore":[113,258,72,44],"orgel":[0,343,168,152],"gladiator":[169,343,96,136],"globus":[266,343,72,104],"eis":[0,496,116,92],"fluegel":[117,496,124,84],"sarkophag":[242,496,104,64],"projektor":[0,589,112,128]};
   const img = new Image(), C = {};
   let ready = false;
   img.onload = () => { ready = true; for (const k in C) delete C[k]; };
@@ -41,7 +41,11 @@ const Kulisse = (() => {
     theater: [['orgel', 101, 'f', { dim: 0.3 }]],
     'sun:0': [['orgel', 90, 'f', { dim: 0.3 }]],
     eiskeller: [['eis', 20, 'f', { dim: 0.14 }], ['eis', 53, 'f', { dim: 0.14, flip: 1 }]],
+    planetarium: [['projektor', 14, 'f', { dim: 0.18 }]],
   };
+  // Linsen der Sternkugeln im Projektor-Bild (x, y in Spielpixeln, aus kulisse3_bl.py): sie funkeln einzeln auf
+  const LENS = [91, 32, 84, 39, 77, 28, 85, 17, 98, 22, 97, 35, 73, 34, 74, 22, 82, 13, 94, 14, 103, 22, 103, 34, 94, 43, 82, 43,
+    22, 85, 13, 84, 17, 71, 31, 71, 35, 83, 24, 92, 10, 72, 20, 65, 32, 66, 39, 76, 38, 88, 28, 95, 16, 94, 9, 84];
   const floorAt = (col) => { const R = W.room; let r = R.h - 1; while (r > 0 && !Phys.solidTile(col, r)) r--; while (r > 0 && Phys.solidTile(col, r - 1)) r--; return r; }; // Oberkante des untersten Bodens (schwebende Brocken zählen nicht)
 
   class Stueck extends Ent {
@@ -57,6 +61,7 @@ const Kulisse = (() => {
       if (this.k === 'stuetze') L.push({ x: this.x - cx, y: this.fy - 64 - cy, r: 44 * fl, c: [252, 176, 84], a: 0.42 });
       else if (this.k === 'schleuse' && this.o.water) L.push({ x: this.x - cx, y: this.fy - 24 - cy, r: 40, c: [90, 170, 220], a: 0.2 });
       else if (this.k === 'teleskop') L.push({ x: this.x + 52 - cx, y: this.fy - 106 - cy, r: 42, c: [120, 190, 255], a: 0.2 });
+      else if (this.k === 'projektor') L.push({ x: this.x + (this.o.flip ? -32 : 32) - cx, y: this.fy - 100 - cy, r: 40 * fl, c: [150, 190, 255], a: 0.16 });
     }
     drawBack(ctx) {
       const cx = W.cam.x, cy = W.cam.y, t = this.t;
@@ -80,6 +85,13 @@ const Kulisse = (() => {
       } else if (this.k === 'rohr') { // Tropfen am Abfluss
         const dx = sx + (this.o.flip ? this.iw - 40 : 40), py = sy + 80 + ((t * 1.4 + this.x) % 70);
         if (((t + this.x) % 160) < 70) { ctx.fillStyle = 'rgba(170,220,250,0.8)'; ctx.fillRect(dx, Math.round(py), 1, 3); }
+      } else if (this.k === 'projektor') { // die Linsen der Sternkugeln funkeln einzeln auf, im Schnitt drei zugleich
+        for (let i = 0; i < LENS.length; i += 2) {
+          const ph = (t + i * 26) % 220; if (ph > 24) continue;
+          const a = Math.sin(ph / 24 * Math.PI), px = sx + (this.o.flip ? this.iw - LENS[i] : LENS[i]), py = sy + LENS[i + 1];
+          ctx.fillStyle = `rgba(232,240,255,${(0.85 * a).toFixed(2)})`; ctx.fillRect(px - 1, py, 3, 1); ctx.fillRect(px, py - 1, 1, 3);
+          if (a > 0.75) { ctx.fillRect(px - 3, py, 1, 1); ctx.fillRect(px + 3, py, 1, 1); ctx.fillRect(px, py - 3, 1, 1); ctx.fillRect(px, py + 3, 1, 1); }
+        }
       } else if (this.k === 'teleskop' && (t >> 3) % 12 === 0) { // Glanz auf der Linse
         ctx.fillStyle = 'rgba(232,246,255,0.9)'; ctx.fillRect(sx + 142, sy + 30, 7, 1); ctx.fillRect(sx + 145, sy + 27, 1, 7);
       }

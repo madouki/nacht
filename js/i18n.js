@@ -200,6 +200,7 @@ const I18N = (() => {
     // ---------------- HUD & Spiel ----------------
     hudScore: { de: 'SCORE', en: 'SCORE', fr: 'SCORE', es: 'PTS', ja: 'SCORE', zh: 'SCORE', it: 'PUNTI', ro: 'SCOR' },
     hudTime: { de: 'ZEIT', en: 'TIME', fr: 'TEMPS', es: 'TIEMPO', ja: 'TIME', zh: 'TIME', it: 'TEMPO', ro: 'TIMP' },
+    hudMap: { de: 'KARTE', en: 'MAP', fr: 'CARTE', es: 'MAPA', ja: 'MAP', zh: 'MAP', it: 'MAPPA', ro: 'HARTĂ' }, // Schloss: erkundeter Anteil oben rechts
     hudStage: { de: 'STAGE', en: 'STAGE', fr: 'NIV.', es: 'NIVEL', ja: 'STAGE', zh: 'STAGE', it: 'LIV.', ro: 'NIVEL' },
     hudPlayer: { de: 'SPIELER', en: 'PLAYER', fr: 'JOUEUR', es: 'JUGADOR', ja: 'PLAYER', zh: 'PLAYER', it: 'EROE', ro: 'EROU' },
     hudEnemy: { de: 'GEGNER', en: 'ENEMY', fr: 'ENNEMI', es: 'ENEMIGO', ja: 'ENEMY', zh: 'ENEMY', it: 'NEMICO', ro: 'INAMIC' },
@@ -2825,6 +2826,8 @@ const I18N = (() => {
     },
     chgFeuer7: { de: "TRAUMFEUER: RASTEN, SPEICHERN, ↑ REISEN", en: "DREAM FIRE: REST, SAVE, ↑ TRAVEL", fr: "FEU DE RÊVES : REPOS, SAUVEGARDE, ↑ VOYAGE", es: "FUEGO DE SUEÑOS: DESCANSO, GUARDAR, ↑ VIAJAR", ja: "夢の篝火：休息・セーブ・↑で移動", zh: "梦之火：休息、存档、↑旅行", it: "FUOCO DEI SOGNI: RIPOSO, SALVATAGGIO, ↑ VIAGGIO", ro: "FOCUL VISELOR: ODIHNĂ, SALVARE, ↑ CĂLĂTORIE" },
     chgSchlaf7: { de: "NEBEL VOR DEM BOSS. DANACH ERWACHT EIN SCHLÄFER", en: "FOG BEFORE THE BOSS. THEN A SLEEPER WAKES", fr: "BROUILLARD AVANT LE BOSS. PUIS UN DORMEUR S'ÉVEILLE", es: "NIEBLA ANTE EL JEFE. LUEGO DESPIERTA UN DURMIENTE", ja: "ボスの前に霧。倒すと眠り人が目覚める", zh: "首领前有迷雾。之后沉睡者会醒来", it: "NEBBIA PRIMA DEL BOSS. POI SI SVEGLIA UN DORMIENTE", ro: "CEAȚĂ ÎNAINTEA BOSSULUI. APOI SE TREZEȘTE UN ADORMIT" },
+    chgProjektor8: { de: "STERNPROJEKTOR – FALLS DER ECHTE HIMMEL AUSFÄLLT", en: "STAR PROJECTOR – IN CASE THE REAL SKY FAILS", fr: "PROJECTEUR D'ÉTOILES – SI LE VRAI CIEL TOMBE EN PANNE", es: "PROYECTOR DE ESTRELLAS – POR SI FALLA EL CIELO", ja: "星の投影機――本物の空が故障したときのために", zh: "星空投影仪——以防真正的天空出故障", it: "PROIETTORE DI STELLE – SE IL CIELO VERO SI GUASTA", ro: "PROIECTOR DE STELE – DACĂ SE STRICĂ CERUL ADEVĂRAT" },
+    chgFenster8: { de: "ZWEI NEUE BUNTGLASFENSTER UNTEN IN DER HALLE", en: "TWO NEW STAINED-GLASS WINDOWS DOWN BELOW", fr: "DEUX NOUVEAUX VITRAUX EN BAS DE LA SALLE", es: "DOS VIDRIERAS NUEVAS ABAJO EN LA SALA", ja: "ホール下段に新しいステンドグラスが二枚", zh: "大厅下层新增两扇彩色玻璃窗", it: "DUE NUOVE VETRATE IN BASSO NELLA SALA", ro: "DOUĂ VITRALII NOI ÎN PARTEA DE JOS A SĂLII" },
     chgBot7: { de: "BOTSCHAFT AM BODEN: ↑ = HILFREICH", en: "FLOOR MESSAGE: ↑ = HELPFUL", fr: "MESSAGE AU SOL : ↑ = UTILE", es: "MENSAJE EN EL SUELO: ↑ = ÚTIL", ja: "床のメッセージ：↑で評価", zh: "地上的留言：↑＝有用", it: "MESSAGGIO A TERRA: ↑ = UTILE", ro: "MESAJ PE JOS: ↑ = UTIL" },
     chgTiere: { de: "PANTHER UND CO.: NEUE TIERLAUTE", en: "PANTHERS AND FRIENDS: NEW ANIMAL SOUNDS", fr: "PANTHÈRES ET CIE : NOUVEAUX CRIS", es: "PANTERAS Y COMPAÑÍA: NUEVOS SONIDOS", ja: "豹たち：新しい鳴き声", zh: "黑豹等：全新的叫声", it: "PANTERE E CO.: NUOVI VERSI", ro: "PANTERE ȘI CO.: SUNETE NOI" },
     chgTor: { de: "KAMMERTOR: ROTES HERZ = SPEICHERN", en: "CHAMBER GATE: RED HEART = SAVE", fr: "PORTE DE CHAMBRE : CŒUR ROUGE = SAUVEGARDE", es: "PUERTA: CORAZÓN ROJO = GUARDAR", ja: "部屋の門：赤いハート＝セーブ", zh: "房间之门：红心＝存档", it: "PORTA: CUORE ROSSO = SALVATAGGIO", ro: "POARTĂ: INIMĂ ROȘIE = SALVARE" },
