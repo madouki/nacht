@@ -46,7 +46,8 @@ const Klang = (() => {
 
   let ac = null, w = null, dead = false, vars = null, seq = 0, flying = 0, bytes = 0;
   const bufs = Object.create(null), asked = Object.create(null), lastV = Object.create(null), open = new Map(), hi = [], lo = [], rooms = [];
-  const on = () => typeof Options === 'undefined' || Options.hdsfx !== false;
+  const on = () => (typeof Options === 'undefined' || Options.hdsfx !== false) && !(typeof Flug !== 'undefined' && Flug.stufe > 1);
+  const spar = () => typeof Speicher !== 'undefined' && Speicher.on(); // Xbox: höchstens drei Varianten je Geräusch, 32 statt 48 kHz – halb so viel Speicher, kaum zu hören
 
   function pump() { while (w && !dead && flying < 2) { const j = hi.shift() || lo.shift(); if (!j) return; flying++; open.set(++seq, j); w.postMessage(Object.assign({ id: seq }, j.msg)); } }
   function fail() { // Worker ausgefallen: alle wartenden Aufträge absagen (Räume bekommen dann den alten Hall, Geräusche die Synth-Fassung)
@@ -60,10 +61,10 @@ const Klang = (() => {
     w.onmessage = (e) => { const m = e.data, j = open.get(m.id); if (!j) return; open.delete(m.id); flying--; if (!m.fehler) j.done(m); else if (j.lost) j.lost(); pump(); };
     hi.push({ msg: { k: 'names' }, done: (m) => { vars = m.vars; preload(CORE); if (typeof W !== 'undefined' && W.ents) warm(W.ents); } }); pump();
   }
-  const job = (n, v) => ({ n, msg: { k: 'sfx', n, v, sr: Math.min(48000, ac.sampleRate) }, done: (m) => { const b = ac.createBuffer(1, m.data.length, m.rate); b.copyToChannel(m.data, 0); bytes += m.data.length * 4; (bufs[n] || (bufs[n] = [])).push(b); } });
+  const job = (n, v) => ({ n, msg: { k: 'sfx', n, v, sr: Math.min(spar() ? 32000 : 48000, ac.sampleRate) }, done: (m) => { const b = ac.createBuffer(1, m.data.length, m.rate); b.copyToChannel(m.data, 0); bytes += m.data.length * 4; (bufs[n] || (bufs[n] = [])).push(b); } });
   function preload(list) { // erst je eine Variante von allem, dann die übrigen
     if (!vars || dead) return; const neu = list.filter(n => vars[n] && !asked[n]); neu.forEach(n => { asked[n] = 1; });
-    for (let v = 0; v < 4; v++) neu.forEach(n => { if (v < vars[n]) lo.push(job(n, v)); }); pump();
+    for (let v = 0; v < (spar() ? 3 : 4); v++) neu.forEach(n => { if (v < vars[n]) lo.push(job(n, v)); }); pump();
   }
   function need(n) { // wird gerade gebraucht: nach vorn
     if (!asked[n]) { preload([n]); }

@@ -92,12 +92,21 @@ const Input = (() => {
     return out;
   }
 
-  // Dual-Rumble (Edge/Chrome mit Xbox-Controller). Stärke 0..1, Dauer in ms.
+  // Dual-Rumble (Edge/Chrome mit Xbox-Controller). Stärke 0..1, Dauer in ms. Gedrosselt: früher ging jeder Aufruf (bis zu Dutzende je
+  // Sekunde) als eigener Auftrag an den Browser. Jetzt höchstens einer je 110 ms, und eine schwächere unterbricht keine laufende Vibration.
+  let rumAt = -1e9, rumEnd = 0, rumPow = 0;
   function rumble(strong, weak, ms) {
+    if (typeof Flug !== 'undefined' && Flug.stufe > 0) return; // Schonmodus nach einem Absturz: keine Vibration
+    const now = performance.now(), pow = Math.max(strong, weak * 0.7);
+    if (now - rumAt < 110 || (now < rumEnd - 40 && pow <= rumPow + 0.04)) return;
     try {
       const p = activePad();
       const act = p && p.vibrationActuator;
-      if (act && act.playEffect) act.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {});
+      if (!act || !act.playEffect) return;
+      rumAt = now; rumEnd = now + ms; rumPow = pow;
+      if (typeof Flug !== 'undefined') Flug.spur('V');
+      const q = act.playEffect('dual-rumble', { startDelay: 0, duration: Math.min(1200, ms), strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) });
+      if (q && q.catch) q.catch(() => {});
     } catch (e) { /* nicht unterstützt */ }
   }
 

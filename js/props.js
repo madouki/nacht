@@ -1005,6 +1005,12 @@ class FallingChandelier extends Ent {
       if (++this.wt > 600) { this.lit = false; this.fade = Math.max(0, this.fade - 0.01); if (this.fade <= 0) this.dead = true; }
     }
   }
+  static chain() { // Kette als fertiges Bild (Glieder 2×2, abwechselnd hell und dunkel)
+    let c = FallingChandelier.chainC; if (c) return c;
+    c = FallingChandelier.chainC = Sprites.canvas(2, 384); const g = c.getContext('2d');
+    for (let yy = 0, k = 0; yy < 384; yy += 3, k++) { g.fillStyle = k % 2 ? '#3c3c48' : '#8c8898'; g.fillRect(0, yy, 2, 2); }
+    return c;
+  }
   crash(floorY) {
     this.y = floorY - this.h + 6; this.state = 'wreck'; this.wt = 0; this.vy = 0;
     W.shake = Math.max(W.shake, 12); Input.rumble(0.8, 0.6, 350);
@@ -1023,7 +1029,8 @@ class FallingChandelier extends Ent {
     const cx = W.cam.x, cy = W.cam.y, sh = this.state === 'warn' ? Math.round(Math.sin(this.wt * 1.7) * 1.5) : 0;
     const x = Math.round(this.x - cx) + sh, y = Math.round(this.y - cy);
     if (this.state === 'hang' || this.state === 'warn') { // Kette bis zur Decke
-      for (let yy = Math.round(this.ay - cy); yy < y - 6; yy += 3) { ctx.fillStyle = (yy >> 1) % 2 ? '#3c3c48' : '#8c8898'; ctx.fillRect(x + 21, yy, 2, 2); }
+      const top = Math.round(this.ay - cy), len = Math.ceil((y - 6 - top) / 3) * 3 - 1; // Streifen aus Gliedern, oben an der Decke beginnend
+      if (len > 0) { const ch = FallingChandelier.chain(), n = Math.min(len, ch.height); ctx.drawImage(ch, 0, 0, 2, n, x + 21, top, 2, n); }
     } else if (this.state === 'fall') { // gerissenes Kettenende
       for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? '#3c3c48' : '#8c8898'; ctx.fillRect(x + 21, y - 8 - k * 3, 2, 2); }
     }

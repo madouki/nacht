@@ -12,9 +12,15 @@ const XboxSafe = (() => {
   let lost = 0, reloading = false; const lostList = [];
   const recover = () => {
     if (on || reloading) return;
+    try { if (typeof Flug !== 'undefined') Flug.spur('G'); } catch (e) { /* weiter */ }
     try { const last = +sessionStorage.getItem('nachtmahr.gpuReload') || 0; if (Date.now() - last < 60000) return; sessionStorage.setItem('nachtmahr.gpuReload', String(Date.now())); } catch (e) { return; }
     reloading = true; try { if (typeof Flug !== 'undefined') Flug.mark('g'); } catch (e) { /* weiter */ }
-    setTimeout(() => { try { if (typeof Game !== 'undefined' && Game.saveResume) Game.saveResume(); } catch (e) { /* weiter */ } location.reload(); }, 300);
+    setTimeout(() => {
+      try { // mitten im Schloss: nach dem Neuladen ohne Titel am selben Ort weiter (js/boot.js, Game.init)
+        if (typeof Game !== 'undefined' && Game.saveResume) { Game.saveResume(); if (Castle.on && !['title', 'options', 'charsel', 'gameover', 'epilogue', 'results'].includes(Game.state)) sessionStorage.setItem('nachtmahr.weiter', String(Date.now())); }
+      } catch (e) { /* weiter */ }
+      location.reload();
+    }, 300);
   };
   if (typeof HTMLCanvasElement !== 'undefined') {
     const gc = HTMLCanvasElement.prototype.getContext;
@@ -30,5 +36,5 @@ const XboxSafe = (() => {
       return ctx;
     };
   }
-  return { on, lostList, get lost() { return lost; }, get reloading() { return reloading; } };
+  return { on, lostList, recover, get lost() { return lost; }, get reloading() { return reloading; } };
 })();

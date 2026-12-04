@@ -1453,11 +1453,16 @@ const Castle = (() => {
     ctx.fillRect(cx - r, top + r, r * 2, bottom - top - r);
   }
   // Winkelpfeil nach oben (dir -1) oder unten (dir 1) für Schächte, 13×7, mit dunkler Kante
+  const CHEV = new Map(); // Pfeile als fertige Bildchen (jeder kostete sonst 26–33 Zeichenbefehle je Bild)
+  function chevPic(key, w, h, paint) { let c = CHEV.get(key); if (!c) { c = Sprites.canvas(w, h); paint(c.getContext('2d')); CHEV.set(key, c); } return c; }
   function vchevron(ctx, cx, y, dir) {
-    for (const [col, o] of [['#1c1008', 1], ['#f8b800', 0]]) {
-      ctx.fillStyle = col;
-      for (let k = 0; k < 13; k++) { const d = 6 - Math.abs(k - 6); ctx.fillRect(cx - 6 + k + o, y + dir * d + o - (dir < 0 ? 2 : 0), 1, 3); }
-    }
+    const c = chevPic('v' + dir, 16, 24, (g) => {
+      for (const [col, o] of [['#1c1008', 1], ['#f8b800', 0]]) {
+        g.fillStyle = col;
+        for (let k = 0; k < 13; k++) { const d = 6 - Math.abs(k - 6); g.fillRect(1 + k + o, 12 + dir * d + o - (dir < 0 ? 2 : 0), 1, 3); }
+      }
+    });
+    ctx.drawImage(c, Math.round(cx) - 7, Math.round(y) - 12);
   }
   // Turmtür über der Treppe im Burghof (Schacht oben, door 'gate'): Mauerblock aus den Kacheln des Raums mit dunklem Rundbogen
   // und Fackelschein, darunter die Steinplatte des Absatzes – vor dem Torturm gezeichnet, der die Kacheln sonst verdeckt
@@ -1492,11 +1497,14 @@ const Castle = (() => {
   }
   // Winkelpfeil (7×13, drei Pixel stark, mit dunkler Kante) für Seitenausgänge; dir = 1 nach rechts, -1 nach links
   function chevron(ctx, x, y, dir) {
-    for (const [col, o] of [['#1c1008', 1], ['#f8b800', 0]]) {
-      ctx.fillStyle = col;
-      for (let k = 0; k < 13; k++) { const d = 6 - Math.abs(k - 6); ctx.fillRect(x + dir * d + o - (dir < 0 ? 2 : 0), y + k + o, 3, 1); }
-    }
-    ctx.fillStyle = '#fce0a8'; for (let k = 3; k < 10; k++) { const d = 6 - Math.abs(k - 6); ctx.fillRect(x + dir * d + (dir < 0 ? -2 : 2), y + k, 1, 1); } // Lichtkante
+    const c = chevPic('h' + dir, 24, 16, (g) => {
+      for (const [col, o] of [['#1c1008', 1], ['#f8b800', 0]]) {
+        g.fillStyle = col;
+        for (let k = 0; k < 13; k++) { const d = 6 - Math.abs(k - 6); g.fillRect(12 + dir * d + o - (dir < 0 ? 2 : 0), 1 + k + o, 3, 1); }
+      }
+      g.fillStyle = '#fce0a8'; for (let k = 3; k < 10; k++) { const d = 6 - Math.abs(k - 6); g.fillRect(12 + dir * d + (dir < 0 ? -2 : 2), 1 + k, 1, 1); } // Lichtkante
+    });
+    ctx.drawImage(c, Math.round(x) - 12, Math.round(y) - 1);
   }
   // Abkürzung: Ablauf des Öffnens in Bildern (Hebel kippt, Ketten rasseln, Flügel schwingen)
   const BOLT_SLIDE = 16, BOLT_SWING = 26, BOLT_END = 60, HATCH_DROP = 46;
@@ -4984,6 +4992,7 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
+    [[0, 1], 'chgHalle', []],                                             // Eingangshalle: viel weniger Last (Absturz-Schutz)
     [[0, 2], 'chgGlocke', [[11, 2, 3, 4]]],                               // Glockenturm: die Glocke läuten (js/wuerze.js, auch die folgenden)
     [[0, 3], 'chgLeuchter', [[21, 5, 3, 3]]],                             // Kronleuchter zum Kappen
     [[1, 4], 'chgLaterne', [[41.6, 7, 2, 4], [52, 7, 2, 4], [61, 7, 2, 4]]], // Grablaternen

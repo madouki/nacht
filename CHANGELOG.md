@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261204-0245](#20261204-0245--absturz-schutz-für-die-xbox) – Absturz-Schutz für die Xbox
 - [20261203-1506](#20261203-1506--das-schloss-kämpft-mit) – Das Schloss kämpft mit
 - [20261203-1416](#20261203-1416--stabiler-schärfer-schneller) – Stabiler, schärfer, schneller
 - [20261202-1709](#20261202-1709--neuer-klang-neue-splitter-der-lila-tentakel-in-3d) – Neuer Klang, neue Splitter, der lila Tentakel in 3D
@@ -114,6 +115,25 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261204-0245 – Absturz-Schutz für die Xbox
+
+**Haupthalle**
+- Beim Betreten der Halle bekam die Grafikkarte bisher rund 260.000 Zeichenbefehle auf einen Schlag. Jetzt sind es rund 19.000. Die Wände entstehen vorher im Arbeitsspeicher.
+- Blitz und Schlagschatten werden nur noch einmal je Einschlag gemalt, nicht mehr in jedem Bild neu. Auch Regen, Ketten und Pfeile brauchen weniger Befehle.
+- Der Controller vibriert auf der Xbox nicht mehr bei jedem Blitz. Alle anderen Vibrationen kommen einzeln statt im Dutzend.
+- Beim Betreten bereitet das Spiel nur noch ein Nachbargebiet vor. Vorher waren es drei.
+- Das Glühen und die Wasserspiegel müssen das fertige Bild nicht mehr von der Grafikkarte zurückholen.
+- Das Bild hinter dem HD-Bild wird auf der Xbox nicht mehr mitgezeichnet.
+
+**Falls es doch passiert**
+- Setzt die Grafikkarte aus, lädt das Spiel neu und macht von selbst an derselben Stelle weiter. Früher landete man im Titel.
+- Nach einem Absturz startet das Spiel im Schonmodus: kleineres HD-Bild, keine Vibration, keine Schlagschatten. Nach dem zweiten Absturz kommen dazu: Pixelbild, kein Glühen, alte Geräusche. Er endet nach drei Tagen, mit einer neuen Version oder mit LÖSCHEN unter Optionen → DIAGNOSE.
+- DIAGNOSE zeigt jetzt auch, was in den letzten Sekunden vor dem Absturz geschah.
+
+**Beim Testen ansehen**
+- Stürzt die Haupthalle noch ab? Nachstellen konnte ich den Absturz hier nicht. Wenn es wieder passiert, schick mir bitte, was unter Optionen → DIAGNOSE steht.
+- Tipp für die Xbox: Beende laufende Spiele ganz (Menü-Taste → Beenden), bevor du Edge öffnest. Hilft das, lag es am Speicher der Konsole.
 
 ## 20261203-1506 – Das Schloss kämpft mit
 

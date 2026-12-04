@@ -27,6 +27,7 @@ const W = {
     this.stage = stage; this.roomIdx = roomIdx;
     const def = Levels.STAGES[stage].rooms[roomIdx];
     Speicher.room(def); // was seit einigen Räumen niemand gebraucht hat, wird frei
+    if (typeof Flug !== 'undefined') Flug.spur('R', stage + ':' + roomIdx);
     this.room = { ...def, grid: def.grid.map(r => r.slice()) };
     if (typeof Mirror !== 'undefined') Mirror.reset(); // kein Spiegelbild aus dem vorigen Raum
     this.ents = []; this.platforms = []; this.boss = null; Duell.clear();
@@ -686,7 +687,9 @@ const W = {
     if (this.room.theme === 'courtyard') FX.updateFlock(View.w);
     if (this.room.theme in STORMY) FX.updateStorm(this.storm, View.w, () => {
       setTimeout(() => Audio8.sfx('thunder'), 150 + Math.random() * 700);
-      Input.rumble(0.35, 0.15, 450); this.shake = Math.max(this.shake, 4);
+      if (!View.lite) Input.rumble(0.35, 0.15, 450); // (Xbox: alle zwei Sekunden eine Vibration – lästig, und als Auslöser der Abstürze in der Halle im Verdacht)
+      if (typeof Flug !== 'undefined') Flug.spur('B');
+      this.shake = Math.max(this.shake, 4);
       if (this.room.theme === 'foyer' || this.room.bell) this.storm.cd = Math.min(this.storm.cd, 90 + Math.random() * 160); // in der Eingangshalle und im Glockenturm blitzt es öfter
     });
   },
@@ -856,18 +859,22 @@ const W = {
   },
   drawCastShadows(ctx) {
     const w = View.w;
-    if (!this.shC || this.shC.width !== w) this.shC = Sprites.canvas(w, 208);
+    if (typeof Flug !== 'undefined' && Flug.stufe > 0) return; // Schonmodus: ohne Schlagschatten
+    if (!this.shC || this.shC.width !== w) { this.shC = Sprites.canvas(w, 208); this.shBolt = null; }
     const c = this.shC, x = c.getContext('2d');
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, w, 208);
-    for (const k of ['prop', 'candle', 'enemy', 'boss']) for (const e of this.ents) if (e.kind === k && !e.dead) e.draw(x);
-    if (this.player.alive) this.player.draw(x, this.cam);
-    x.globalCompositeOperation = 'source-in'; x.fillStyle = '#04020a'; x.fillRect(0, 0, w, 208); x.globalCompositeOperation = 'source-over';
+    if (!View.lite || this.shBolt !== this.storm.bolt) { // Spar-Modus: die Schatten entstehen einmal je Blitz, nicht in jedem seiner Bilder
+      this.shBolt = this.storm.bolt; this.shX = this.cam.x; this.shY = this.cam.y;
+      x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, w, 208);
+      for (const k of ['prop', 'candle', 'enemy', 'boss']) for (const e of this.ents) if (e.kind === k && !e.dead) e.draw(x);
+      if (this.player.alive) this.player.draw(x, this.cam);
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = '#04020a'; x.fillRect(0, 0, w, 208); x.globalCompositeOperation = 'source-over';
+    }
     const px = this.player.cx - this.cam.x;
     let lx = px - 150, best = 1e9;
     for (const [wx, , ww] of this.stormWindows()) { const d = Math.abs(wx + ww / 2 - px); if (d < best) { best = d; lx = wx + ww / 2; } }
     ctx.save(); ctx.globalAlpha = 0.74;
     ctx.translate(lx, 250); ctx.scale(1.45, 1.45); ctx.translate(-lx, -250);
-    ctx.drawImage(c, 0, 0);
+    ctx.drawImage(c, this.shX - this.cam.x, this.shY - this.cam.y);
     ctx.restore();
   },
   drawStormShafts(ctx) { // Blitz: die Fenster werfen helle Lichtbahnen schräg in den Raum (Mittelpfosten als Schatten)
@@ -935,7 +942,7 @@ const W = {
     const bandBot = 32 + sy + S, bandTop = Math.max(32, bandBot - 28), bandH = bandBot - bandTop;
     if (bandH <= 0) return;
     const rc = this.reflCanvas && this.reflCanvas.width >= Wd && this.reflCanvas.height >= bandH ? this.reflCanvas
-      : (this.reflCanvas = Sprites.canvas(Math.max(Wd, 640), 32));
+      : (this.reflCanvas = Sprites.canvas(Math.max(Wd, 640), 128)); // 128 hoch, damit er auf der Grafikkarte liegt: ein kleiner Puffer im Arbeitsspeicher müsste die Leinwand jedes Mal zurücklesen
     const rx = rc.getContext('2d');
     rx.clearRect(0, 0, Wd, bandH);
     rx.drawImage(ctx.canvas, X + sx, bandTop, Wd, bandH, 0, 0, Wd, bandH);
@@ -1082,7 +1089,7 @@ const W = {
     const n2 = Math.round(38 * w / 256 * (View.lite ? 0.6 : 1)), sl = 0.45 + gust * 0.35;
     for (let i = 0; i < n2; i++) {
       const x = ((i * 97 + Math.floor(f * (4 + gust * 3))) % (w + 80) + w + 80) % (w + 80) - 40, y = ((i * 53 + f * 11) % 250) - 30;
-      for (let k = 0; k < 7; k++) ctx.fillRect(Math.round(x - k * sl), y + k, 1, 1);
+      for (let k = 0; k < 7;) { const X = Math.round(x - k * sl), k0 = k; do k++; while (k < 7 && Math.round(x - k * sl) === X); ctx.fillRect(X, y + k0, 1, k - k0); } // senkrechte Läufe am Stück
     }
     ctx.fillStyle = 'rgba(200,200,250,0.7)'; // Spritzer am Boden
     const gy = 176 - this.cam.y;

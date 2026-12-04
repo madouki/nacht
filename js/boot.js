@@ -451,7 +451,8 @@ function bootEngine(io) {
 }
 
 var Boot = (() => {
-  const B = { hold: true, cover: true, state: 'load', onExit: null, worker: false };
+  const B = { hold: true, cover: true, state: 'load', onExit: null, worker: false, weiter: false };
+  try { const t = +sessionStorage.getItem('nachtmahr.weiter') || 0; B.weiter = t > 0 && Date.now() - t < 90000; } catch (e) { /* privat */ } // Grafikkarte war weg (js/xbox.js): ohne Tastendruck weiter
   const el = document.getElementById('boot');
   if (!el || /[?&]noboot\b/.test(location.search)) { if (el) el.remove(); B.hold = B.cover = false; B.state = 'gone'; return B; }
   const cv = el.querySelector('canvas');
@@ -561,6 +562,7 @@ var Boot = (() => {
     }
     done = (!!jobs && !jobs.length) || (loaded && !gameReady() && performance.now() - loadT > 4000);
     send({ p: progress(), done });
+    if (B.state === 'ready' && B.weiter) { B.state = 'exit'; if (worker) send({ press: true }); else eng.press(); }
     if (B.state === 'ready' && navigator.getGamepads) for (const p of navigator.getGamepads()) if (p && p.buttons.some(b => b.pressed)) { press(); break; }
     if (worker) setTimeout(pump, 4); else requestAnimationFrame(pump);
   };

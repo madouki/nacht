@@ -129,6 +129,7 @@ const HdBild = (() => {
   function show() { // Rückfall: solange HD gewählt, aber nicht möglich ist, bekommt das Pixelbild dieselben Farben (Klasse crt, siehe index.html)
     if (cv) cv.style.display = live() ? 'block' : 'none';
     const s = document.getElementById('screen'); if (s && want) s.classList.toggle('crt', !live());
+    if (s) s.style.visibility = live() && typeof View !== 'undefined' && View.lite ? 'hidden' : ''; // das HD-Bild deckt es zu: der Browser muss es nicht auch noch auf den Schirm bringen
   }
 
   function pass(q, tex, tw, th, out, w, h, flip) {
@@ -154,11 +155,11 @@ const HdBild = (() => {
     if (!live() || !calm || dt <= 0 || dt > 250 || cpu > 12) return;
     winN++; if (dt > 24) winSlow++;
     if (winN < 240) return;
-    if (winSlow > 60) { level++; W = H = 0; sizeOut(); show(); console.info('[NACHTMAHR] HD-Bild: Stufe ' + level); }
+    if (winSlow > 60) { level++; W = H = 0; sizeOut(); show(); console.info('[NACHTMAHR] HD-Bild: Stufe ' + level); if (typeof Flug !== 'undefined') Flug.spur('H', level); }
     winN = winSlow = 0;
   }
   return {
-    set(v) { want = !!v && !/[?&]nohd\b/.test(hint); if (want) start(); if (want && level > 1) level = 1; winN = winSlow = 0; if (want && typeof Speicher !== 'undefined' && Speicher.tight && level < 1) level = 1; W = H = 0; sizeOut(); show(); return live(); },
+    set(v) { want = !!v && !/[?&]nohd\b/.test(hint); const st = typeof Flug !== 'undefined' ? Flug.stufe : 0; if (want && st < 2) start(); if (want && level > 1) level = 1; winN = winSlow = 0; if (want && typeof Speicher !== 'undefined' && Speicher.tight && level < 1) level = 1; if (st > 1) level = 2; W = H = 0; sizeOut(); show(); return live(); },
     resize(w, h) { cssW = w; cssH = h; if (cv) { cv.style.width = w + 'px'; cv.style.height = h + 'px'; } sizeOut(); },
     frame, watch,
     get on() { return live(); }, get canvas() { return cv; }, get frames() { return n; },

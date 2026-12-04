@@ -62,7 +62,10 @@ const Game = {
     this.debugStage = q.has('stage') ? clamp(parseInt(q.get('stage'), 10) - 1, 0, Levels.STAGES.length - 1) : null;
     this.debugRoom = q.has('room') ? Math.max(0, parseInt(q.get('room'), 10) - 1) : 0;
     this.toTitle();
-    if (window.Boot) Boot.onExit = () => { if (this.state === 'title' && !this.revealed) this.t = Math.max(this.t, 60); }; // Ladebildschirm blitzt weiß aus: Titel schlägt sofort ein
+    let goOn = false; try { const t = +sessionStorage.getItem('nachtmahr.weiter') || 0; sessionStorage.removeItem('nachtmahr.weiter'); goOn = t > 0 && Date.now() - t < 90000 && Castle.on && !!Castle.loadSave(false); } catch (e) { /* privat */ }
+    const resume = () => { if (!goOn) return false; goOn = false; this.castleContinue(); this.note('gpuBack'); return true; }; // Grafikkarte war weg: gleich an derselben Stelle weiter
+    if (window.Boot) Boot.onExit = () => { if (resume()) return; if (this.state === 'title' && !this.revealed) this.t = Math.max(this.t, 60); }; // Ladebildschirm blitzt weiß aus: Titel schlägt sofort ein
+    if (!window.Boot || !Boot.hold) resume();
     let acc = 0, last = performance.now();
     const seen = new Set();
     const loop = (now) => {
@@ -76,7 +79,8 @@ const Game = {
         if (!(window.Boot && Boot.cover)) { this.render(); HdBild.frame(this.canvas); HdBild.watch(now, performance.now() - t0, this.state === 'play' && !this.warming()); } // unter dem deckenden Ladebildschirm nicht zeichnen
       } catch (e) { // jeden Fehler nur einmal melden, Spiel läuft weiter statt einzufrieren
         const key = String(e && e.message);
-        if (!seen.has(key)) { seen.add(key); console.error('[NACHTMAHR]', e); }
+        if (!seen.has(key)) { seen.add(key); console.error('[NACHTMAHR]', e); Flug.spur('F', key.slice(0, 48)); }
+        try { this.canvas.width = this.canvas.width; this.ctx.imageSmoothingEnabled = false; } catch (e2) { /* weiter */ } // offene save()/clip() des abgebrochenen Bildes verwerfen
       }
       // Leistung beobachten: braucht ein Frame ~2 s lang im Schnitt über 11 ms → Spar-Modus (einmalig)
       if (!View.lite && n > 0) {
@@ -209,7 +213,7 @@ const Game = {
   // Spar-Modus: was der Zielraum an Bildern braucht, entsteht während der Blende (sie hält so lange dunkel, s. 'fade')
   fadeWarm() { this.fadeHold = 0; const t = this.fadeTo; if (t && Speicher.on() && t.s === W.stage) this.prewarmNear(t.s, t.r, false); },
   // Schloss-Modus: durch eine Tür (Rand, ↑-Tür, Ausgang) – Mosaik-Überblendung, dann castleEnter
-  castleGo(tg) { Audio8.sfx('door'); this.fadeTo = tg; this.fadeWarm(); this.go('fade'); },
+  castleGo(tg) { Audio8.sfx('door'); Flug.spur('T', tg.s + ':' + tg.r); this.fadeTo = tg; this.fadeWarm(); this.go('fade'); },
   castleEnter(tg) { // andere Region: Regionskarte wie ein Kapitelstart, sonst nur den Raum wechseln
     if (tg.s !== W.stage) { this.arrival = tg; this.startStage(tg.s, tg.r); this.arrival = null; return; }
     if (this.pendingView) this.applyView(this.pendingView);
@@ -1162,7 +1166,7 @@ const Game = {
     if (around && Castle.on && !Speicher.tight) {
       const next = Castle.doorsOf(s, r).map(d => d.to), f = Castle.forwardOf(s, r); if (f) next.push(f);
       const th = new Set(next.filter(t => t.s === s).map(t => rooms[t.r].theme)); th.delete(def.theme);
-      [...th].slice(0, 3).forEach(t => jobs.push(() => Tiles.build(t)));
+      [...th].slice(0, 1).forEach(t => jobs.push(() => Tiles.build(t))); // nur noch ein Nachbar (früher drei): weniger Arbeit auf einen Schlag, weniger Bilder auf Vorrat
       jobs.push(() => this.warmRoom());
     }
     this.warmJobs = jobs; this.warmTotal = jobs.length; this.warmDoneT = -1; this.warmFor = null;
@@ -1188,10 +1192,11 @@ const Game = {
   warming() { return !!(this.warmJobs && this.warmJobs.length); },
   // Vorbau-Schritte: pro gezeichnetem Bild so viele, wie in ~8 ms passen (mindestens einer) – nie mehrere schwere am Stück
   runWarm() {
+    if (this.state === 'play' && this.warming() && Speicher.on()) this.warmJobs = []; // Karte übersprungen: den Rest baut das Spiel bei Bedarf, sonst bliebe der Vorbau ewig liegen
     if (!this.warming() || this.state === 'play' || (this.state === 'card' && this.t < 2)) return; // die Karte mit dem Ladebalken erst zeigen
     const t0 = performance.now();
     do { try { this.warmJobs.shift()(); } catch (e) { console.warn(e); } } while (this.warmJobs.length && performance.now() - t0 < 8);
-    if (!this.warmJobs.length) { this.warmDoneT = this.t; if (this.warmFor !== null) (this.warmedStages || (this.warmedStages = new Set())).add(this.warmFor ?? W.stage); }
+    if (!this.warmJobs.length) { Flug.spur('P'); this.warmDoneT = this.t; if (this.warmFor !== null) (this.warmedStages || (this.warmedStages = new Set())).add(this.warmFor ?? W.stage); }
   },
   // erster Raum einmal unsichtbar zeichnen: alles, was sonst beim ersten Bild gebaut würde (Wald, Torhaus, Lichter …), ist danach fertig
   warmCtx() { const c = this.warmC && this.warmC.width === View.w ? this.warmC : (this.warmC = Sprites.canvas(View.w, 240)); return c.getContext('2d'); },
@@ -1576,7 +1581,7 @@ const Game = {
     lines.forEach(([l, c], i) => this.bootText(ctx, l, bx + 6, by + 4 + i * lh, i === 0 ? '#fce0a8' : /^#(a4e4fc|3cbcfc|58f898|00e8d8)$/i.test(c) ? '#fca070' : '#d0b8e0', '#000', 'left'));
     this.bootText(ctx, 'HI-SCORE ' + String(Math.max(this.hi, Scores.top())).padStart(6, '0'), 4, 3, '#8c7a9c', '#000', 'left'); // oben links, die Version oben rechts
     const pad = Input.padName;
-    const foot = Flug.crashed && t < 900 ? tr('flugNote') : !Audio8.ready() && t > 90 ? tr('soundOn') : pad ? tr('padReady', pad) : '© 1691  NACHTMAHR';
+    const foot = Flug.crashed && t < 900 ? (Flug.stufe && (t % 480) > 240 ? tr('flugSchon', Flug.stufe) : tr('flugNote')) : !Audio8.ready() && t > 90 ? tr('soundOn') : pad ? tr('padReady', pad) : '© 1691  NACHTMAHR';
     this.bootText(ctx, foot.replace('©', '(C)'), cx, 231, Flug.crashed && t < 900 ? '#fce0a8' : pad && Audio8.ready() ? '#fca070' : '#5c4a6c', '#000', 'center', View.w - 8);
     if (window.BUILD && View.w >= 320) this.bootText(ctx, 'V' + window.BUILD, View.w - 3, 3, '#3c3050', null, 'right'); // wie im Ladebildschirm oben rechts
     if (rv < 14) { ctx.fillStyle = `rgba(255,248,240,${Math.max(0, 0.9 - rv * 0.065)})`; ctx.fillRect(0, 0, View.w, 240); } // das Weiß des Ladebildschirms blendet aus
@@ -1830,13 +1835,19 @@ const Game = {
     const S = Speicher.stat, row = (y, a, b, c = '#a4e4fc') => { Font.draw(ctx, a, x, y, '#9c9c9c', { shadow: '#000' }); Font.draw(ctx, b, cx + 116, y, c, { align: 'right', shadow: '#000' }); };
     row(62, 'BUILD', String(window.BUILD || '-'));
     row(73, tr('optBild'), tr(this.bild === 'hd' ? 'bildHd' : this.bild === 'crt' ? 'bildCrt' : 'bildPixel') + (this.bild === 'hd' ? ' ' + HdBild.stat.toUpperCase() : ''), this.bild !== 'hd' || HdBild.on ? '#a4e4fc' : '#fca070');
-    row(84, tr('diagMode'), Speicher.on() ? (Speicher.tight ? tr('diagTight') : tr('on')) : tr('off'), Speicher.tight ? '#fca070' : '#58f898');
+    row(84, tr('diagMode'), Speicher.on() ? (Flug.stufe ? tr('diagSchon', Flug.stufe) : Speicher.tight ? tr('diagTight') : tr('on')) : tr('off'), Speicher.tight ? '#fca070' : '#58f898');
     row(95, tr('diagCare'), S.n + ' / ' + S.drops + ' / ' + Math.round(S.max * 10) / 10 + ' MS');
     row(106, tr('diagTime'), Math.floor(Flug.up / 60) + ':' + String(Flug.up % 60).padStart(2, '0') + ' / ' + Flug.rooms);
     const L = Flug.list;
     if (!L.length) Font.draw(ctx, tr('diagNone'), cx, 146, '#58f898', { align: 'center', shadow: '#000' });
     const COL = { x: '#fca070', g: '#f8d878' }, dot = (px, py, k) => { ctx.fillStyle = '#000'; ctx.fillRect(px - 1, py, 6, 6); ctx.fillStyle = COL[k] || COL.x; ctx.fillRect(px, py + 1, 4, 4); };
-    L.slice(0, 6).forEach((e, i) => { // Punkt in der Farbe der Art, Zeit, Raum, Spielzeit bis dahin
+    const q = L[0] && L[0].q, NAME = { R: tr('spurR'), T: tr('spurT'), B: tr('spurB'), V: tr('spurV'), P: tr('spurP'), W: tr('spurW'), F: tr('spurF'), G: tr('spurG'), H: 'HD' }, up = L[0] ? (L[0].u || 0) : 0;
+    if (q && q.length) { // was direkt vor dem letzten Vorfall geschah (jüngstes zuerst, Sekunden davor)
+      const tx = q.slice(-6).reverse().map(e => NAME[e[0]] + (e[3] > 1 ? ' X' + e[3] : '') + (e[2] && e[0] !== 'W' ? ' ' + String(e[2]).toUpperCase() : '') + ' -' + Math.max(0, Math.round((up - e[1]) * 10) / 10)).join(' · ');
+      const ls = []; let ln = ''; for (const w of tx.split(' · ')) { const t2 = ln ? ln + ' · ' + w : w; if (ln && Font.width(t2) > 232) { ls.push(ln); ln = w; } else ln = t2; } ls.push(ln);
+      ls.slice(0, 2).forEach((l, i) => Font.draw(ctx, l, x, 172 + i * 9, '#fce0a8', { shadow: '#000', fit: 232 }));
+    }
+    L.slice(0, q && q.length ? 4 : 6).forEach((e, i) => { // Punkt in der Farbe der Art, Zeit, Raum, Spielzeit bis dahin
       const t = new Date(e.t), two = (n) => String(n).padStart(2, '0'), y = 120 + i * 12;
       dot(x, y + 1, e.k);
       Font.draw(ctx, two(t.getDate()) + '.' + two(t.getMonth() + 1) + '. ' + two(t.getHours()) + ':' + two(t.getMinutes()), x + 10, y, '#d0b8e0', { shadow: '#000' });

@@ -9,7 +9,10 @@ const Tiles = (() => {
   let seed = 1;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const ri = (a, b) => a + Math.floor(rand() * (b - a + 1));
-  const C = (w, h) => { const c = Sprites.canvas(w, h); if (own && w * h > 4096) own.add(c); return c; };
+  // Spar-Modus: beim Bau eines Gebiets malt der Rechner die Kulissen im Arbeitsspeicher (bis 220.000 einzelne Punkte je Wand). Früher
+  // ging jeder davon als Zeichenbefehl an die Grafikkarte – beim Betreten der Eingangshalle fast 300.000 auf einen Schlag.
+  const CPU2 = { willReadFrequently: true };
+  const C = (w, h) => { const c = Sprites.canvas(w, h); if (own && w * h > 4096) { own.add(c); if (w * h > 65536 && Speicher.on()) c.getContext('2d', CPU2); } return c; };
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
   const bay = (x, y) => BAY[(y & 3) * 4 + (x & 3)];
   function px(x, c, X, Y, w = 1, h = 1) { x.fillStyle = c; x.fillRect(X, Y, w, h); }
@@ -2516,7 +2519,7 @@ const Tiles = (() => {
     const w = View.w, n = View.lite ? 50 : 90;
     for (let i = 0; i < n; i++) {
       const sx = (i * 97 + frame * 3.1) % (w + 60) - 30, sy = ((i * 53 + frame * 9.5) % 260) - 30, len = 6 + (i % 3) * 3;
-      for (let k = 0; k < len; k++) ctx.fillRect(Math.round(sx - k * 0.35), Math.round(sy + k), 1, 1);
+      for (let k = 0; k < len;) { const X = Math.round(sx - k * 0.35), k0 = k; do k++; while (k < len && Math.round(sx - k * 0.35) === X); ctx.fillRect(X, Math.round(sy + k0), 1, k - k0); } // senkrechte Läufe am Stück
     }
   }
 

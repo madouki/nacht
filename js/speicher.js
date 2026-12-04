@@ -33,7 +33,9 @@ const Speicher = (() => {
   function wash(c) { // true = umgefüllt
     const w = c.width, h = c.height; if (w < 2 || h < 2 || c.isConnected) return false;
     const x = c.getContext('2d'); if (!x || (x.isContextLost && x.isContextLost())) return false;
-    const t0 = performance.now(), t = scratch(w * h > BIG), m = x.getTransform(), dash = x.getLineDash(), st = [];
+    const at = w * h > BIG && x.getContextAttributes ? x.getContextAttributes() : null, gpu = w * h > BIG && !(at && at.willReadFrequently); // große Kulissen liegen im Spar-Modus im Arbeitsspeicher (js/tiles.js)
+    if (w * h > BIG && typeof Flug !== 'undefined') Flug.spur('W', w + 'x' + h);
+    const t0 = performance.now(), t = scratch(gpu), m = x.getTransform(), dash = x.getLineDash(), st = [];
     for (let i = 0; i < KEEP.length; i++) { const v = x[KEEP[i]]; if (v !== base[i]) st.push(i, v); }
     t.c.width = w; t.c.height = h; t.x.globalCompositeOperation = 'copy'; t.x.drawImage(c, 0, 0);
     c.width = 0; c.height = 0; c.width = w; c.height = h; // erst 0: gleiche Maße allein geben nichts frei
