@@ -107,10 +107,10 @@ const Castle = (() => {
     } catch (e) { /* privat */ }
   }
   const dropResume = () => { try { localStorage.removeItem(RESUME_KEY); } catch (e) { /* privat */ } };
-  function writeSave(c) {
+  function writeSave(c, place) { // place: eigener Ort (Traumfeuer), sonst die Kammer
     const p = W.player;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, s: S()[c.s].id, r: c.r, place: { x: c.x, y: c.y, chamber: 'save' },
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, s: S()[c.s].id, r: c.r, place: place || { x: c.x, y: c.y, chamber: 'save' },
         hero: Options.character, hearts: p.hearts, sub: p.sub, whip: p.whip, score: W.score, lives: W.lives, at: Date.now(),
         lv: rpg.lv, exp: rpg.exp, kills: rpg.kills, frames: rpg.frames }));
       return true;
@@ -2538,6 +2538,7 @@ const Castle = (() => {
     if (boss[key] && s < S().length - 1 && !Rausch.on) W.room.arena = null; // Bossarena: Boss besiegt, der Raum ist frei (außer im Bossrausch)
     if (mini[key] && !Rausch.on) W.miniDone[s + ':' + r] = true;
     W.ents = W.ents.filter(e => !(e instanceof CastleDoor) && !(e instanceof BoltLever) && !(e instanceof CastleChamber) && !(e instanceof CastleNPC) && !(e instanceof CastleLoot) && !(e instanceof CastleGrate) && !(e instanceof CastleDecor) && !(e instanceof Puppet));
+    if (hasTraum()) W.ents = W.ents.filter(e => !(e instanceof Traum.Feuer) && !(e instanceof Traum.Nebel) && !(e instanceof Traum.Botschaft));
     if (def.decor) W.ents.unshift(new CastleDecor(def.decor)); // Blender-Modelle ganz hinten (vor Türen und Figuren)
     for (const [x, y] of def.puppets || []) W.spawn(new Puppet(x, y)); // Puppen im Bahnhof
     W.ents = W.ents.filter(e => !(e instanceof CastleWater) && !(e instanceof Jelly));
@@ -2565,7 +2566,9 @@ const Castle = (() => {
       flag.curse = 1; save();
       Game.note('castleCurse'); announceGoal(260); W.flash = 10; W.shake = Math.max(W.shake, 14); Audio8.sfx('roar'); Audio8.sfx('thunder'); Input.rumble(0.8, 0.6, 600);
     }
-    spawnNpcs(s, r); roomT = 0; if (typeof Kapelle !== 'undefined') Kapelle.enter(); // Knochenkapelle (js/kapelle.js) // Figuren der Geschichte (nach dem Fluch: der zweite Held wartet schon im Burghof)
+    if (hasTraum() && S()[s].id === 0 && r === 1) Traum.SLEEP.forEach((id, i) => { if (actDone(i + 1) && !flag['fire_' + id]) { flag['fire_' + id] = 1; save(); } }); // Erwachte sitzen jetzt am Traumfeuer
+    spawnNpcs(s, r); roomT = 0; if (typeof Kapelle !== 'undefined') Kapelle.enter();
+    if (hasTraum() && !Rausch.on) Traum.enter(R => same(ref(R), s, r), def); // Traumfeuer, Bodenbotschaften, Nebel vor dem Boss (js/traum.js) // Knochenkapelle (js/kapelle.js) // Figuren der Geschichte (nach dem Fluch: der zweite Held wartet schon im Burghof)
     spawnFinds(s, r); // Einzelstücke der Ausrüstung
     markNew(s, r, def); // neu in dieser Ausgabe: Band und Rahmen (Abschnittswahl: immer)
     hpSeen.clear(); applyHp(W.player); // neuer Raum: Gegner des alten zählen nicht als besiegt
@@ -2660,6 +2663,7 @@ const Castle = (() => {
     if (gear('regen') && rpg.frames % 240 === 0 && hero.alive && hero.hp < hero.maxHp) { hero.hp = Math.min(hero.maxHp, hero.hp + 1); W.popup(hero.cx, hero.y - 6, '+10', '#d81830'); }
     if (!has('jump2')) W.player.canDouble = false; // ohne Rabenfeder kein Doppelsprung
     goalTick(); achTick(); // Wegweiser- und Urkunden-Einblendungen
+    if (hasTraum()) Traum.tick(); // nach dem Akt-Boss: der Schläfer erwacht
     let dirty = false;
     const set = seen[key] || (seen[key] = new Set()), i = c.y * c.cw + c.x;
     if (!set.has(i)) { set.add(i); dirty = true; }
@@ -2700,7 +2704,8 @@ const Castle = (() => {
       if (!(e instanceof CastleNPC) || e.go || !p.onGround || Math.abs(p.feet - (e.y + e.h)) > 16) continue;
       const dx = Math.abs(p.cx - e.cx), fresh = !beatDone(e.b);
       if (e.b.who === 'gramo') { if (dx < 18 && P.up) { push = 0; openShop('gramo'); Game.go('shop'); Audio8.sfx('select'); return; } continue; } // Grammophon
-      if ((fresh && dx < (e.b.reach || 48) && roomT > (e.b.wait || 40)) || (!fresh && dx < (e.b.reach ? e.b.reach - 20 : 18) && P.up)) { push = 0; startTalk(e, !fresh); return; }
+      if (e.rise > 0) continue; // erscheint gerade (Schläfer)
+      if ((fresh && !e.b.quiet && dx < (e.b.reach || 48) && roomT > (e.b.wait || 40)) || ((!fresh || e.b.quiet) && dx < (e.b.reach ? e.b.reach - 20 : 18) && P.up)) { push = 0; startTalk(e, !fresh); return; } // leise Szene (am Traumfeuer): nur mit ↑
     }
     for (const c of chambersOf(s, r)) { // Speicherkammer: hineingehen = speichern; Warpkammer: betreten schaltet frei, ↑ reist
       const at = atChamber(c, p);
@@ -2783,7 +2788,8 @@ const Castle = (() => {
   }
   function spawnReturnGate() { // liefert den Platz [Mitte, Füße], wenn dort fester ebener Boden ist (dann darf das Portal bleiben)
     const p = W.player; if (!p || W.ents.some(e => e instanceof ReturnGate && !e.dead)) return null;
-    const free = (x) => !W.ents.some(e => (e instanceof CastleDoor || e instanceof CastleChamber || e instanceof RelicStone) && !e.dead && Math.abs(e.cx - x) < 30); // nicht auf eine Tür stellen
+    const sleepX = BEATS.filter(b => isDreamer(b.who) && same(ref(b.at[0]), W.stage, W.roomIdx)).map(b => b.at[1] * T + 8); // hier erwacht gleich ein Schläfer
+    const free = (x) => !W.ents.some(e => (e instanceof CastleDoor || e instanceof CastleChamber || e instanceof RelicStone) && !e.dead && Math.abs(e.cx - x) < 30) && !sleepX.some(q => Math.abs(q - x) < 40); // nicht auf eine Tür stellen
     const ground = (x) => { const tx = Math.floor(x / T); let ty = Math.floor((p.feet - 1) / T); for (let k = 0; k < 14; k++, ty++) if (Phys.solidTile(tx, ty)) return k ? ty : -1; return -1; };
     const flat = (x) => { const ty = ground(x); return ty > 3 && [x - 10, x + 10].every(c => { const a = Math.floor(c / T); return Phys.solidTile(a, ty) && !Phys.solidTile(a, ty - 1) && !Phys.solidTile(a, ty - 2); }); };
     const cand = [-30, 30, -62, 62, -94, 94, -126, 126].map(d => clamp(p.cx + d * (p.face > 0 ? 1 : -1), 28, W.room.w * T - 28));
@@ -2806,6 +2812,7 @@ const Castle = (() => {
     const s = W.stage;
     if (s >= S().length - 1) return false; // der Graf: Abspann wie gewohnt
     boss[roomKey(s, W.roomIdx)] = 1; save();
+    { const w = actOf(s, W.roomIdx); if (w >= 1 && w <= 5 && hasTraum()) Traum.wake(w); } // sein Albtraum ist vorbei: der Schläfer wacht auf
     bossReward(tierOf(s, W.roomIdx) * 2000);
     W.cleared = false; W.arenaOn = false; W.camLock = false; W.arenaW = 0; W.camEase = 1; W.boss = null; W.room.arena = null;
     W.ents = W.ents.filter(e => !(e instanceof CastleDoor));
@@ -3968,6 +3975,66 @@ const Castle = (() => {
     if (statusPage === 5) mahrInput(P);
     if (statusPage === 4 && (P.up || P.down)) { ach.sel = clamp(ach.sel + (P.down ? 1 : -1), 0, ACH.length - 1); Audio8.sfx('select'); }
     if (statusPage === 2 && (P.up || P.down)) { beasts.sel = clamp(beasts.sel + (P.down ? 1 : -1), 0, BEASTS.length - 1); Audio8.sfx('select'); }
+    if (statusPage === 3) taskInput(P);
+  }
+  // Statusseite AUFGABEN: oben der Hauptweg (Akte I–VI, ihre Schläfer, das nächste Ziel), darunter freiwillige Nebenaufgaben –
+  // offene Aufträge und die vier nächsten Nebenbosse. ↑↓ wählt, Sprung verfolgt: dann führt der Wegweiser dorthin.
+  const tasks = { sel: 0 }, taskMemo = { f: -1, tk: '', list: [] };
+  function sideTasks() { // [{ id, name, where, prog, q }]
+    if (taskMemo.f === rpg.frames && taskMemo.tk === (flag.track || '')) return taskMemo.list;
+    const out = [], here = W.stage + ':' + W.roomIdx, mins = [];
+    for (const q of QUESTS) if (questState(q) === 'open') out.push({ id: 'q_' + q.id, name: tr('quest_' + q.id), where: tr('questFrom', tr(NPC_NAME[q.who])), prog: q.items.filter(id => inv[id]).length + '/' + q.items.length, q });
+    for (const b of sideBosses()) {
+      if (sideDone(b) || (b.d.waterLine !== undefined && !rel('diver'))) continue;
+      const h = hopsFrom(b.s + ':' + b.r, true)[here];
+      if (h !== undefined || flag.track === 'm' + b.id) mins.push({ b, sc: tierOf(b.s, b.r) * 100 + (h ?? 99) + (flag.track === 'm' + b.id ? -1e4 : 0) });
+    }
+    mins.sort((a, b) => a.sc - b.sc);
+    for (const { b } of mins.slice(0, 4)) out.push({ id: 'm' + b.id, name: tr(MINI_NAME[b.id]), where: b.d.label || '', prog: '*'.repeat(tierOf(b.s, b.r)) });
+    taskMemo.f = rpg.frames; taskMemo.tk = flag.track || ''; taskMemo.list = out;
+    return out;
+  }
+  function taskInput(P) {
+    const L = sideTasks();
+    if (P.up || P.down) { tasks.sel = clamp(tasks.sel + (P.down ? 1 : -1), 0, Math.max(0, L.length - 1)); Audio8.sfx('select'); }
+    if (P.jump && L.length) {
+      const o = L[clamp(tasks.sel, 0, L.length - 1)];
+      if (flag.track === o.id) { delete flag.track; say(tr('taskBack'), ''); } else { flag.track = o.id; say(tr('taskToast'), o.name); announceGoal(200); }
+      save(); taskMemo.f = -1; Audio8.sfx('select');
+    }
+  }
+  function drawTasks(ctx, t) {
+    const cx = View.cx, lx = cx - Math.min(150, View.w / 2 - 14), rx = cx + Math.min(150, View.w / 2 - 14), ROM = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+    Font.draw(ctx, tr('taskMain'), lx, 32, '#f8b800', { shadow: '#000' });
+    const sp = Math.min(48, (rx - lx) / 6), x0 = cx - sp * 3;
+    let cur = 0; for (let w = 1; w <= 6 && !cur; w++) if (!(w < 6 ? actDone(w) : flag.cleared)) cur = w;
+    for (let w = 1; w <= 6; w++) { // je Akt: Nummer, der Schläfer (wach: hell, sonst schlafend dunkel), Haken
+      const x = Math.round(x0 + (w - 0.5) * sp), done = w < 6 ? actDone(w) : !!flag.cleared, id = hasTraum() && Traum.SLEEP[w - 1], c = id && Traum.C[id + (done && t % 150 < 10 ? 1 : 0)];
+      if (w === cur && (t >> 4) & 1) { ctx.fillStyle = 'rgba(248,184,0,0.18)'; ctx.fillRect(x - sp / 2 + 2, 41, sp - 4, 44); }
+      Font.draw(ctx, I18N.cjk ? '一二三四五六'[w - 1] : ROM[w - 1], x, 43, done ? '#58f898' : w === cur ? '#fcfcfc' : '#8c8c9c', { align: 'center', shadow: '#000' });
+      if (c) { ctx.save(); ctx.globalAlpha = done ? 1 : 0.28; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, x - 10, 53, 20, 24); ctx.restore(); }
+      else { ctx.fillStyle = done ? '#fc6c88' : '#4c2434'; ctx.fillRect(x - 5, 62, 10, 3); for (const k of [-5, -1, 3]) ctx.fillRect(x + k, 58, 2, 4); } // Akt VI: die Krone des Grafen
+      if (done) Font.draw(ctx, '✓', x + 6, 72, '#58f898', { shadow: '#000' });
+    }
+    const g = mainGoal();
+    if (g) { Font.draw(ctx, goalText(g), cx, 88, '#fcfcfc', { align: 'center', shadow: '#000', fit: rx - lx }); Font.draw(ctx, whereText(g), cx, 98, '#8c9cc8', { align: 'center', fit: rx - lx }); }
+    Font.draw(ctx, tr('taskSide'), lx, 114, '#c8a0fc', { shadow: '#000' });
+    const L = sideTasks();
+    if (!L.length) { wrap(tr('taskTip'), rx - lx).slice(0, 2).forEach((l, i) => Font.draw(ctx, l, cx, 140 + i * 11, '#7c7c8c', { align: 'center' })); return; }
+    tasks.sel = clamp(tasks.sel, 0, L.length - 1);
+    const N = 5, top = clamp(tasks.sel - 2, 0, Math.max(0, L.length - N));
+    L.slice(top, top + N).forEach((o, i) => {
+      const y = 126 + i * 18, on = top + i === tasks.sel, tracked = flag.track === o.id;
+      if (on) { ctx.fillStyle = 'rgba(176,128,252,0.18)'; ctx.fillRect(lx - 4, y - 2, rx - lx + 8, 18); if ((t >> 4) & 1) Sprites.draw(ctx, Sprites.S.heartS, lx - 12, y); }
+      const right = tracked ? '◆ ' + tr('taskTrack') : o.prog, rw = Font.width(right) + 6;
+      Font.draw(ctx, o.name, lx, y, tracked ? '#8ce4fc' : on ? '#fcfcfc' : '#f8d878', { shadow: '#000', fit: rx - lx - rw });
+      Font.draw(ctx, right, rx, y, tracked ? '#8ce4fc' : '#b0a080', { align: 'right', shadow: '#000' });
+      let wx = lx + 8;
+      if (o.q) for (const id of o.q.items) { if (inv[id]) itemIcon(ctx, id, wx, y + 7); else { ctx.fillStyle = '#2c2c3c'; ctx.fillRect(wx, y + 7, 8, 8); } wx += 10; }
+      Font.draw(ctx, o.where, wx + 2, y + 8, '#7c7c8c', { fit: rx - wx - 2 });
+    });
+    if (top > 0) Font.draw(ctx, '▲', rx + 6, 126, '#7c7c8c');
+    if (top + N < L.length) Font.draw(ctx, '▼', rx + 6, 200, '#7c7c8c');
   }
   function drawQuests(ctx, t) { // Auftragsbuch: Name, Auftraggeber, Stücke (gefundene farbig), erledigt
     const cx = View.cx, lx = cx - Math.min(130, View.w / 2 - 16), rx = cx + Math.min(130, View.w / 2 - 16), NPC = { lib: 'npcLib', conc: 'npcConcierge', pris: 'npcPrisoner', cook: 'npcCook', clock: 'npcClock' };
@@ -4018,7 +4085,7 @@ const Castle = (() => {
     const w = View.w, cx = View.cx, p = W.player, v = values();
     if (statusPage === 1) { panel(ctx, tr('spellTitle'), '#7cdcfc'); drawSpells(ctx); Font.draw(ctx, tr('statusHelp'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
     if (statusPage === 2) { panel(ctx, tr('beastTitle'), '#9c6cfc'); drawBeasts(ctx, t); Font.draw(ctx, tr('statusHelp'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
-    if (statusPage === 3) { panel(ctx, tr('questTitle'), '#f8b800'); drawQuests(ctx, t); Font.draw(ctx, tr('statusHelp'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
+    if (statusPage === 3) { panel(ctx, tr('taskTitle'), '#f8b800'); drawTasks(ctx, t); Font.draw(ctx, tr(sideTasks().length ? 'taskHelp' : 'statusHelp'), cx, 222, '#7c7c8c', { align: 'center', fit: View.w - 16 }); return; }
     if (statusPage === 4) { panel(ctx, tr('achTitle'), '#f8d878'); drawAch(ctx, t); Font.draw(ctx, tr('statusHelp'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
     if (statusPage === 6) { panel(ctx, tr('bountyTitle'), '#f8b800'); drawBounties(ctx, t); Font.draw(ctx, tr('statusHelp'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
     if (statusPage === 5) { panel(ctx, tr('mahrTitle'), '#b080fc'); drawMahre(ctx, t); Font.draw(ctx, tr(t % 420 < 240 ? 'mahrHelp' : 'mahrSwap'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
@@ -4198,22 +4265,32 @@ const Castle = (() => {
   // ---------------- Wegweiser: was als Nächstes, und wo ----------------
   // Ziele in der empfohlenen Reihenfolge; das erste unerledigte ist das nächste. at = Kartenziel ([Raum], 'arena' | x, y).
   const bossDone = (R) => { const a = ref(R); return !!(a && boss[roomKey(a.s, a.r)]); };
+  // Akte I–VI: der Boss am Ende jedes Hauptflügels. Akt 1–5 sind die Albträume der fünf Schläfer (js/traum.js), Akt 6 der Graf.
+  const ACTS = [[0, -1], [1, -1], [2, -1], ['sun', -1], ['expo', -1], [3, -1]];
+  const actDone = (w) => w >= 1 && w <= ACTS.length && bossDone(ACTS[w - 1]);
+  const actOf = (s, r) => { for (let w = 1; w <= ACTS.length; w++) if (same(ref(ACTS[w - 1]), s, r)) return w; return 0; };
+  const hasTraum = () => typeof Traum !== 'undefined';
+  const isDreamer = (who) => hasTraum() && Traum.isSleeper(who);
+  const dreamers = () => (hasTraum() ? Traum.awake().length : 0);
+  const fireAt = (w) => actDone(w) && hasTraum() && !!flag['fire_' + Traum.SLEEP[w - 1]];
+  const dreamName = (w) => (hasTraum() && w >= 1 && w <= 7 && on ? tr('dream' + w) : ''); // Untertitel der Flügel: wessen Traum ist das?
   const bossName = (id) => { const s = sIdx(id); return s < 0 ? '' : tr(S()[s].bossKey); };
+  const bossAcc = (id) => { const n = bossName(id); return Options.lang === 'de' ? n.replace(/^DER KRAKE$/, 'DEN KRAKEN').replace(/^DER /, 'DEN ') : n; }; // „BESIEGE DEN SONNENWÄCHTER“
   const GOALS = [
     { done: () => rel('jump2'), verb: 'castleGoalFind', obj: () => tr('relic_jump2'), where: 'whereKolo', at: [['side', 'kolosseum'], 81, 10] },
-    { done: () => bossDone([0, -1]), verb: 'castleGoalBeat', obj: () => bossName(0), where: 'whereHall', at: [[0, -1], 'arena'] },
+    { done: () => bossDone([0, -1]), verb: 'castleGoalBeat', obj: () => bossAcc(0), where: 'whereHall', at: [[0, -1], 'arena'] },
     { done: () => rel('dash'), verb: 'castleGoalFind', obj: () => tr('relic_dash'), where: 'whereHall', at: [[0, -1], 'arena'] },
     { done: () => rel('ring'), verb: 'castleGoalFind', obj: () => tr('relic_ring'), where: 'whereIce', at: [[1, 2], 12, 10] },
-    { done: () => bossDone([1, -1]), verb: 'castleGoalBeat', obj: () => bossName(1), where: 'whereCrypt', at: [[1, -1], 'arena'] },
+    { done: () => bossDone([1, -1]), verb: 'castleGoalBeat', obj: () => bossAcc(1), where: 'whereCrypt', at: [[1, -1], 'arena'] },
     { done: () => rel('wall'), verb: 'castleGoalFind', obj: () => tr('relic_wall'), where: 'whereCrypt', at: [[1, -1], 'arena'] },
-    { done: () => bossDone([2, -1]), verb: 'castleGoalBeat', obj: () => bossName(2), where: 'whereGallery', at: [[2, -1], 'arena'] },
+    { done: () => bossDone([2, -1]), verb: 'castleGoalBeat', obj: () => bossAcc(2), where: 'whereGallery', at: [[2, -1], 'arena'] },
     { done: () => rel('breaker'), verb: 'castleGoalFind', obj: () => tr('relic_breaker'), where: 'whereGallery', at: [[2, -1], 'arena'] },
-    { done: () => bossDone(['sun', -1]), verb: 'castleGoalBeat', obj: () => bossName('sun'), where: 'whereRoof', at: [['sun', -1], 'arena'] },
+    { done: () => bossDone(['sun', -1]), verb: 'castleGoalBeat', obj: () => bossAcc('sun'), where: 'whereRoof', at: [['sun', -1], 'arena'] },
     { done: () => rel('bat'), verb: 'castleGoalFind', obj: () => tr('relic_bat'), where: 'whereRoof', at: [['sun', -1], 'arena'] },
-    { done: () => bossDone(['expo', -1]), verb: 'castleGoalBeat', obj: () => bossName('expo'), where: 'whereDome', at: [['expo', -1], 'arena'] },
+    { done: () => bossDone(['expo', -1]), verb: 'castleGoalBeat', obj: () => bossAcc('expo'), where: 'whereDome', at: [['expo', -1], 'arena'] },
     { done: () => rel('mist'), verb: 'castleGoalFind', obj: () => tr('relic_mist'), where: 'whereDome', at: [['expo', -1], 'arena'] },
     { done: () => S().some((st, s) => st.id === 3 && layout(s).some(r => seen[r.key] && seen[r.key].size)), verb: 'castleGoalGate', obj: () => '', where: 'whereSeal', at: [[0, 1], SEAL.x, SEAL.y] },
-    { done: () => false, verb: 'castleGoalBeat', obj: () => bossName(3), where: 'whereThrone', at: [[3, -1], 'arena'] },
+    { done: () => false, verb: 'castleGoalBeat', obj: () => bossAcc(3), where: 'whereThrone', at: [[3, -1], 'arena'] },
   ];
   const mainGoal = () => GOALS.find(g => !g.done()) || null;
   // Nebenbosse (Zusatzräume mit .mini) und die Wolfsgestalt sind freiwillig: der Wegweiser führt nur den Hauptweg entlang (seit
@@ -4267,7 +4344,27 @@ const Castle = (() => {
     }
     return (m.g = best);
   }
-  const goal = () => mainGoal() || sideGoal();
+  // Verfolgte Nebenaufgabe (Statusseite AUFGABEN, flag.track): 'm<Boss>' oder 'q_<Auftrag>'. Erledigt: zurück zum Hauptweg.
+  const NPC_NAME = { lib: 'npcLib', conc: 'npcConcierge', pris: 'npcPrisoner', cook: 'npcCook', clock: 'npcClock', buerger: 'npcBuerger' };
+  const placeOf = (R) => { const a = ref(R); return a ? placeName(a.s, a.r) : ''; };
+  function questGoal(q) { // nächstes fehlendes Stück (Fundort), sonst zurück zum Auftraggeber
+    for (const id of q.items) {
+      if (inv[id]) continue;
+      const f = FINDS.find(x => x[1] === id) || MINI_LOOT.find(x => x[1] === id);
+      if (f) return { id: 'q_' + q.id + ':' + id, done: () => !!inv[id] || questState(q) === 'done', verb: 'castleGoalQuest', obj: () => tr('quest_' + q.id), whereRaw: placeOf(f[0]), at: [f[0], f[2], f[3]] };
+    }
+    const e = BEATS.find(b => b.id === q.end);
+    return e ? { id: 'q_' + q.id + ':end', done: () => questState(q) === 'done', verb: 'taskReturn', obj: () => tr(NPC_NAME[q.who]), whereRaw: placeOf(e.at[0]), at: [e.at[0], e.at[1], e.at[2]] } : null;
+  }
+  function trackGoal() {
+    const tk = flag.track; if (!tk) return null;
+    let g = null;
+    if (tk[0] === 'm') { const b = sideBosses().find(x => 'm' + x.id === tk); if (b && !sideDone(b)) g = sideGoalOf(b); }
+    else if (tk.startsWith('q_')) { const q = QUESTS.find(x => 'q_' + x.id === tk); if (q && questState(q) !== 'done') g = questGoal(q); }
+    if (!g) { delete flag.track; save(); taskMemo.f = -1; say(tr('taskBack'), '', 'gold', 260); announceGoal(170); } // geschafft (oder nicht mehr da)
+    return g;
+  }
+  const goal = () => trackGoal() || mainGoal() || sideGoal();
   const whereText = (g) => (g.whereRaw !== undefined ? g.whereRaw : tr(g.where));
   const bossTally = () => { // [besiegt, alle]: Hauptbosse (Arenen) und Nebenbosse
     let n = 0, all = 0;
@@ -4587,8 +4684,24 @@ const Castle = (() => {
     { id: 'buergerq2', who: 'buerger', at: [['side', 'umland_dorf'], 34, 10], when: () => questHas(QUESTS[5]) || !!flag.story_buergerq2, gold: 5000, take: QUESTS[5].items },
     { id: 'eulalia', who: 'eulalia', at: [['side', 'umland_dorf'], 51, 10], when: () => true },                          // Wetterhexe Eulalia Zunder vor ihrem Turm
     { id: 'eulalia2', who: 'eulalia', at: [['side', 'umland_dorf'], 51, 10], when: () => !!flag.story_buergerq2, give: 'book_donner' }, // ... nach der Krone: das Donnerwort
+    // Das Schloss aus gestohlenen Träumen (js/traum.js): nach jedem Akt-Boss erwacht sein Schläfer in der Bosskammer und erzählt
+    // seinen Traum; danach sitzt er am Traumfeuer der Eingangshalle (dort leise: nur ↑). Ritter Wachholder wacht dort seit 1591.
+    { id: 'wake1', who: 'turm', at: [[0, -1], 86, 10], when: () => actDone(1), leave: true, wait: 50 },        // Große Halle: Türmerin Gisa
+    { id: 'wake2', who: 'brunnen', at: [[1, -1], 78, 10], when: () => actDone(2), leave: true, wait: 50 },     // Gruft: Brunnenbauer Urs
+    { id: 'wake3', who: 'bild', at: [[2, -1], 78, 10], when: () => actDone(3), leave: true, wait: 50 },        // Marmorgalerie: Bildhauerin Petra
+    { id: 'wake4', who: 'bau', at: [['sun', -1], 28, 10], when: () => actDone(4), leave: true, wait: 50 },     // Dach: Baumeister Lux
+    { id: 'wake5', who: 'garten', at: [['expo', -1], 28, 10], when: () => actDone(5), leave: true, wait: 50 }, // Menschenfalle: Gärtnerin Flora
+    { id: 'wake1', who: 'turm', at: [[0, 1], 31, 17], when: () => fireAt(1), quiet: true },                    // ... und am Traumfeuer
+    { id: 'wake2', who: 'brunnen', at: [[0, 1], 28, 17], when: () => fireAt(2), quiet: true },
+    { id: 'wake3', who: 'bild', at: [[0, 1], 43, 17], when: () => fireAt(3), quiet: true },
+    { id: 'wake4', who: 'bau', at: [[0, 1], 45, 17], when: () => fireAt(4), quiet: true },
+    { id: 'wake5', who: 'garten', at: [[0, 1], 26, 17], when: () => fireAt(5), quiet: true },
+    { id: 'wach', who: 'wach', at: [[0, 1], 33, 17], when: () => true, reach: 40 },                             // Ritter Wachholder am Traumfeuer
+    { id: 'wach2', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 1, quiet: true },
+    { id: 'wach3', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 3, quiet: true },
+    { id: 'wach5', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 5, quiet: true },
   ];
-  const WHO = ['ally', 'lib', 'tent', 'pris', 'conc', 'gramo', 'speed', 'bones', 'chick', 'barber', 'carto', 'clerk', 'cook', 'bell', 'guide', 'clock', 'kuester', 'wirtin', 'buerger', 'eulalia'], VOICE = { ally: 'A', lib: 'L', tent: 'T', pris: 'P', conc: 'C', speed: 'S', bones: 'B', chick: 'W', barber: 'F', carto: 'M', clerk: 'O', cook: 'E', bell: 'N', guide: 'G', clock: 'U', kuester: 'R', wirtin: 'Q', buerger: 'Y', eulalia: 'Z' }; // K ist Kaspar vorbehalten (startTalk)
+  const WHO = ['ally', 'lib', 'tent', 'pris', 'conc', 'gramo', 'speed', 'bones', 'chick', 'barber', 'carto', 'clerk', 'cook', 'bell', 'guide', 'clock', 'kuester', 'wirtin', 'buerger', 'eulalia', 'turm', 'brunnen', 'bild', 'bau', 'garten', 'wach'], VOICE = { ally: 'A', lib: 'L', tent: 'T', pris: 'P', conc: 'C', speed: 'S', bones: 'B', chick: 'W', barber: 'F', carto: 'M', clerk: 'O', cook: 'E', bell: 'N', guide: 'G', clock: 'U', kuester: 'R', wirtin: 'Q', buerger: 'Y', eulalia: 'Z', turm: '1', brunnen: '2', bild: '3', bau: '4', garten: '5', wach: '6' }; // K ist Kaspar vorbehalten (startTalk); Ziffern: die Schläfer und Wachholder
   const allyId = () => { const ids = HEROES.list.map(d => d.id), i = Math.max(0, ids.indexOf(Options.character)); return ids[(i + 1) % ids.length]; };
   const beatDone = (b) => b.lines === false || !!flag['story_' + b.id];
   function beatNow(who) { let b = null; for (const x of BEATS) if (x.who === who && x.when()) b = x; return b; }
@@ -4835,7 +4948,8 @@ const Castle = (() => {
     R(0, -30 + bob, 1, 1, '#1c1c24'); R(3, -30 + bob, 1, 1, '#1c1c24'); R(0, -28 + bob, 3, 1, '#a84848');                         // Augen, Lächeln
   }
   const EGG = { speed: drawSpeedGhost, bones: drawBones, chick: drawChicken, barber: drawBarber, carto: drawCarto, clerk: drawClerk, cook: drawCook, bell: drawBellRinger, guide: drawMountainGuide, clock: drawClockmaker, kuester: drawKuester, wirtin: drawWirtin, buerger: drawBuerger, eulalia: drawEulalia }; // Figur je Sprecher
-  const EGG_OF = { S: 'speed', B: 'bones', W: 'chick', F: 'barber', M: 'carto', O: 'clerk', E: 'cook', N: 'bell', G: 'guide', U: 'clock', R: 'kuester', Q: 'wirtin', Y: 'buerger', Z: 'eulalia' };
+  const EGG_OF = { S: 'speed', B: 'bones', W: 'chick', F: 'barber', M: 'carto', O: 'clerk', E: 'cook', N: 'bell', G: 'guide', U: 'clock', R: 'kuester', Q: 'wirtin', Y: 'buerger', Z: 'eulalia', 1: 'turm', 2: 'brunnen', 3: 'bild', 4: 'bau', 5: 'garten', 6: 'wach' };
+  if (typeof Traum !== 'undefined') Object.assign(EGG, Traum.FIG); // Schläfer und Wachholder (Blender, img/traum3d.png)
   const noseOf = (npc) => { if (!talk || talk.npc !== npc) return 0; const pg = talk.pages[talk.i]; return pg && pg.lie ? Math.min(9, (Game.t - (talk.lieAt || 0)) * 0.35) : 0; };
   // Kammern im Hotel: Sternlampe (Speichern) und Aufzug (Schnellreise) statt Steinnische – Blender-Modelle
   function drawHotelChamber(ch, ctx) {
@@ -4898,9 +5012,15 @@ const Castle = (() => {
     if (!edge && Math.abs(p.cx - d.cx) < 14 && Math.abs(p.feet - (d.y + d.h)) < 8) Font.draw(ctx, '↑', cx - 2, y - (outside ? 24 : 12) + Math.round(Math.sin(t * 0.12) * 2), '#fcfcfc', { shadow: '#000' });
   }
   class CastleNPC extends Ent {
-    constructor(b) { super(b.at[1] * T, (b.at[2] + 1) * T - 30, 16, 30); this.kind = 'prop'; this.b = b; this.face = -1; this.go = 0; this.walk = 0; }
+    constructor(b) { super(b.at[1] * T, (b.at[2] + 1) * T - 30, 16, 30); this.kind = 'prop'; this.b = b; this.face = -1; this.go = 0; this.walk = 0; this.rise = 0; }
+    fade() { return this.rise > 0 ? 1 - this.rise / 70 : this.go ? clamp(1 - this.t / 40, 0, 1) : 1; } // Schläfer: blendet ein bzw. löst sich in Traumlicht auf
     update() {
       this.t++;
+      if (this.rise > 0) { this.rise--; if (this.rise % 4 === 0) W.spawn(new Particle(this.cx + rnd(-8, 8), this.y + this.h - rnd(0, 40), rnd(-0.2, 0.2), rnd(-0.9, -0.2), this.rise % 8 ? Traum.COL[this.b.who] : '#fcfcfc', 36, 1, 0)); }
+      if (this.go && isDreamer(this.b.who)) { // geht ans Traumfeuer: löst sich in Traumlicht auf
+        if (this.t % 3 === 0) W.spawn(new Particle(this.cx + rnd(-8, 8), this.y + this.h - rnd(0, 44), rnd(-0.3, 0.3), rnd(-1.3, -0.4), this.t % 2 ? Traum.COL[this.b.who] : '#fcfcfc', 40, 1, 0));
+        if (this.t > 44) this.dead = true; return;
+      }
       if (this.go) { this.x += 1.6 * this.go; this.walk++; if (this.t > 36) this.dead = true; return; } // geht davon und verschwindet in den Schatten
       const p = W.player; if (p && this.b.who !== 'gramo') this.face = p.cx < this.cx ? -1 : 1;
       if (this.b.who === 'gramo' && Audio8.current !== 'hotel' && RECORDS.includes(Audio8.current) && this.t % 24 === 0) { // Noten steigen aus dem Trichter
@@ -4912,6 +5032,7 @@ const Castle = (() => {
     lightUp(L, cx, cy) {
       if (W.boss && W.boss.shoo && W.arenaOn) return;
       if (this.b.who === 'conc') { const l = k3pt('desk', 1, this.cx, this.y + this.h); L.push({ x: l.x - cx, y: l.y - cy, r: 36, c: [140, 252, 160], a: 0.2 }); } // grüne Tresenlampe
+      if (hasTraum() && Traum.COL[this.b.who]) { const v = parseInt(Traum.COL[this.b.who].slice(1), 16); L.push({ x: this.cx - cx, y: this.y - cy + 4, r: 34 + Math.sin(this.t * 0.05) * 2, c: [v >> 16, (v >> 8) & 255, v & 255], a: 0.2 * this.fade() }); return; } // Schläfer: Schein in der Farbe ihres Traums
       const hd = ['conc', 'wirtin', 'buerger', 'eulalia', 'kuester', 'bell', 'guide', 'clock', 'bones', 'barber', 'carto', 'cook', 'lib', 'pris', 'speed', 'clerk', 'chick', 'tent'].includes(this.b.who); // Blender-Figuren sind schon beleuchtet: nur ein schwacher, warmer Schein (sonst überstrahlen Glatzen und Schädel)
       L.push({ x: this.cx - cx, y: this.y - cy + (hd ? 18 : 10), r: 30 + Math.sin(this.t * 0.05) * 2, c: this.b.who === 'tent' ? [170, 110, 230] : hd ? [252, 210, 160] : this.b.who === 'gramo' ? [252, 200, 130] : [190, 200, 255], a: hd ? 0.14 : 0.4 });
     }
@@ -4925,18 +5046,26 @@ const Castle = (() => {
         drawConcierge(ctx, Math.round(this.cx - cam.x), Math.round(feet - cam.y) - 4, this.t, this.face < 0, noseOf(this));
         k3draw(ctx, 'desk', this.cx, feet);
       } else if (this.b.who === 'gramo') k3draw(ctx, 'gramo', this.cx, feet);
-      else if (EGG[this.b.who]) EGG[this.b.who](ctx, Math.round(this.cx - cam.x), Math.round(feet - cam.y), this.t, this.face < 0);
+      else if (EGG[this.b.who]) { const f = this.fade(); if (f < 1) ctx.globalAlpha = f; EGG[this.b.who](ctx, Math.round(this.cx - cam.x), Math.round(feet - cam.y), this.t, this.face < 0); ctx.globalAlpha = 1; }
       else {
         const H = HEROES.get(allyId()), spr = this.go ? H.walk[Math.floor(this.walk / 5) % 8] : H.idle[Math.floor(this.t / 40) % 2];
         if (this.go) ctx.globalAlpha = clamp(1 - (this.t - 10) / 26, 0, 1);
         Sprites.draw(ctx, spr, this.cx - 8 - (spr.mx || 0) - cam.x, Math.round(feet - spr.h - cam.y), this.go ? this.go < 0 : this.face < 0);
         ctx.globalAlpha = 1;
       }
-      if (this.go || (talk && talk.npc === this)) return;
-      const p = W.player, bx = Math.round(this.cx - cam.x) - 2, by = Math.round(this.y - cam.y) - (this.b.who === 'tent' ? 25 : 14) + Math.round(Math.sin(this.t * 0.12) * 2);
+      if (this.go || this.rise > 0 || (talk && talk.npc === this)) return;
+      const p = W.player, bx = Math.round(this.cx - cam.x) - 2, by = Math.round(this.y - cam.y) - (this.b.who === 'tent' ? 25 : hasTraum() && Traum.COL[this.b.who] ? 30 : 14) + Math.round(Math.sin(this.t * 0.12) * 2);
       if (!beatDone(this.b)) Font.draw(ctx, '!', bx, by, '#f8b800', { shadow: '#000' }); // Neues zu erzählen
       else if (Math.abs(p.cx - this.cx) < 18 && Math.abs(p.feet - feet) < 12) Font.draw(ctx, '↑', bx, by, '#fcfcfc', { shadow: '#000' });
     }
+  }
+  function sleeperHere(id) { // die Figur dieses Schläfers im Raum (sonst gleich hinstellen, wenn seine Szene hier spielt)
+    let n = W.ents.find(e => e instanceof CastleNPC && !e.dead && !e.go && e.b.who === id);
+    if (!n) { const b = beatNow(id); if (b && same(ref(b.at[0]), W.stage, W.roomIdx) && !(b.leave && beatDone(b))) n = W.spawn(new CastleNPC(b)); }
+    return n || null;
+  }
+  function fireSave() { // Traumfeuer: speichert wie eine Speicherkammer, Ort neben dem Feuer
+    const F = Traum.FIRE; return writeSave({ s: W.stage, r: W.roomIdx }, { px: F.x - 24, feet: F.y, face: 1, chamber: 'save' });
   }
   function spawnNpcs(s, r) {
     for (const who of WHO) {
@@ -4967,9 +5096,12 @@ const Castle = (() => {
     if (!pg.lines) { pg.lines = wrap(pg.text, talkBox().w - 62); pg.len = pg.lines.reduce((n, l) => n + [...l].length, 0); }
     return pg;
   }
+  const DREAM_AT = { meet: 4, lib: 5, seals: 1 }; // nach dieser Seite kommen die Traum-Seiten (story_<id>Dream)
   function startTalk(npc, again) {
     const b = npc.b, ally = HEROES.def(allyId()).name, hero = HEROES.def(Options.character).name;
-    const raw = again ? VOICE[b.who] + ':' + tr('story_' + (b.again || b.id) + 'Again') : tr('story_' + b.id);
+    let raw = again ? VOICE[b.who] + ':' + tr('story_' + (b.again || b.id) + 'Again') : tr('story_' + b.id);
+    const da = DREAM_AT[b.id], dr = !again && da !== undefined && hasTraum() && tr('story_' + b.id + 'Dream'); // die Geschichte der gestohlenen Träume
+    if (Array.isArray(raw) && Array.isArray(dr)) raw = [...raw.slice(0, da), ...dr, ...raw.slice(da)];
     const pages = (Array.isArray(raw) ? raw : [raw]).filter(s => s[0] !== 'K' || Options.character === 'kaspar')
       .map(s => ({ who: s[0] === 'K' ? 'H' : s[0], lie: s[2] === '~', text: s.slice(s[2] === '~' ? 3 : 2).replace(/\{0\}/g, ally).replace(/\{1\}/g, hero) })); // ~ = gelogen (die Nase wächst)
     const p = W.player;
@@ -5022,7 +5154,7 @@ const Castle = (() => {
     else if (who === 'T') { ctx.translate(x + 18, y + (TENT.ok() ? 73 : 80)); ctx.scale(2, 2); drawTentacle(ctx, 0, 0, t, false); }
     else if (who === 'P') { ctx.translate(x + 20, y + 66); ctx.scale(2, 2); drawPrisoner(ctx, 0, 0, t, false); }
     else if (who === 'C') { ctx.translate(x + 18, y + 70); ctx.scale(2, 2); drawConcierge(ctx, 0, 0, t, false, talk ? noseOf(talk.npc) : 0); }
-    else if (EGG_OF[who]) { const lift = { S: 66, B: 74, W: 54, F: 70, M: 70, O: 70, E: 74 , N: 70 , G: 74 , U: 70 , R: 74, Q: 74, Y: 74, Z: 76 }[who]; ctx.translate(x + 18, y + lift); ctx.scale(2, 2); EGG[EGG_OF[who]](ctx, 0, 0, t, false); }
+    else if (EGG_OF[who]) { const lift = { S: 66, B: 74, W: 54, F: 70, M: 70, O: 70, E: 74 , N: 70 , G: 74 , U: 70 , R: 74, Q: 74, Y: 74, Z: 76, 1: 74, 2: 74, 3: 76, 4: 80, 5: 76, 6: 74 }[who]; ctx.translate(x + 18, y + lift); ctx.scale(2, 2); EGG[EGG_OF[who]](ctx, 0, 0, t, false); }
     else {
       const H = HEROES.get(who === 'A' ? allyId() : Options.character), spr = H.idle[0], img = who === 'H' ? spr.f : spr.c;
       ctx.imageSmoothingEnabled = false;
@@ -5040,7 +5172,7 @@ const Castle = (() => {
     ctx.fillStyle = '#fce0a8'; for (const [ex, ey] of [[x, y], [x + w - 1, y], [x, y + h - 1], [x + w - 1, y + h - 1]]) { ctx.fillRect(ex - 1, ey, 3, 1); ctx.fillRect(ex, ey - 1, 1, 3); }
     const px = hero ? x + w - 48 : x + 8, tx = hero ? x + 10 : x + 56;
     portrait(ctx, pg.who, px, y + 10, t);
-    const EGN = { S: 'npcSpeed', B: 'npcBones', W: 'npcChicken', F: 'npcBarber', M: 'npcCarto', O: 'npcClerk', E: 'npcCook', N: 'npcBell', G: 'npcGuide', U: 'npcClock', R: 'npcKuester', Q: 'npcWirtin', Y: 'npcBuerger', Z: 'npcEulalia' }, EGC = { S: '#b8d4ff', B: '#e8e4d0', W: '#fcf4c8', F: '#f0a0a0', M: '#e8dcb8', O: '#c8e0b0', E: '#f8d8a0', N: '#f0d890', G: '#a8d8f8', U: '#e8c8a0', R: '#d8d8f0', Q: '#f8b8a0', Y: '#e8d080', Z: '#b8c8ff' };
+    const EGN = { S: 'npcSpeed', B: 'npcBones', W: 'npcChicken', F: 'npcBarber', M: 'npcCarto', O: 'npcClerk', E: 'npcCook', N: 'npcBell', G: 'npcGuide', U: 'npcClock', R: 'npcKuester', Q: 'npcWirtin', Y: 'npcBuerger', Z: 'npcEulalia', 1: 'npcTurm', 2: 'npcBrunnen', 3: 'npcBild', 4: 'npcBau', 5: 'npcGarten', 6: 'npcWach' }, EGC = { 1: '#8cb0fc', 2: '#50dcec', 3: '#c896fc', 4: '#fcd468', 5: '#78ec8c', 6: '#b8c4d8', S: '#b8d4ff', B: '#e8e4d0', W: '#fcf4c8', F: '#f0a0a0', M: '#e8dcb8', O: '#c8e0b0', E: '#f8d8a0', N: '#f0d890', G: '#a8d8f8', U: '#e8c8a0', R: '#d8d8f0', Q: '#f8b8a0', Y: '#e8d080', Z: '#b8c8ff' };
     const name = pg.who === 'L' ? tr('npcLib') : pg.who === 'T' ? tr('bossTentacle') : pg.who === 'P' ? tr('npcPrisoner') : pg.who === 'C' ? tr('npcConcierge') : EGN[pg.who] ? tr(EGN[pg.who]) : HEROES.def(pg.who === 'A' ? allyId() : Options.character).name;
     Font.draw(ctx, name, tx, y + 7, hero ? '#7cdcfc' : pg.who === 'L' ? '#c8a0fc' : pg.who === 'T' ? '#d880fc' : pg.who === 'P' ? '#e8e0c8' : pg.who === 'C' ? '#a8e8c0' : EGC[pg.who] || '#f8b800', { shadow: '#000' });
     let left = Math.floor(talk.n);
@@ -5059,7 +5191,8 @@ const Castle = (() => {
   // Anfang; jede Runde zwei Gefahrenstufen mehr; Start am Burgtor) und dem Abspann.
   function startEpilogue() {
     flag.cleared = (flag.cleared || 0) + 1; save();
-    const ally = HEROES.def(allyId()).name, hero = HEROES.def(Options.character).name, raw = [...tr('story_epilogue'), ...tr('gwEnd_' + Gewissen.tier())]; // die Chronik erzählt je nach Gewissen ein anderes Ende
+    const ep = [...tr('story_epilogue')], ed = hasTraum() && tr('story_epilogueDream'); if (Array.isArray(ed)) ep.splice(2, 0, ...ed); // die Glocke läutet, Wachholder schläft
+    const ally = HEROES.def(allyId()).name, hero = HEROES.def(Options.character).name, raw = [...ep, ...tr('gwEnd_' + Gewissen.tier())]; // die Chronik erzählt je nach Gewissen ein anderes Ende
     talk = { npc: null, b: null, again: false, epi: true, i: 0, n: 0,
       pages: (Array.isArray(raw) ? raw : [raw]).map(s => ({ who: s[0], text: s.slice(2).replace(/\{0\}/g, ally).replace(/\{1\}/g, hero) })) };
   }
@@ -5120,15 +5253,11 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
-    [[0, 1], 'chgTiere', []],                                             // Eingangshalle: Panther mit neuen Lauten
-    [[1, 1], 'chgTor', [[24.7, 16.2, 3.3, 5.8]]],                         // Brunnenschacht: Kammertor zur Felsenkammer (js/kammertor.js)
-    [['side', 'felsenkammer'], 'chgTor2', [[28.7, 5.2, 3.3, 5.8]]],       // Felsenkammer: Tor zur Warpkammer
-    [['side', 'grottenportal'], 'chgWarp', [[15, 6.6, 2.4, 4.4]]],        // Warpkammer: stehen bleiben öffnet die Reisekarte
-    [[0, 3], 'chgPortal', [], () => !!boss['0:3']],                       // Große Halle: Warptor bleibt nach dem Sieg
-    [[1, 4], 'chgPortal', [], () => !!boss['1:4']],                       // Gruft: ebenso
-    [['side', 'eisaufzug'], 'chgAufzug', []],                             // Aufzüge fahren ruhig
-    [['side', 'pumpenschacht'], 'chgAufzug', []],
-    [['side', 'himmelsaufzug'], 'chgAufzug', []],
+    [[0, 1], 'chgFeuer7', [[34.6, 14.4, 3.8, 3.6]]],                      // Eingangshalle: das Traumfeuer (js/traum.js)
+    [[0, -1], 'chgSchlaf7', []], [[1, -1], 'chgSchlaf7', []], [[2, -1], 'chgSchlaf7', []], // Bosskammern: Nebelwand, danach erwacht der Schläfer
+    [['sun', -1], 'chgSchlaf7', []], [['expo', -1], 'chgSchlaf7', []],
+    [[0, 0], 'chgBot7', []], [[0, 2], 'chgBot7', []], [[1, 2], 'chgBot7', []], [[2, 1], 'chgBot7', []], // Bodenbotschaften
+    [['expo', 1], 'chgBot7', []], [['side', 'hotel'], 'chgBot7', []], [['side', 'kolosseum'], 'chgBot7', []],
   ];
   const recentEntry = (s, r) => { for (const e of RECENT) { const a = ref(e[0]); if (a && a.s === s && a.r === r) return e; } return null; };
   function recentNote(s, r) { const e = recentEntry(s, r); return e ? e[1] : null; }
@@ -5222,10 +5351,17 @@ const Castle = (() => {
       const k = roomKey(s, r);
       if (!seen[k] || !seen[k].size || !d.start || st.id === 'arrival' || (s === last && d.arena) || (s === W.stage && r === W.roomIdx) || skip.has(s + ':' + r)) return;
       const q = portalAt(s, r); // besiegter Boss: Ankunft an seinem Warptor
-      if (q) out.push({ key: 'portal:' + k, kind: 'warp', s, r, x: Math.floor(q[0] / T), y: Math.floor(q[1] / T) - 1, place: { px: q[0], feet: q[1], face: 1 }, portal: true });
+      if (hasTraum() && st.id === 0 && r === 1 && flag.feuer) { const F = Traum.FIRE; out.push({ key: 'feuer', kind: 'warp', s, r, x: Math.floor(F.x / T), y: Math.floor(F.y / T) - 1, place: { px: F.x - 24, feet: F.y, face: 1 }, fire: true }); } // Eingangshalle: Ankunft am Traumfeuer
+      else if (q) out.push({ key: 'portal:' + k, kind: 'warp', s, r, x: Math.floor(q[0] / T), y: Math.floor(q[1] / T) - 1, place: { px: q[0], feet: q[1], face: 1 }, portal: true });
       else out.push({ key: 'room:' + k, kind: 'warp', s, r, x: d.start.x, y: d.start.y, place: 'start', room: true });
     }));
     return out;
+  }
+  function fireIcon(ctx, x, y, t) { // Traumfeuer auf der Karte und in der Legende: Flamme, 5×6
+    const f = (t >> 3) & 1;
+    ctx.fillStyle = '#2c0c04'; ctx.fillRect(x - 3, y - 3, 6, 7);
+    ctx.fillStyle = '#e8541c'; ctx.fillRect(x - 2, y, 4, 3); ctx.fillRect(x - 1 - f, y - 2, 2, 2);
+    ctx.fillStyle = '#fcd060'; ctx.fillRect(x - 1, y + 1, 2, 2); ctx.fillRect(x + f - 1, y - 1, 1, 1);
   }
   function tripList() {
     const base = allChambers().filter(w => w.kind === 'warp' && warp[w.key]).concat(bossDoors());
@@ -5270,7 +5406,7 @@ const Castle = (() => {
   function drawLegend(ctx, y, here, target, t) {
     const known = new Set(); for (const r of castle()) if (seen[r.key] && seen[r.key].size) known.add(wingOf(r.s, r.i));
     const items = [1, 2, 3, 4, 5, 6, WEST_W].filter(w => w !== WEST_W || known.has(w)).map(w => [w, w === WEST_W ? tr('wingWestShort') : ['I', 'II', 'III', 'IV', 'V', 'VI'][w - 1]]);
-    const samples = View.w >= 400 ? [tr('mapMain'), tr('mapSide')] : [], wOf = (s) => 9 + Font.width(s) + 8, rooms = [['save', tr('mapSave'), '#ff5c6c'], ['warp', tr('mapWarp'), '#58c8ff']]; if (portals().length) rooms.push(['star', tr('mapPortal'), '#58c8ff']);
+    const samples = View.w >= 400 ? [tr('mapMain'), tr('mapSide')] : [], wOf = (s) => 9 + Font.width(s) + 8, rooms = [['save', tr('mapSave'), '#ff5c6c'], ['warp', tr('mapWarp'), '#58c8ff']]; if (portals().length) rooms.push(['star', tr('mapPortal'), '#58c8ff']); if (flag.feuer && hasTraum()) rooms.push(['fire', tr('mapFire'), '#fcb040']);
     const len = () => items.reduce((n, i) => n + wOf(i[1]), 0) + samples.reduce((n, s) => n + wOf(s), samples.length ? 8 : 0) + rooms.reduce((n, s) => n + wOf(s[1]), 8);
     if (len() > View.w - 12) samples.length = 0; // zu schmal: lieber die Kammern als die Wegfarben
     if (len() > View.w - 12) for (const q of rooms) q[1] = ''; // noch schmaler: nur die Zeichen
@@ -5286,7 +5422,7 @@ const Castle = (() => {
     x += 8;
     samples.forEach((s, i) => { ctx.fillStyle = WING[here === WEST_W ? 1 : here || 1][i]; ctx.fillRect(x, y, 6, 6); Font.draw(ctx, s, x + 9, y, '#9c9cb0', { shadow: '#000' }); x += wOf(s); });
     if (samples.length) x += 8;
-    for (const [k, s, col] of rooms) { ctx.fillStyle = '#0a0a18'; ctx.fillRect(x - 2, y - 1, 9, 8); if (k === 'star') { ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, 4, 4); ctx.fillStyle = '#0a0a18'; for (const [a, b] of [[1, 1], [4, 1], [1, 4], [4, 4]]) ctx.fillRect(x + a, y + b, 1, 1); ctx.fillStyle = '#e8fcff'; ctx.fillRect(x + 2, y + 2, 2, 2); } else if (typeof Kammertor !== 'undefined') Kammertor.icon(ctx, k, x, y, col); Font.draw(ctx, s, x + 9, y, col, { shadow: '#000' }); x += wOf(s); }
+    for (const [k, s, col] of rooms) { ctx.fillStyle = '#0a0a18'; ctx.fillRect(x - 2, y - 1, 9, 8); if (k === 'star') { ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, 4, 4); ctx.fillStyle = '#0a0a18'; for (const [a, b] of [[1, 1], [4, 1], [1, 4], [4, 4]]) ctx.fillRect(x + a, y + b, 1, 1); ctx.fillStyle = '#e8fcff'; ctx.fillRect(x + 2, y + 2, 2, 2); } else if (k === 'fire') fireIcon(ctx, x + 3, y + 3, t); else if (typeof Kammertor !== 'undefined') Kammertor.icon(ctx, k, x, y, col); Font.draw(ctx, s, x + 9, y, col, { shadow: '#000' }); x += wOf(s); }
   }
   // Overlay (Select/Tab im Spiel): dieselbe Karte durchscheinend über dem laufenden Spiel, um den Helden zentriert
   let overlayOn = false;
@@ -5381,6 +5517,7 @@ const Castle = (() => {
       }
       const pq = !ci && (r.def.arena || r.def.mini) && portalAt(r.s, r.i), pc3 = pq && placeCell(r, { x: Math.floor(pq[0] / T), y: Math.floor(pq[1] / T) - 1 });
       if (pc3 && cs >= 4) { const px = ox + (r.ax + pc3.x) * cs + Math.floor(cs / 2), py = oy + (r.ay + pc3.y) * cs + Math.floor(cs / 2); ctx.fillStyle = '#06142c'; ctx.fillRect(px - 2, py - 2, 4, 4); ctx.fillStyle = '#58c8ff'; ctx.fillRect(px - 1, py - 2, 2, 4); ctx.fillRect(px - 2, py - 1, 4, 2); if ((t >> 4) & 1) { ctx.fillStyle = '#e8fcff'; ctx.fillRect(px - 1, py - 1, 2, 2); } } // Warptor eines besiegten Bosses: blauer Stern
+      if (hasTraum() && flag.feuer && S()[r.s].id === 0 && r.i === 1 && cs >= 4) { const fc = placeCell(r, { x: Math.floor(Traum.FIRE.x / T), y: Math.floor(Traum.FIRE.y / T) - 1 }); fireIcon(ctx, ox + (r.ax + fc.x) * cs + Math.floor(cs / 2), oy + (r.ay + fc.y) * cs + Math.floor(cs / 2), t); } // Traumfeuer: kleine Flamme
       const half = Math.max(1, Math.floor(cs / 2));
       if (ci) { if (cs >= 4) chamberIcon(ctx, ci.kind, ox + (r.ax + r.cw / 2) * cs, oy + (r.ay + r.ch / 2) * cs, cs); }
       else for (const c of chambersOf(r.s, r.i)) { // Kammern mitten in anderen Räumen: Speichern rot (linke Hälfte), Warp hellblau (rechte Hälfte, grau vor dem Betreten)
@@ -5672,6 +5809,11 @@ const Castle = (() => {
     need.push('castleSideSafe', 'umlandDorf', 'npcWirtin', 'npcBuerger', 'npcEulalia', 'story_wirtin', 'story_wirtinAgain', 'story_buerger', 'story_buergerAgain', 'story_buergerq2', 'story_buergerq2Again', 'story_eulalia', 'story_eulaliaAgain', 'story_eulalia2', 'story_eulalia2Again', 'item_unkenkrone', 'itemD_unkenkrone', 'item_book_donner', 'itemD_book_donner');
     need.push('kunst_eis', 'kunst_blitz', 'kunst_sterne', 'gargNote', 'wacheNote', 'spinneNote', 'frostNote', 'froschNote', 'wetterNote', 'wetterCrow', 'sargNote', 'sargGrumble', 'pfadTitel', 'pfadGleis', 'pfadEinsteigen', 'pfadHilfe', 'pfadNeu', 'pfadA', 'pfadL1', 'pfadL2', 'pfadL3', 'pfadL4', 'pfadS', 'pfadG', 'pfadF', 'pfadZug', 'pfadBetreten', 'pfadTaler', 'pfadTalerAlle', 'pfadKurs', 'pfadMitte', 'pfadZiel', 'pfadBonus', 'pfadSchluessel', 'pfadGeheim', 'pfadGlocke', 'ach_insel', 'achD_insel', 'ach_taler', 'achD_taler', 'umlandPalast', 'bossWaechter', 'epi_bossWaechter', 'bossWaechterNote', 'beastD_Granitus', 'waechterOhne', 'waechterWut', 'waechterTipp', 'waechterTipp2', 'item_hellebarde', 'itemD_hellebarde', 'ach_palast', 'achD_palast', 'banter_bossWaechter', 'umlandTitel', 'umlandBahnhof', 'umlandHuette', 'umlandHoehle', 'umlandGrab', 'umlandBetreten', 'umlandZug', 'umlandGraben', 'umlandEinsteigen', 'umlandGleis', 'umlandHilfe', 'umlandKampf', 'umlandLeer', 'umlandDu', 'grabFund', 'npcWalburga', 'walburgaAgain', 'story_walburga', 'kapelleHoer', 'kapelleOle', 'kapelleBuff', 'kapelleEnd', 'bossTheo', 'epi_bossTheo', 'bossTheoNote', 'bossTheoTip', 'beastD_Theobald', 'item_schaufel', 'itemD_schaufel', 'theoFeierabend', 'theoWut', 'theoFest', 'bossWalross', 'epi_bossWalross', 'bossWalrossNote', 'bossWalrossTip', 'beastD_Waldemar', 'item_strickschal', 'itemD_strickschal', 'walrossWach', 'walrossWut', 'walrossSpeck', 'walrossHatschi', 'orakelIn', 'orakelArm', 'orakelTitel', 'orakelSieht', 'orakel_vessel', 'orakel_mini', 'orakel_room', 'orakelWo', 'orakelKarte', 'orakelLeer', 'orakelJ1', 'orakelJ2', 'orakelJ3', 'orakelJ4', 'orakelJ5', 'orakelJ6', 'budeTitel', 'budeSchild', 'budeIn', 'budeArm', 'budeLos', 'budePunkte', 'budeZeit', 'budeEnde', 'budeBest', 'budeRekord', 'budeWeiter', 'budeNix', 'budeTrost', 'budeHerz', 'budeGold', 'budeKoenig', 'budeOma', 'budeAlle', 'npcKuester', 'story_kuester', 'story_kuesterAgain', 'story_kuester2', 'story_kuester2Again', 'kollekteN', 'beutelBitte', 'beutelDanke', 'beutelZurueck', 'sub_quietsch', 'sub_flasche', 'bossOlm', 'epi_bossOlm', 'bossOlmNote', 'bossOlmTip', 'beastD_Gustav', 'banter_bossOlm', 'olmBack', 'olmWut', 'bossHahn', 'epi_bossHahn', 'bossHahnNote', 'bossHahnTip', 'beastD_Kasimir', 'banter_bossHahn', 'hahnCrow', 'hahnSturm', 'bossSchrank', 'epi_bossSchrank', 'bossSchrankNote', 'bossSchrankTip', 'beastD_Kunibert', 'banter_bossSchrank', 'schrankSpit', 'schrankMotten', 'bossVitrina', 'epi_bossVitrina', 'bossVitrinaNote', 'bossVitrinaTip', 'beastD_Vitrina', 'banter_bossVitrina', 'vitrinaCaught', 'vitrinaStare', 'vitrinaRage', 'bossDiva', 'epi_bossDiva', 'bossDivaNote', 'bossDivaTip', 'beastD_Primadonna', 'banter_bossDiva', 'divaApplaus', 'divaBravo', 'divaZugabe', 'bossAngler', 'epi_bossAngler', 'bossAnglerNote', 'bossAnglerTip', 'beastD_AnglerFisch', 'banter_bossAngler', 'bossHund', 'epi_bossHund', 'bossHundNote', 'bossHundTip', 'banter_bossHund', 'hundWau', 'updateReady', 'famSay_dog', 'walzerNote', 'walzerOuch', 'kuecheNote', 'kuecheHi', 'kuecheTab', 'kuecheHelp', 'kuecheMissing', 'kuecheAgain', 'kuecheReady', 'kuecheEaten', 'kuecheFirst', 'kuecheLoot', 'kuecheLck', 'bossHauptmann', 'epi_bossHauptmann', 'bossHauptmannNote', 'bossHauptmannTip', 'banter_bossHauptmann');
     need.push('castleRoomSave', 'castleRoomWarp', 'nearSave', 'nearWarp', 'warpShort', 'warpShortP', 'warpShort2', 'travelSaves', 'mapPortal', 'gateNext', 'mapSave', 'mapWarp');
+    if (hasTraum()) { // Geschichte: Feuer, Schläfer, Aufgabenseite
+      need.push(...Traum.keys(), 'feuerUp', 'mapFire', 'npcTurm', 'npcBrunnen', 'npcBild', 'npcBau', 'npcGarten', 'npcWach', 'taskTitle', 'taskMain', 'taskSide', 'taskTrack', 'taskToast', 'taskBack', 'taskHelp', 'taskTip', 'castleGoalQuest', 'taskReturn', 'story_epilogueDream', ...Object.keys(DREAM_AT).map(k => 'story_' + k + 'Dream'));
+      out.push(...Traum.check(R => { const a = ref(R); return a && S()[a.s].rooms[a.r]; }));
+      for (const q of QUESTS) if (!questGoal(q)) out.push('Auftrag ohne Ziel: ' + q.id);
+    }
     need.push('kegelTip', 'kegelN', 'kegelRow', 'kegelAll', 'leuchterNote', 'leuchterPop', 'lightNote', 'lightPop', 'lightRest', 'statueNote', 'statueKollege', 'statuePit', 'statueCrash', 'reliefPop', 'mirrorNote', 'mirrorPop', 'mirrorStone', 'bellNote', 'steamNote', 'dawnShout', 'dawnNote', 'dawnPop', 'kegelNote', 'kegelRinne', 'kegelFoul', 'kegelVon', 'kegelMurr0', 'kegelMurr1', 'kegelMurr2', 'kegelMurr3', 'kegelSchild0', 'kegelSchild1', 'leiseNote', 'leiseWin', 'pst'); // Würze
     need.push('kunst_wucht', 'kunst_kreuz', 'kunst_blut', 'kunst_feuer', 'kunst_reissen', 'kunstFirst', 'mimicNote', 'mimicWin');
     need.push('arenaDaily', 'arenaDailyDone', 'arenaDailyWin', ...Arena.MODS.map(m => 'mod_' + m));
@@ -5758,6 +5900,7 @@ const Castle = (() => {
     prophecy, orakelSet, orakelMark,
     serenade: () => { sere = { st: { atk: 2, luck: 2 }, t: BUFF_T }; flag.kapelle_n = (flag.kapelle_n || 0) + 1; save(); }, sereInfo: () => sere && { k: sere.t / BUFF_T }, // Knochenkapelle
     setFlag: (k) => { flag[k] = 1; save(); }, // z. B. Aufzug als Abkürzung freigeschaltet (lift.js)
+    actDone, actOf, sleeperHere, fireSave, dreamName, get statusJump() { return statusPage === 3 && sideTasks().length > 0; }, sideTasks, trackGoal: () => { const g = trackGoal(); return g && { id: g.id, text: goalText(g), where: whereText(g) }; }, // Geschichte (js/traum.js), Aufgabenseite
     k3at, art, whenArt, dishToday, buffInfo: () => buff && { id: buff.id, k: buff.t / BUFF_T }, // Behördentrakt (js/trakt.js), HUD: Mahlzeit
     bolts: () => BOLTS.map(b => ({ id: b[0], open: !!flag['bolt_' + b[0]], a: ref(b[1]), pa: b[2], b: ref(b[3]), pb: b[4] })), hatchRows, gateOk, // Tests
     toolsInput, drawTools, selfCheck, mapReport, mapLayout: () => castle(), doorsOf, forwardOf, get god() { return god; }, get best() { return best; },

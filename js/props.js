@@ -988,7 +988,7 @@ class FallingChandelier extends Ent {
     this.t++;
     const p = W.player;
     if (this.state === 'hang') {
-      if (p.alive && Math.abs(p.cx - this.cx) < 38 && p.cy > this.y + 10 && p.cy - this.y < 220) { this.state = 'warn'; this.wt = 0; Audio8.sfx('creak', this.cx); }
+      if (!this.calm && p.alive && Math.abs(p.cx - this.cx) < 38 && p.cy > this.y + 10 && p.cy - this.y < 220) { this.state = 'warn'; this.wt = 0; Audio8.sfx('creak', this.cx); } // calm: am Traumfeuer ist es sicher (js/traum.js)
     } else if (this.state === 'warn') { // Vorwarnung: zittert, Staub rieselt
       if (++this.wt % 6 === 0) W.dust(this.ax + rnd(-6, 6), this.ay + 2, 2);
       if (this.wt === 20) Audio8.sfx('creak', this.cx);

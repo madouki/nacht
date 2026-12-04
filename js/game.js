@@ -584,7 +584,7 @@ const Game = {
         Castle.mapInput(P);
         break;
       case 'status': // Statusbildschirm (nur ?castle): ←→ Werte/Zauber, Sprung/Angriff/Start zurück zur Pause
-        if ((P.start || P.jump || (P.attack && !Castle.statusAttack)) && this.t > 8) { this.go('pause'); this.pauseSel = this.pauseItems().indexOf('status'); Audio8.sfx('pause'); } // Seite MAHRE: Angriff legt an
+        if ((P.start || (P.jump && !Castle.statusJump) || (P.attack && !Castle.statusAttack)) && this.t > 8) { this.go('pause'); this.pauseSel = this.pauseItems().indexOf('status'); Audio8.sfx('pause'); } // Seite MAHRE: Angriff legt an
         else Castle.statusInput(P);
         break;
       case 'gewissen': if (Gewissen.input(P)) this.go('play'); break; // Gewissensfrage oder Opferschrein (js/gewissen.js)
@@ -824,7 +824,7 @@ const Game = {
         if (this.state === 'burg') Burg.draw(ctx, this.t);
         if (this.state === 'pfad') Pfad.draw(ctx, this.t);
         if (this.state === 'rausch') Rausch.draw(ctx, this.t);
-        if (this.state === 'play') { Arena.drawHud(ctx); Rausch.drawHud(ctx); this.drawRegionTitle(ctx); }
+        if (this.state === 'play') { Arena.drawHud(ctx); Rausch.drawHud(ctx); this.drawRegionTitle(ctx); if (Castle.on && typeof Traum !== 'undefined') Traum.drawHud(ctx); } // Traum: „Die Türmerin erwacht“
         if (this.state === 'shop') Castle.drawShop(ctx, this.t);
         if (this.state === 'equip') Castle.drawEquip(ctx, this.t);
         if (this.state === 'tools') Castle.drawTools(ctx, this.t);
@@ -976,6 +976,8 @@ const Game = {
     ctx.fillStyle = '#fce8b0'; ctx.fillRect(cx - 1, y - 5, 3, 5); ctx.fillRect(cx - 3, y - 3, 7, 1);
     Font.draw(ctx, Castle.actName(this.regionW ?? 0), cx, y + 2, '#c8b890', { align: 'center', shadow: '#000' });
     const rise = Math.round(Math.max(0, 14 - k) * 0.6); ctx.globalAlpha = a * clamp((k - 8) / 14, 0, 1); this.big(ctx, nm, cx, y + 13 + rise, sc, LOGO, null, '#000');
+    const dn = Castle.dreamName ? Castle.dreamName(this.regionW ?? 0) : ''; // wessen Traum ist das? (js/traum.js)
+    if (dn) { ctx.globalAlpha = a * clamp((k - 30) / 20, 0, 1); Font.draw(ctx, dn, cx, y + 37, '#a8c0f0', { align: 'center', shadow: '#000' }); }
     ctx.globalAlpha = 1;
   },
 

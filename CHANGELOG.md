@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261204-1005](#20261204-1005--das-schloss-aus-gestohlenen-träumen) – Das Schloss aus gestohlenen Träumen
 - [20261204-0925](#20261204-0925--kammern-warptore-ruhige-aufzüge) – Kammern, Warptore, ruhige Aufzüge
 - [20261204-0245](#20261204-0245--absturz-schutz-für-die-xbox) – Absturz-Schutz für die Xbox
 - [20261203-1506](#20261203-1506--das-schloss-kämpft-mit) – Das Schloss kämpft mit
@@ -116,6 +117,41 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261204-1005 – Das Schloss aus gestohlenen Träumen
+
+**Die Geschichte**
+- Graf Nachtmahr baut sein Schloss aus den Träumen von Schlafenden. Fünf von ihnen tragen es. Ihre Albträume sind die fünf großen Bosse.
+- Besiegst du einen dieser Bosse, wacht sein Schläfer auf. Er steht in der Bosskammer und erzählt dir, was er geträumt hat. Danach wartet er in der Eingangshalle am Traumfeuer.
+- Die fünf Schläfer: Türmerin Gisa, Brunnenbauer Urs, Bildhauerin Petra, Baumeister Lux und Gärtnerin Flora.
+- Ritter Wachholder sitzt seit 1591 wach am Feuer. Zu jedem Erwachten hat er etwas zu sagen.
+- Schon das erste Gespräch im Burghof erzählt von den gestohlenen Träumen. Auch die Bibliothek, das Siegeltor und der Abspann haben neue Seiten.
+- Betrittst du einen Schlossteil zum ersten Mal, steht unter seinem Namen, wessen Traum er ist, zum Beispiel „DER TRAUM DER TÜRMERIN“.
+- Hast du schon Bosse besiegt, sitzen ihre Schläfer gleich am Feuer. Stell dich vor sie und drück **↑**, dann erzählen sie.
+
+**Das Traumfeuer (Eingangshalle)**
+- Geh hin, dann brennt es. Es heilt dich ganz und speichert wie eine Speicherkammer. Nach einem Game Over geht es hier weiter.
+- Am Feuer ist es sicher: keine Gegner, keine fallenden Leuchter, keine erwachenden Rüstungen.
+- Drück am Feuer **↑**, um zu reisen. Auf der Karte hat das Feuer ein eigenes Zeichen.
+- Mit jedem erwachten Schläfer brennt es größer.
+
+**Neue Statusseite AUFGABEN**
+- Oben steht der Hauptweg: die sechs Akte, ihre Schläfer und dein nächstes Ziel.
+- Darunter stehen freiwillige Nebenaufgaben: offene Aufträge und die nächsten Nebenbosse.
+- Wähl eine Aufgabe mit **↑↓** und drück **Sprung**. Dann führt dich der Wegweiser dorthin. Ist sie erledigt, folgt er wieder dem Hauptweg.
+
+**Anspielungen auf Dark Souls**
+- Vor jedem Boss, den du noch nicht besiegt hast, steht eine Nebelwand.
+- Auf dem Boden leuchten Botschaften anderer Träumer. Manche helfen, manche lügen. Mit **↑** bewertest du eine Botschaft als hilfreich.
+
+**Kleinigkeiten**
+- Das Ziel heißt jetzt richtig „BESIEGE DEN SONNENWÄCHTER“ statt „BESIEGE DER SONNENWÄCHTER“.
+
+**Beim Testen ansehen**
+- Geh in der Eingangshalle zum Feuer. Brennt es? Heilt es? Kannst du mit ↑ reisen?
+- Besieg die Riesenfledermaus. Wacht die Türmerin auf und spricht sie mit dir? Sitzt sie danach am Feuer?
+- Öffne im Pausenmenü STATUS und blättere zur Seite AUFGABEN. Verfolge eine Nebenaufgabe. Führt dich der Wegweiser hin?
+- Verstehst du die Geschichte? Wo ist sie zu lang, wo zu kurz?
 
 ## 20261204-0925 – Kammern, Warptore, ruhige Aufzüge
 
