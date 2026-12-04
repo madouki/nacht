@@ -13,6 +13,7 @@ const OPTION_ITEMS = [ // label/hint sind Schlüssel für tr()
   { key: 'music', label: 'optMusic', hint: 'optMusicH' },
   { key: 'sfx', label: 'optSfx', hint: 'optMusicH' },        // Lautstärke der Geräusche
   { key: 'hdsfx', label: 'optHdSfx', hint: 'optHdSfxH' },    // gerechnete HD-Geräusche oder die alten 8-Bit-Töne (js/klang.js)
+  { key: 'hdmusic', label: 'optHdMusic', hint: 'optHdMusicH' }, // Musik: gerechnetes Orchester (js/orchester.js) oder die alten 8-Bit-Stimmen
   { key: 'voice', label: 'optVoice', hint: 'optVoiceH' },
   { key: 'lang', label: 'optLang', hint: 'optLangH' },
   { key: 'bild', label: 'optBild', hint: 'optBildH' }, // HD (js/hdbild.js), Pixel oder Röhre
@@ -704,6 +705,8 @@ const Game = {
     } else if (it.key === 'sfx') {
       Options.set('sfx', clamp(Options.sfx + (left ? -1 : 1), 0, 10));
       Audio8.setSfxLevel(Options.sfx / 8);
+    } else if (it.key === 'hdmusic') { // wirkt sofort auf das laufende Stück
+      Options.toggle('hdmusic'); Audio8.orchWant(); return;
     } else if (it.key === 'hdsfx') { // gleich zum Vergleich anhören: Peitschenknall, dann ein Treffer auf Knochen
       Options.toggle('hdsfx'); Audio8.sfx('crack'); setTimeout(() => Audio8.sfx('hit_knochen'), 260); setTimeout(() => Audio8.sfx('kill_knochen'), 620); return;
     } else if (it.key === 'speed') { const L = [100, 85, 70], i = L.indexOf(Options.speed); Options.set('speed', L[(i + (left ? L.length - 1 : 1)) % L.length]); } else if (it.key === 'lang') this.cycleLang(left); else if (it.key === 'voice') {
@@ -1836,7 +1839,12 @@ const Game = {
         for (let k = 0; k < 10; k++) { ctx.fillStyle = k < Options.music ? '#f8b800' : '#3c3c3c'; ctx.fillRect(cx + 54 + k * 6, y, 4, 7); }
       } else if (it.key === 'sfx') {
         for (let k = 0; k < 10; k++) { ctx.fillStyle = k < Options.sfx ? '#f8b800' : '#3c3c3c'; ctx.fillRect(cx + 54 + k * 6, y, 4, 7); }
-      } else if (it.key === 'hdsfx') { val = Options.hdsfx ? '< HD >' : '< 8-BIT >'; good = Options.hdsfx; } else if (it.key === 'lang') { val = '< ' + I18N.NAMES[Options.lang] + ' >'; good = true; }
+      } else if (it.key === 'hdsfx') { val = Options.hdsfx ? '< HD >' : '< 8-BIT >'; good = Options.hdsfx; }
+      else if (it.key === 'hdmusic') { // neu: kleines NEU-Schild hinter dem Namen, wenn Platz ist
+        val = Options.hdmusic ? '< ' + tr('optOrch') + ' >' : '< 8-BIT >'; good = Options.hdmusic;
+        const tag = tr('secNew'), lx = cx - 108 + Font.width(tr(it.label)) + 5;
+        if (lx + Font.width(tag) < cx + 110 - Font.width(val) - 6) { ctx.fillStyle = '#2c9c4c'; ctx.fillRect(lx - 2, y - 2, Font.width(tag) + 4, 11); Font.draw(ctx, tag, lx, y, '#f8f8f8', { noFit: true }); }
+      } else if (it.key === 'lang') { val = '< ' + I18N.NAMES[Options.lang] + ' >'; good = true; }
       else if (it.key === 'bild') { val = '< ' + tr(this.bild === 'hd' ? 'bildHd' : this.bild === 'crt' ? 'bildCrt' : 'bildPixel') + ' >'; good = true; }
       else if (it.key === 'speed') { val = '< ' + Options.speed + ' % >'; good = Options.speed === 100; }
       else if (it.key === 'diag') { val = (Flug.list.length || tr('diagNone')) + ' >'; good = !Flug.list.length; }

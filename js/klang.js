@@ -3,6 +3,7 @@
 //  · Material: jeder Gegner klingt nach dem, woraus er ist (Knochen, Metall, Holz, Papier, Glas …) – bei Treffer, Tod und als Boss.
 //  · Räume: jedes Gebiet bekommt eine Impulsantwort nach seinen Maßen; gerechnet wird im Worker, das Spiel ruckelt dabei nicht.
 // Optionen → EFFEKTKLANG schaltet auf die alten 8-Bit-Geräusche zurück (der Raumklang bleibt).
+//  · Orchester: die Instrumente der Musik (js/orchester.js), ebenfalls im Worker gerechnet; Optionen → MUSIKKLANG.
 'use strict';
 
 const Klang = (() => {
@@ -61,7 +62,7 @@ const Klang = (() => {
     try { w = new Worker('js/klangwerk.js?v=' + (window.BUILD || '')); } catch (e) { dead = true; return; }
     w.onerror = fail; w.onmessageerror = fail;
     w.onmessage = (e) => { const m = e.data, j = open.get(m.id); if (!j) return; open.delete(m.id); flying--; if (!m.fehler) j.done(m); else if (j.lost) j.lost(); pump(); };
-    hi.push({ msg: { k: 'names' }, done: (m) => { vars = m.vars; preload(CORE); if (typeof W !== 'undefined' && W.ents) warm(W.ents); rest(); } }); pump();
+    hi.push({ msg: { k: 'names' }, done: (m) => { vars = m.vars; imeta = m.inst ? (spar() ? m.inst.spar : m.inst.normal) : null; preload(CORE); if (typeof W !== 'undefined' && W.ents) warm(W.ents); rest(); } }); pump();
   }
   const job = (n, v) => ({ n, msg: { k: 'sfx', n, v, sr: Math.min(spar() ? 32000 : 48000, ac.sampleRate) }, done: (m) => { const b = ac.createBuffer(1, m.data.length, m.rate); b.copyToChannel(m.data, 0); bytes += m.data.length * 4; (bufs[n] || (bufs[n] = [])).push(b); } });
   function preload(list) { // erst je eine Variante von allem, dann die übrigen
@@ -93,6 +94,42 @@ const Klang = (() => {
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b[i]; s.playbackRate.value = (rate || 1) * (0.975 + Math.random() * 0.05); g.gain.value = 0.9 + Math.random() * 0.2; s.connect(g); g.connect(dst); s.start();
     return true;
   }
+  // ---------------- Orchester (Optionen → MUSIKKLANG) ----------------
+  // Je Instrument mehrere Lagen (Grundtöne). Ein Instrument ist erst bereit, wenn alle Lagen da sind – bis dahin spielt die Musik diese
+  // Stimme noch mit dem alten Klang (kein Wechsel zwischen alt und neu mitten in einer Melodie). Gerechnet wird nur, was ein Stück braucht
+  let imeta = null, ibytes = 0; const inst = Object.create(null);
+  const musicOn = () => (typeof Options === 'undefined' || Options.hdmusic !== false) && !(typeof Flug !== 'undefined' && Flug.stufe > 1);
+  function wantInst(names) { // false = Worker noch nicht so weit (später noch einmal fragen)
+    if (dead) return true; if (!w || !vars) return false; if (!imeta) return true;
+    for (const n of names) {
+      const d = imeta[n]; if (!d || inst[n]) continue;
+      const s = inst[n] = { st: 1, list: [], left: d.roots.length };
+      for (const m of d.roots) iq.push({ msg: { k: 'inst', n, m, spar: spar() }, lost: () => { s.st = -1; }, done: (r) => {
+        const b = ac.createBuffer(1, r.data.length, r.rate); b.copyToChannel(r.data, 0); ibytes += r.data.length * 4;
+        s.list.push({ f: r.f, b, ls: r.ls, le: r.le }); if (--s.left === 0) s.st = 2;
+      } });
+    }
+    ipump(); return true;
+  }
+  // Die Instrumente rechnet ein eigener Worker, einer nach dem anderen. Ist nichts mehr zu tun, wird er nach 3 s beendet: sein
+  // Rechenspeicher (≈ 20 MB) ist dann sofort wieder frei, nur die fertigen Proben (≈ 5 MB auf der Xbox) bleiben
+  let iw = null, iq = [], ibusy = null, iidle = 0;
+  function ipump() {
+    if (ibusy || dead) return;
+    const j = iq.shift();
+    if (!j) { clearTimeout(iidle); iidle = setTimeout(() => { if (iw && !ibusy && !iq.length) { iw.terminate(); iw = null; } }, 3000); return; }
+    if (!iw) {
+      try { iw = new Worker('js/klangwerk.js?v=' + (window.BUILD || '')); } catch (e) { [j, ...iq].forEach(x => x.lost()); iq = []; return; }
+      iw.onmessage = (e) => { const m = e.data, x = ibusy; ibusy = null; if (x) { if (!m.fehler) x.done(m); else x.lost(); } ipump(); };
+      iw.onerror = () => { const x = ibusy; ibusy = null; [x, ...iq].forEach(y => y && y.lost()); iq = []; if (iw) { iw.terminate(); iw = null; } };
+    }
+    ibusy = j; iw.postMessage(Object.assign({ id: 1 }, j.msg));
+  }
+  function voice(n, f) { // die Probe mit der nächstgelegenen Lage; null = noch nicht bereit
+    const s = inst[n]; if (!s || s.st !== 2) return null;
+    let best = null, bd = 9; for (const e of s.list) { const d = Math.abs(Math.log(f / e.f)); if (d < bd) { bd = d; best = e; } }
+    return best;
+  }
   // Raum eines Gebiets als AudioBuffer; die letzten fünf bleiben gemerkt. Spar-Modus: kürzerer Hall. null = Worker fehlt (alter Hall)
   function room(theme, cb) {
     const P0 = RAUM[theme] || STD, lite = typeof View !== 'undefined' && View.lite, P = lite && P0.rt > 1.8 ? Object.assign({}, P0, { rt: 1.8 }) : P0, key = (RAUM[theme] ? theme : '') + (P === P0 ? '' : '*');
@@ -101,10 +138,10 @@ const Klang = (() => {
     hi.unshift({ msg: { k: 'room', P, sr: ac.sampleRate }, lost: () => cb(null, 0), done: (m) => { const b = ac.createBuffer(2, m.L.length, ac.sampleRate); b.copyToChannel(m.L, 0); b.copyToChannel(m.R, 1); rooms.unshift({ key, buf: b }); if (rooms.length > 5) rooms.pop(); cb(b, P.wet); } }); pump();
   }
   return {
-    attach, play, has, classic, room, warm, preload, mat, RAUM, STD, MATERIAL,
+    attach, play, has, classic, room, warm, preload, mat, RAUM, STD, MATERIAL, wantInst, voice, music: () => musicOn() && !dead && !!imeta,
     hit(e) { const m = mat(e); Audio8.sfx('hit_' + m[0], e.cx, m[1]); },
     kill(e) { const m = mat(e); Audio8.sfx('kill_' + m[0], e.cx, m[1]); },
     boss(e) { const m = mat(e); Audio8.sfx('boss_' + m[0], e.cx, m[1]); },
-    get ok() { return !dead && !!vars; }, get stats() { return { klaenge: Object.keys(bufs).length, varianten: Object.values(bufs).reduce((a, b) => a + b.length, 0), mb: Math.round(bytes / 1e4) / 100, warten: hi.length + lo.length + flying, raeume: rooms.map(r => r.key), tot: dead }; },
+    get ok() { return !dead && !!vars; }, get stats() { return { klaenge: Object.keys(bufs).length, varianten: Object.values(bufs).reduce((a, b) => a + b.length, 0), mb: Math.round(bytes / 1e4) / 100, warten: hi.length + lo.length + flying + iq.length + (ibusy ? 1 : 0), rechner: !!iw, raeume: rooms.map(r => r.key), tot: dead, orchester: Object.keys(inst).filter(n => inst[n].st === 2), orchMb: Math.round(ibytes / 1e4) / 100 }; },
   };
 })();

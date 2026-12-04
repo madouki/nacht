@@ -366,10 +366,13 @@ const Klangwerk = (() => {
 if (typeof module !== 'undefined') module.exports = Klangwerk;
 // Als Worker: Aufträge der Reihe nach rechnen, Ergebnisse ohne Kopie zurückgeben
 if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && self instanceof WorkerGlobalScope) {
+  // Orchester (js/orchester.js) kommt beim Start dazu; fehlt die Datei, bleibt die Musik bei den alten Stimmen
+  const orchester = () => { try { if (typeof Orchester === 'undefined') importScripts('orchester.js' + (self.location.search || '')); return { normal: Orchester.meta(false), spar: Orchester.meta(true) }; } catch (err) { return null; } };
   self.onmessage = (e) => {
     const m = e.data;
     try {
-      if (m.k === 'names') { const o = {}; Klangwerk.NAMES.forEach(n => { o[n] = Klangwerk.DEF[n][1]; }); self.postMessage({ id: m.id, vars: o }); return; }
+      if (m.k === 'names') { const o = {}; Klangwerk.NAMES.forEach(n => { o[n] = Klangwerk.DEF[n][1]; }); self.postMessage({ id: m.id, vars: o, inst: orchester() }); return; }
+      if (m.k === 'inst') { orchester(); const r = Orchester.render(m.n, m.m, m.spar); self.postMessage({ id: m.id, data: r.data, rate: r.rate, f: r.f, ls: r.ls, le: r.le }, [r.data.buffer]); return; }
       if (m.k === 'sfx') { const r = Klangwerk.render(m.n, m.v, m.sr); self.postMessage({ id: m.id, data: r.data, rate: r.rate }, [r.data.buffer]); return; }
       if (m.k === 'room') { const r = Klangwerk.room(m.P, m.sr); self.postMessage({ id: m.id, L: r[0], R: r[1] }, [r[0].buffer, r[1].buffer]); return; }
       self.postMessage({ id: m.id, fehler: 'unbekannt' });

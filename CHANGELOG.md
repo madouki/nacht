@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261204-1945](#20261204-1945--ein-orchester-für-das-schloss) – Ein Orchester für das Schloss
 - [20261204-1005](#20261204-1005--das-schloss-aus-gestohlenen-träumen) – Das Schloss aus gestohlenen Träumen
 - [20261204-0925](#20261204-0925--kammern-warptore-ruhige-aufzüge) – Kammern, Warptore, ruhige Aufzüge
 - [20261204-0245](#20261204-0245--absturz-schutz-für-die-xbox) – Absturz-Schutz für die Xbox
@@ -115,6 +116,28 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261204-1945 – Ein Orchester für das Schloss
+
+**Neue Musik: Orchester statt 8-Bit**
+- Die Musik spielt jetzt mit Orchester-Instrumenten: Geige, Streicher, Kontrabass, Cembalo, Flöte, Horn, Harfe, Celesta, Pauke, Orgel und ein leiser Chor.
+- Es sind dieselben Stücke wie vorher. Nur der Klang ist neu: weicher und ruhiger, nicht treibender.
+- Das Orchester ist ungefähr so laut wie die alte Musik. Die Hi-Hats sind etwas leiser.
+- Kurze Basstöne werden gezupft, lange gestrichen. Basstöne in mittlerer Lage spielt zusätzlich ein Kontrabass eine Oktave tiefer.
+- Die Instrumente werden beim Start im Hintergrund berechnet. Das dauert ein paar Sekunden. Bis dahin spielt die alte Musik.
+
+**Neue Option MUSIKKLANG**
+- In den OPTIONEN gibt es jetzt MUSIKKLANG. Mit **←** und **→** wählst du ORCHESTER oder 8-BIT. Den Wechsel hörst du sofort.
+- Auf der Xbox und auf Handys braucht das Orchester weniger Speicher (kleinere Klangproben).
+- Ist das Spiel in dieser Version schon zweimal abgestürzt, spielt automatisch die 8-Bit-Musik.
+
+**Beim Testen ansehen**
+- Klingt die Musik nach einem kleinen Orchester? Gibt es Töne, die schief, zu laut oder zu leise sind?
+- Schalte in den Optionen zwischen ORCHESTER und 8-BIT hin und her. Hörst du den Wechsel sofort?
+- Ist die Musik ruhiger als vorher?
+- Läuft das Spiel auf der Xbox so flüssig wie vorher?
 
 ---
 

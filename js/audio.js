@@ -1536,7 +1536,7 @@ const Audio8 = (() => {
   // Melodie antwortet von der anderen Seite, die beiden Pad-Sägezähne liegen weit links und rechts, Becken und Toms verteilt.
   // Melodie- und Musikbus werden bei jedem Liedwechsel neu angelegt, darum je Bus ein eigener Satz Panner (bei Bedarf gebaut).
   const PAN = { p1: -0.45, p1c: 0.3, p2: 0.55, echo: 0.75, pb: -0.3, padL: -0.8, padR: 0.8, hat: 0.45, tomL: -0.5, tomR: 0.5,
-    str: -0.3, brs: 0.3, fl: -0.5, hrp: 0.6, glk: 0.4, tmp: 0.15 }; // Orchester: Streicher halb links, Blech halb rechts, Harfe rechts außen
+    str: -0.3, brs: 0.3, fl: -0.5, hrp: 0.6, glk: 0.4, tmp: 0.15, str2: 0.05, brs2: 0.55 }; // Orchester: Streicher halb links, Blech halb rechts, Harfe rechts außen; str2/brs2: zweite Spieler im HD-Orchester
   let pans = null;
   // Adaptive Musik: das Schlagzeug läuft über einen eigenen Bus. Beim Erkunden spielt es zurückhaltend (60 %), sobald Gegner in
   // der Nähe sind oder ein Boss kämpft, schwillt es auf volle Stärke an (Audio8.intensity, von der Welt alle paar Bilder gesetzt)
@@ -1606,7 +1606,7 @@ const Audio8 = (() => {
     }
     if (n === 'x' || n === 'c') noise(0.7, 0.22, 'highpass', 6000, 2500, t, musicBus);
     if (n === 's' || n === 'q') { noise(0.14, 0.3, 'bandpass', 1900, 900, t, musicBus); tone2('triangle', 240, 120, 0.06, 0.19, t, musicBus); }
-    else if (n === 'h') noise(0.03, 0.13 * hatVel(pos), 'highpass', 8000, null, t, pan('hat', musicBus));
+    else if (n === 'h') noise(0.03, 0.13 * hatVel(pos) * (orchOn() ? 0.75 : 1), 'highpass', 8000, null, t, pan('hat', musicBus)); // zum Orchester leiser
     else if (n === 'c') { tone2('square', 1750, 1600, 0.025, 0.1, t, pan('tomL', musicBus)); noise(0.025, 0.12, 'bandpass', 3200, 2400, t, musicBus); } // Rim-Click (Bossa nova)
     else if (n === 'o') noise(0.12, 0.13, 'highpass', 7000, null, t, pan('hat', musicBus));
     else if (n === 't') tone2('triangle', 300, 120, 0.12, 0.45, t, pan('tomL', musicBus));
@@ -1684,7 +1684,7 @@ const Audio8 = (() => {
   // Die Orchesterstimmen schicken einen eigenen Anteil in den Hall des Mischpults (derselbe Faltungshall wie für alles andere, also keine
   // zusätzliche Rechenlast): sie stehen dadurch weiter im Raum als Melodie und Bass. Der Sendepegel folgt der Musiklautstärke;
   // im Spar-Modus bleibt nur der Grundhall
-  const WET = { str: 0.42, brs: 0.3, fl: 0.4, hrp: 0.42, glk: 0.55, tmp: 0.22, pad: 0.34, org: 0.3, p1: 0.13 };
+  const WET = { str: 0.42, brs: 0.3, fl: 0.4, hrp: 0.42, glk: 0.55, tmp: 0.22, pad: 0.34, org: 0.3, p1: 0.13, vl: 0.24, cem: 0.16, bass: 0.07, pz: 0.1 }; // vl … pz: HD-Orchester
   const revSend = {};
   function wet(node, key) {
     if (!wetBus || (typeof View !== 'undefined' && View.lite)) return;
@@ -1757,15 +1757,67 @@ const Audio8 = (() => {
     noise(0.1, 0.07, 'lowpass', 420, 110, t, dst);
   }
 
+  // ---------------- HD-Orchester (Optionen → MUSIKKLANG: ORCHESTER) ----------------
+  // Statt Pulswellen und Oszillatoren spielen gerechnete Instrumente (js/orchester.js; der Klang-Worker rechnet sie, js/klang.js hält sie).
+  // Jede Spur hat ihr Instrument; solange es noch gerechnet wird, spielt die alte Stimme. g: etwa so laut wie die alte Stimme (je Spur
+  // allein im Browser gemessen); die Geige bleibt 3 dB unter der alten Melodie samt Chorus und Echo (sonst zu hell), Bass, Cembalo und Horn eine Spur
+  // leiser – die Musik soll nicht treibender werden. pan: je Eintrag ein Spieler
+  // (eigene Seite, ± det Cent verstimmt: eine Gruppe statt eines Einzelnen); gate: gehaltene Töne enden nach gate × Dauer;
+  // ring [× Dauer, mindestens s]: Gezupftes und Geschlagenes klingt so lange nach (höchstens bis zum Ende der Probe)
+  const ORCH = {
+    p1: { i: 'geige', g: 0.68, gate: 0.92, rel: 0.09, pan: ['p1'], wet: 'vl' },
+    p2: { i: 'cembalo', g: 0.2, ring: [1, 0.12], rel: 0.05, pan: ['p2'], wet: 'cem' },
+    pz: { i: 'pizz', g: 1.38, ring: [1.6, 0.18], rel: 0.06, pan: [null], wet: 'pz' },  // Bass, kurze Töne: gezupft
+    bs: { i: 'bass', g: 1.55, gate: 0.92, rel: 0.12, pan: [null], wet: 'bass' },       // Bass, lange Töne: gestrichen
+    pad: { i: 'chor', g: 0.28, gate: 1, rel: 0.4, pan: ['padL', 'padR'], det: 8, wet: 'pad', orch: true },
+    str: { i: 'streicher', g: 0.23, gate: 0.97, rel: 0.22, pan: ['str', 'str2'], det: 7, wet: 'str', orch: true },
+    brs: { i: 'horn', g: 0.148, gate: 0.92, rel: 0.1, pan: ['brs', 'brs2'], det: 5, wet: 'brs', orch: true },
+    fl: { i: 'floete', g: 0.98, gate: 0.9, rel: 0.08, pan: ['fl'], wet: 'fl', orch: true },
+    hrp: { i: 'harfe', g: 0.33, ring: [3, 0.5], rel: 0.15, pan: ['hrp'], wet: 'hrp', orch: true },
+    glk: { i: 'celesta', g: 0.42, ring: [0, 9], rel: 0.2, pan: ['glk'], wet: 'glk', orch: true },
+    tmp: { i: 'pauke', g: 1.42, ring: [0, 9], rel: 0.2, pan: ['tmp'], bus: 'music', wet: 'tmp', orch: true },
+    org: { i: 'orgel', g: 0.16, gate: 1, rel: 0.14, pan: [null], wet: 'org', orch: true },
+  };
+  const INST_OF = { p1: ['geige'], tri: ['pizz', 'bass'], p2: ['cembalo'], str: ['streicher'], pad: ['chor'], fl: ['floete'], hrp: ['harfe'], brs: ['horn'], glk: ['celesta'], tmp: ['pauke'], org: ['orgel'] };
+  const orchOn = () => typeof Klang !== 'undefined' && Klang.music();
+  function orchWant() { // die Instrumente des laufenden Stücks anfordern – Melodie und Bass zuerst
+    if (!song || song.oa || !orchOn()) return;
+    const want = []; for (const k in INST_OF) if (song.tracks.some(tr => tr.name === k)) want.push(...INST_OF[k]);
+    if (Klang.wantInst(want)) song.oa = true;
+  }
+  function hdNote(track, f, t, dur) { // true = vom Orchester gespielt
+    const c = ORCH[track === 'tri' ? (dur < 0.2 ? 'pz' : 'bs') : track]; if (!c) return false;
+    const v = Klang.voice(c.i, f); if (!v) return false;
+    const g = c.g * (c.orch ? orch : 1);
+    sound(c, v, f, t, dur, g);
+    if (track === 'tri' && f >= 90 && f < 420) { const v2 = Klang.voice(c.i, f / 2); if (v2) sound(c, v2, f / 2, t, dur, g * 0.45); } // Kontrabässe eine Oktave tiefer (wie die alte Unteroktave)
+    return true;
+  }
+  function sound(c, v, f, t, dur, g0) {
+    const n = c.pan.length;
+    for (let j = 0; j < n; j++) {
+      const s = ac.createBufferSource(), g = ac.createGain(), pk = c.pan[j];
+      s.buffer = v.b; s.playbackRate.value = f / v.f * (n > 1 ? Math.pow(2, (j ? c.det : -c.det) / 1200) : 1);
+      if (v.le) { s.loop = true; s.loopStart = v.ls; s.loopEnd = v.le; }
+      const t0 = t + (j ? 0.004 : 0), len = v.b.duration / s.playbackRate.value;
+      const end = c.ring ? t0 + Math.max(0.02, Math.min(len - c.rel * 1.6, Math.max(dur * c.ring[0], c.ring[1]))) : t0 + Math.max(0.04, dur * c.gate);
+      g.gain.setValueAtTime(g0, t0); g.gain.setValueAtTime(g0, end); g.gain.setTargetAtTime(0, end, c.rel / 3);
+      s.connect(g); g.connect(pk ? pan(pk, c.bus === 'music' ? musicBus : melBus) : melBus); wet(g, c.wet);
+      s.start(t0); s.stop(end + c.rel * 1.6);
+    }
+  }
+
   function playEvent(track, ev, t, stepDur, pos = 0) { // pos: Sechzehntel seit Beginn des Durchlaufs (für den Groove)
     if (ev.n === '-') return;
-    if (track === 'pad') { ev.n.split('+').forEach(n => { const f = freq(n); if (f) padNote(f, t, ev.len * stepDur); }); return; }
-    if (track === 'org') { ev.n.split('+').forEach(n => { const f = freq(n); if (f) organNote(f, t, ev.len * stepDur); }); return; }
     if (track === 'dr') { drum(ev.n, t, ev.len * stepDur, pos); return; }
-    if (track === 'str' || track === 'hrp') { ev.n.split('+').forEach(n => { const f = freq(n); if (f) (track === 'str' ? strNote : harpNote)(f, t, ev.len * stepDur); }); return; }
+    const dur = ev.len * stepDur, hd = orchOn();
+    if (track === 'pad' || track === 'org' || track === 'str' || track === 'hrp') { // Akkorde: „a+b+c“
+      ev.n.split('+').forEach(n => { const f = freq(n); if (f && !(hd && hdNote(track, f, t, dur))) (track === 'pad' ? padNote : track === 'org' ? organNote : track === 'str' ? strNote : harpNote)(f, t, dur); });
+      return;
+    }
     const f = freq(ev.n);
     if (!f) return;
-    const dur = ev.len * stepDur;
+    if (hd && hdNote(track, f, t, dur)) return; // Orchester: ohne Echo und Kratzbass
     if (track === 'fl') return fluteNote(f, t, dur);
     if (track === 'brs') return brassNote(f, t, dur);
     if (track === 'glk') return glockNote(f, t);
@@ -1777,6 +1829,7 @@ const Audio8 = (() => {
 
   function schedule() {
     if (!song || !ac) return;
+    orchWant();
     const stepDur = 60 / (song.bpm * tempoMul) / 4;
     const now = ac.currentTime, horizon = now + 0.3; // Vorlauf: ein langes Bild (Vorbau, schwerer Raum) bringt den Takt nicht ins Stolpern
     if (song.dyn.length > 1 && songGain) { // neuer Durchgang: die Gesamtlautstärke gleitet kurz vor der Naht auf seine Stufe (nach der Liedzeit, Spuren können lange pausieren)
@@ -2122,7 +2175,7 @@ const Audio8 = (() => {
   function danger(on) { on = !!on; if (on === dangerOn) return; dangerOn = on; if (muffleF && ac && !slowOn) muffleF.frequency.setTargetAtTime(rest(), ac.currentTime, on ? 0.5 : 0.8); }
   function duck(on) { if (duckBus && ac) duckBus.gain.setTargetAtTime(on ? 0.45 : 1, ac.currentTime, on ? 0.06 : 0.5); }
 
-  return { setFloor(m) { floor = m || ''; }, get floor() { return floor; }, get acoustic() { return acoustic; }, get roomWet() { return roomWetV; }, get limiting() { return limiter ? limiter.reduction : 0; }, init, prepare, sfx, play, stop, ambience, drip, peep, ambProbe, toggleMute, setMusicVolume, setMusicLevel, setSfxLevel, ready, duck, muffle, tempo, intensity, slow, danger,
+  return { setFloor(m) { floor = m || ''; }, get floor() { return floor; }, get acoustic() { return acoustic; }, get roomWet() { return roomWetV; }, get limiting() { return limiter ? limiter.reduction : 0; }, init, prepare, sfx, play, stop, ambience, orchWant, drip, peep, ambProbe, toggleMute, setMusicVolume, setMusicLevel, setSfxLevel, ready, duck, muffle, tempo, intensity, slow, danger,
     get drumLevel() { return drumLvl; },
     steps: () => (ac && song ? Math.max(0, ac.currentTime - songT0) * song.bpm * tempoMul / 15 : null), // Sechzehntel seit Liedbeginn (Taktduell)
     context: () => ac, voiceOut: () => voiceBus,
