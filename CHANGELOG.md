@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261205-0758](#20261205-0758--der-geisterbutler-im-fokus) – Der Geisterbutler im Fokus
 - [20261205-0218](#20261205-0218--das-irrlicht) – Das Irrlicht
 - [20261205-0152](#20261205-0152--die-geisterkamera) – Die Geisterkamera
 - [20261204-2004](#20261204-2004--sternprojektor-und-buntglas) – Sternprojektor und Buntglas
@@ -121,6 +122,17 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- /INHALT -->
 
 ---
+
+## 20261205-0758 – Der Geisterbutler im Fokus
+
+**Geisterkamera**
+
+- Im Sucher zeigen bis zu drei Sterne, wie gut der Geist gerade im Bild steht. Beim Auslösen erscheint ein kleines Standporträt mit Name, Wertung und dem zweistufigen Klick des Verschlusses.
+- Beim diagonalen Zielen bewegt sich der Sucher genauso schnell wie waagerecht. Wegweiser und Raumhinweise geben beim Fotografieren das Bild frei.
+
+**Beim Testen ansehen**
+
+- In der Eingangshalle den Butler erst am Rand und dann mittig fotografieren. Die Vorschau und die Wertung beim Auslösen verwenden dieselben Abstände.
 
 ## 20261205-0218 – Das Irrlicht
 

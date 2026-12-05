@@ -809,7 +809,8 @@ const Game = {
         Mode7.wave(ctx, 32, 208, View.w, W.waveAmp(), W.frame);
         if (W.cinema > 0) this.drawCinema(ctx);
         Duell.drawImpact(ctx); // Finisher: Scherenschnitt beim letzten Treffer
-        if (this.state === 'play' && Castle.on) Castle.drawGuide(ctx); // Schloss: Wegweiser-Pfeil (nach dem Licht, damit er hell bleibt)
+        const cameraUp = this.state === 'play' && Castle.on && typeof Geist !== 'undefined' && Geist.on;
+        if (this.state === 'play' && Castle.on && !cameraUp) Castle.drawGuide(ctx);
         if (this.state === 'play' && Castle.on && typeof Geist !== 'undefined') Geist.draw(ctx); // Geisterkamera: Sucher, Foto, Hinweis (js/geist.js)
         this.drawCombo(ctx);
         if (Castle.on && typeof Moto !== 'undefined' && Moto.drawHud) Moto.drawHud(ctx); // Zeitfahren (Versuchsstrecke): Uhr, Bestzeit, Medaille
@@ -844,11 +845,11 @@ const Game = {
         if (this.state === 'play' && this.annT > 0) this.drawAnnounce(ctx);
         if (this.state === 'play' && this.restT > 0) this.drawRest(ctx);
         if (this.state === 'play' && this.shoutT > 0) this.drawShout(ctx);
-        if (this.state === 'play') this.drawTut(ctx);
+        if (this.state === 'play' && !cameraUp) this.drawTut(ctx);
         if (this.state === 'play' && this.noteT > 0) this.drawNote(ctx);
         if (this.state === 'play') Duell.drawReport(ctx); // Kampfakte nach dem Bosssieg
-        if (this.state === 'play') for (const e of W.ents) if (e.drawHud && !e.dead) e.drawHud(ctx); // Bänder einzelner Dinge im Raum (Schloss: was ist hier neu)
-        if (this.state === 'play' && Castle.on && !Castle.overlay) Castle.drawGoalToast(ctx); // Schloss: Wegweiser unten im Bild (nicht über der eingeblendeten Karte)
+        if (this.state === 'play' && !cameraUp) for (const e of W.ents) if (e.drawHud && !e.dead) e.drawHud(ctx);
+        if (this.state === 'play' && Castle.on && !Castle.overlay && !cameraUp && !(typeof Geist !== 'undefined' && Geist.showingPhoto)) Castle.drawGoalToast(ctx);
         if (this.state === 'clear') this.drawClear(ctx);
         if (this.state === 'demo') this.drawDemo(ctx);
     }

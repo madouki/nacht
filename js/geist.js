@@ -88,21 +88,26 @@ const Geist = (() => {
     Audio8.sfx('latch');
   }
   function close() { on = false; Audio8.sfx('klack'); }
-  function snap() {
-    cool = 40; flash = 8; Audio8.sfx('klack'); Input.rumble(0.15, 0.3, 90);
+  function focus(entities) {
     let best = null, bd = 1e9;
-    for (const g of W.ents) {
+    for (const g of entities) {
       if (!(g instanceof Spuk) || g.dead || g.leave) continue;
       const dx = Math.abs(g.cx - W.cam.x - fx), dy = Math.abs(g.cy - W.cam.y + OY - fy);
       if (dx < FW / 2 && dy < FH / 2) { const n = Math.hypot(dx, dy); if (n < bd) { bd = n; best = g; } }
     }
-    if (!best) { shot = { miss: true, t: 100 }; return; }
-    const id = best.d.id, st = bd < 9 ? 3 : bd < 20 ? 2 : 1, old = stars(id), first = !old;
+    return best && { ghost: best, grade: bd < 9 ? 3 : bd < 20 ? 2 : 1 };
+  }
+  function snap() {
+    cool = 40; flash = 8; Audio8.sfx('shutter'); Input.rumble(0.15, 0.3, 90);
+    const target = focus(W.ents);
+    if (!target) { shot = { miss: true, t: 100 }; return; }
+    const best = target.ghost, st = target.grade, id = best.d.id, old = stars(id), first = !old;
+    const portrait = { d: best.d, frame: best.t, posed: best.pose > 0 };
     best.pose = 50;
-    if (st <= old) { shot = { id, st, old, t: 150, gold: 0 }; Audio8.sfx('tink'); return; }
+    if (st <= old) { shot = { id, st, portrait, t: 150, gold: 0 }; Audio8.sfx('tink'); return; }
     const gold = GOLD[st] - GOLD[old] + (first ? 100 : 0), f = F(); f['foto_' + id] = st; Castle.setFlag('kamera'); // speichert mit
     W.score += gold; W.popup(W.player.cx, W.player.y - 10, '+' + gold + ' G', '#f8b800');
-    shot = { id, st, old, t: 170, gold }; Audio8.sfx(st === 3 ? 'bigItem' : 'chime'); Audio8.sfx('money');
+    shot = { id, st, portrait, t: 170, gold }; Audio8.sfx(st === 3 ? 'bigItem' : 'chime'); Audio8.sfx('money');
     if (st === 3) best.leave = 1; // zufrieden: verbeugt sich und geht
   }
   // Der Held soll stillstehen, solange die Kamera oben ist: Vor dem Weltschritt bekommt er keine Tasten (eat), danach kommt die
@@ -122,7 +127,7 @@ const Geist = (() => {
     }
     air = p.onGround ? 0 : air + 1; // auf einem Aufzug kurz ohne Boden: Kamera bleibt oben
     if (!p.alive || p.state !== 'normal' || air > 6 || Castle.talk) { on = false; return; }
-    const H = Input.held, sp = 2.6;
+    const H = Input.held, sp = H.left !== H.right && H.up !== H.down ? 2.6 * Math.SQRT1_2 : 2.6;
     fx = clamp(fx + ((H.right ? 1 : 0) - (H.left ? 1 : 0)) * sp, FW / 2 + 4, View.w - FW / 2 - 4);
     fy = clamp(fy + ((H.down ? 1 : 0) - (H.up ? 1 : 0)) * sp, 34 + FH / 2, vh() - FH / 2 - 4);
     p.face = fx >= p.cx - W.cam.x ? 1 : -1;
@@ -141,11 +146,17 @@ const Geist = (() => {
     else {
       const nm = tr('geist_' + shot.id), w1 = Font.width(nm) + 22; // Name, dahinter die Sterne
       const l2 = shot.gold ? (shot.st === 3 ? tr('camBest') : '+' + shot.gold + ' G') : tr('camSame'), c2 = shot.gold ? (shot.st === 3 ? '#58f898' : '#f8b800') : '#8c9cc8';
-      const w = Math.min(View.w - 16, Math.max(w1, Font.width(l2))); // Kasten so breit wie die längere Zeile
-      ctx.fillStyle = 'rgba(4,6,14,0.7)'; ctx.fillRect(Math.round(cx - w / 2 - 4), y - 3, Math.round(w + 8), 24);
-      Font.draw(ctx, nm, cx - 11, y, '#e8f0ff', { align: 'center', shadow: '#000' });
-      for (let i = 0; i < 3; i++) star(ctx, Math.round(cx + w1 / 2 - 18 + i * 6), y + 1, i < shot.st);
-      Font.draw(ctx, l2, cx, y + 11, c2, { align: 'center', shadow: '#000', fit: View.w - 16 });
+      const w = Math.min(View.w - 46, Math.max(w1, Font.width(l2))), tx = cx + 15;
+      const left = Math.round(tx - w / 2 - 33);
+      ctx.fillStyle = 'rgba(4,6,14,0.87)'; ctx.fillRect(left, y - 6, w + 38, 31);
+      ctx.fillStyle = '#e9dfc7'; ctx.fillRect(left + 2, y - 5, 27, 29);
+      ctx.fillStyle = '#26354c'; ctx.fillRect(left + 4, y - 3, 23, 22);
+      ctx.save(); ctx.beginPath(); ctx.rect(left + 4, y - 3, 23, 22); ctx.clip();
+      ctx.translate(left + 14, y + 9); ctx.scale(0.58, 0.58);
+      drawSpuk(ctx, shot.portrait.d, 0, 0, shot.portrait.frame, a, shot.portrait.posed); ctx.restore();
+      Font.draw(ctx, nm, tx - 11, y, '#e8f0ff', { align: 'center', shadow: '#000' });
+      for (let i = 0; i < 3; i++) star(ctx, Math.round(tx + w1 / 2 - 18 + i * 6), y + 1, i < shot.st);
+      Font.draw(ctx, l2, tx, y + 11, c2, { align: 'center', shadow: '#000', fit: w });
     }
     ctx.restore();
   }
@@ -188,6 +199,11 @@ const Geist = (() => {
     const C = '#e8f0ff', L = 9; ctx.fillStyle = C; // Ecken, Mittelkreuz
     for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x0 + FW - 1, y0, -1, 1], [x0, y0 + FH - 1, 1, -1], [x0 + FW - 1, y0 + FH - 1, -1, -1]]) { ctx.fillRect(sx > 0 ? cx : cx - L + 1, cy, L, 1); ctx.fillRect(cx, sy > 0 ? cy : cy - L + 1, 1, L); }
     ctx.fillRect(Math.round(fx) - 3, Math.round(fy), 7, 1); ctx.fillRect(Math.round(fx), Math.round(fy) - 3, 1, 7);
+    const target = focus(ghosts);
+    if (target) {
+      ctx.fillStyle = '#162036'; ctx.fillRect(x0 + FW - 24, y0 + 2, 22, 9);
+      for (let i = 0; i < 3; i++) star(ctx, x0 + FW - 22 + i * 7, y0 + 4, i < target.grade);
+    }
     ctx.fillStyle = '#1c1c28'; ctx.fillRect(x0, y0 + FH + 3, FW, 3); ctx.fillStyle = cool > 0 ? '#7c5c2c' : '#f8d048'; ctx.fillRect(x0 + 1, y0 + FH + 4, Math.round((FW - 2) * (1 - cool / 40)), 1); // Blitz lädt
     if ((W.frame >> 5) % 2) { ctx.fillStyle = '#fc3c3c'; ctx.fillRect(x0 + 4, y0 + 4, 3, 3); }
     const p = W.player, hx = Math.round(p.cx - cam.x + p.face * 5), hy = Math.round(p.y - cam.y + OY + 9); // die Kamera vor dem Gesicht
@@ -221,5 +237,5 @@ const Geist = (() => {
     const st = Levels.STAGES[w.stage], key = w.room.side || (st.id + ':' + w.roomIdx);
     for (const d of LIST) if (d.room === key && stars(d.id) < 3) w.spawn(new Spuk(d, d.x * T, d.y * T));
   }
-  return { LIST, populate, step, post, draw, give, has, count, total: LIST.length, albumInput, drawAlbum, get on() { return on; }, get finder() { return on ? { x: fx, y: fy } : null; }, drawSpuk };
+  return { LIST, populate, step, post, draw, give, has, count, total: LIST.length, albumInput, drawAlbum, get on() { return on; }, get showingPhoto() { return !!shot; }, get finder() { return on ? { x: fx, y: fy } : null; }, drawSpuk };
 })();

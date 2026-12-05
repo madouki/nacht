@@ -353,6 +353,12 @@ const Audio8 = (() => {
     clank: () => { tone('square', 340, 300, 0.07, 0.1); tone('square', 520, 470, 0.05, 0.07); noise(0.12, 0.2, 'bandpass', 2600, 1600); }, // Rüstung scheppert
     flap: () => { noise(0.07, 0.14, 'bandpass', 1300, 700); noise(0.05, 0.1, 'bandpass', 1700, 900, ac.currentTime + 0.08); }, // Buchdeckel schlagen
     page: () => noise(0.16, 0.09, 'highpass', 2600, 6000), // Papier raschelt
+    shutter: () => {
+      const t = ac.currentTime;
+      noise(0.026, 0.20, 'bandpass', 2800, 1050, t);
+      tone('triangle', 310, 110, 0.034, 0.15, null, t);
+      noise(0.043, 0.16, 'highpass', 3400, 1450, t + 0.064);
+    },
     klack: () => { tone('triangle', 320, 120, 0.07, 0.3); noise(0.05, 0.22, 'bandpass', 1300, 500); }, // Holzhuf setzt auf
     phone: () => { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 16; i++) tone('square', i % 2 ? 1240 : 1480, i % 2 ? 1220 : 1460, 0.035, 0.045, 0.5, t + i * 0.042); noise(0.68, 0.035, 'bandpass', 2900, 2700, t); }, // Wählscheibentelefon: zwei Glocken, schnell im Wechsel
     klack2: () => { tone('triangle', 520, 260, 0.04, 0.18); noise(0.05, 0.16, 'bandpass', 2400, 900); noise(0.08, 0.05, 'highpass', 4000); }, // Leitz-Ordner klackt an seinen Platz
