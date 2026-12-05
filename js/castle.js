@@ -2686,7 +2686,7 @@ const Castle = (() => {
       Game.note('kaleidoForm'); Audio8.sfx('whoosh'); W.puff(p.cx, p.feet);
     }
     if (def.waterLine !== undefined && !rel('diver') && p.alive && p.feet > def.waterLine * T + 22 && p.state !== 'dead') { Game.note(testing ? 'castleDrownTest' : 'castleDrown'); p.fallPenalty(3); } // ohne Helm: ertrinken (im Testmodus: wo es den Helm sofort gibt)
-    if (!p.alive || p.state !== 'normal' || W.arenaOn) { push = 0; lastX = p.x; return; }
+    if (!p.alive || p.state !== 'normal' || W.arenaOn || (typeof Geist !== 'undefined' && Geist.on)) { push = 0; lastX = p.x; return; } // Geisterkamera oben: der Held steht still, Tore und Türen sollen das nicht als Warten deuten
     const rg = W.ents.find(e => e instanceof ReturnGate && !e.dead); // Rückweg-Portal nach einem Bosssieg (vor Türen und Figuren geprüft): stehen bleiben, bis der Ring voll ist (↑ öffnet sofort)
     if (rg) {
       const inside = p.onGround && Math.abs(p.cx - rg.cx) < 13 && Math.abs(p.feet - (rg.y + rg.h)) < 12 && travelOk();
@@ -3969,13 +3969,14 @@ const Castle = (() => {
   }
 
   // Statusbildschirm (Pause → STATUS): Werte wie in SotN in zwei Spalten, darunter EXP-Leiste, Karte, Siegel, Warpkammern
-  let statusPage = 0; // 0 = Werte, 1 = Zauber, 2 = Bestiarium, 3 = Aufträge, 4 = Urkunden, 5 = Mahre (←→ blättert, in Listen ↑↓ wählen)
+  let statusPage = 0; // 0 = Werte, 1 = Zauber, 2 = Bestiarium, 3 = Aufträge, 4 = Urkunden, 5 = Mahre, 6 = Kopfgeld, 7 = Fotoalbum (←→ blättert, in Listen ↑↓ wählen)
   function statusInput(P) {
-    if (P.left || P.right) { statusPage = (statusPage + (P.right ? 1 : 6)) % 7; Audio8.sfx('select'); }
+    if (P.left || P.right) { statusPage = (statusPage + (P.right ? 1 : 7)) % 8; Audio8.sfx('select'); }
     if (statusPage === 5) mahrInput(P);
     if (statusPage === 4 && (P.up || P.down)) { ach.sel = clamp(ach.sel + (P.down ? 1 : -1), 0, ACH.length - 1); Audio8.sfx('select'); }
     if (statusPage === 2 && (P.up || P.down)) { beasts.sel = clamp(beasts.sel + (P.down ? 1 : -1), 0, BEASTS.length - 1); Audio8.sfx('select'); }
     if (statusPage === 3) taskInput(P);
+    if (statusPage === 7 && typeof Geist !== 'undefined') Geist.albumInput(P); // Fotoalbum der Geisterkamera
   }
   // Statusseite AUFGABEN: oben der Hauptweg (Akte I–VI, ihre Schläfer, das nächste Ziel), darunter freiwillige Nebenaufgaben –
   // offene Aufträge und die vier nächsten Nebenbosse. ↑↓ wählt, Sprung verfolgt: dann führt der Wegweiser dorthin.
@@ -4088,6 +4089,7 @@ const Castle = (() => {
     if (statusPage === 3) { panel(ctx, tr('taskTitle'), '#f8b800'); drawTasks(ctx, t); Font.draw(ctx, tr(sideTasks().length ? 'taskHelp' : 'statusHelp'), cx, 222, '#7c7c8c', { align: 'center', fit: View.w - 16 }); return; }
     if (statusPage === 4) { panel(ctx, tr('achTitle'), '#f8d878'); drawAch(ctx, t); Font.draw(ctx, tr('statusHelp'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
     if (statusPage === 6) { panel(ctx, tr('bountyTitle'), '#f8b800'); drawBounties(ctx, t); Font.draw(ctx, tr('statusHelp'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
+    if (statusPage === 7) { panel(ctx, tr('fotoTitle'), '#a8d8fc'); if (typeof Geist !== 'undefined') Geist.drawAlbum(ctx, t); Font.draw(ctx, tr('statusHelp'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
     if (statusPage === 5) { panel(ctx, tr('mahrTitle'), '#b080fc'); drawMahre(ctx, t); Font.draw(ctx, tr(t % 420 < 240 ? 'mahrHelp' : 'mahrSwap'), cx, 222, '#7c7c8c', { align: 'center' }); return; }
     Zier.frame(ctx, '#c89020'); Zier.hero(ctx, p, t); Gewissen.drawStatus(ctx);
     Game.big(ctx, tr('castleStatus'), cx, 12, 2, LOGO, null, '#000');
@@ -4152,6 +4154,7 @@ const Castle = (() => {
     { id: 'landung', ok: () => !!flag.mond_landed },     // mit der Mondkanone auf dem Mond gelandet
     { id: 'mahr1', ok: () => !!flag.mahr_seen },         // den ersten Mahr gefangen
     { id: 'mahrAll', ok: () => typeof Mahr !== 'undefined' && Mahr.LIST.every(d => mahrRank(d.id)), arg: () => (typeof Mahr !== 'undefined' ? Mahr.LIST.length : 0) }, // alle Mahre gefangen
+    { id: 'geister', ok: () => typeof Geist !== 'undefined' && Geist.count() >= Geist.total, arg: () => (typeof Geist !== 'undefined' ? Geist.total : 0) }, // jeden Geist einmal fotografiert (js/geist.js)
     { id: 'mond', ok: () => !!best.MannImMond },         // Mann im Mond (Krater)
     { id: 'express', ok: () => !!flag.express_perfect }, // Rohrpost-Express ohne Kratzer
     { id: 'kopf', ok: () => !!flag.pat_flip },  // Paternoster: oben durchgefahren
@@ -5253,8 +5256,7 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
-    [['side', 'planetarium'], 'chgProjektor8', [[10.5, 22, 7, 8]]],      // Planetarium: Sternprojektor als Kulisse (js/kulisse.js)
-    [['side', 'pendelhalle'], 'chgFenster8', []],                        // Pendelhalle: zwei Buntglasfenster mehr in der unteren Reihe (Parallaxe, darum ohne Rahmen)
+    [[0, 1], 'chgKamera9', [[33, 14.5, 7, 3.5]]],                         // Eingangshalle: am Traumfeuer gibt es die Geisterkamera (js/geist.js)
   ];
   const recentEntry = (s, r) => { for (const e of RECENT) { const a = ref(e[0]); if (a && a.s === s && a.r === r) return e; } return null; };
   function recentNote(s, r) { const e = recentEntry(s, r); return e ? e[1] : null; }

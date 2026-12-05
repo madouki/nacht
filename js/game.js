@@ -739,10 +739,12 @@ const Game = {
     if (this.noteT > 0) this.noteT--;
     if (this.noteT > 20 && this.noteAt && this.noteAt !== W.stage + ':' + W.roomIdx) this.noteT = 20; // Raum verlassen: sein Hinweis („Spring von Lüster zu Lüster!“) blendet aus, statt im nächsten Raum weiterzustehen
     if (W.slowmo > 0) { W.slowmo--; if (this.t % 3) return; } // Zeitlupe
+    if (Castle.on && typeof Geist !== 'undefined') Geist.step(P); // Geisterkamera: ↓ + SUB hebt sie, dann gehört ihr die Eingabe (js/geist.js)
     if (Castle.on) Castle.preUpdate(P); // Schloss: Zauberbefehl erkannt → Angriff wird zum Zauber
     W.update(); this.updateBars();
     if (Castle.on && this.state === 'play') Castle.update(P); // Schloss: Kartenzellen aufdecken, Türen benutzen
     Rausch.tick(); // Bossrausch: von Kammer zu Kammer (js/rausch.js)
+    if (typeof Geist !== 'undefined') Geist.post(); // Geisterkamera: echte Tastenlage zurück, erst nach Türen und Aufzügen (js/geist.js)
     if (!W.cleared) W.stageFrames++;
     if (this.hurryT > 0) this.hurryT--;
     if (W.boss && this.bossName < 150 && !W.boss.holdIntro) { if (this.bossName === 0) { Voice.say(W.boss.voice || 'boss' + (W.stage + 1)); this.startBanter(); } this.bossName++; if (this.bossName === Auftritt.HIT) Auftritt.hit(); }
@@ -807,6 +809,7 @@ const Game = {
         if (W.cinema > 0) this.drawCinema(ctx);
         Duell.drawImpact(ctx); // Finisher: Scherenschnitt beim letzten Treffer
         if (this.state === 'play' && Castle.on) Castle.drawGuide(ctx); // Schloss: Wegweiser-Pfeil (nach dem Licht, damit er hell bleibt)
+        if (this.state === 'play' && Castle.on && typeof Geist !== 'undefined') Geist.draw(ctx); // Geisterkamera: Sucher, Foto, Hinweis (js/geist.js)
         this.drawCombo(ctx);
         if (Castle.on && typeof Moto !== 'undefined' && Moto.drawHud) Moto.drawHud(ctx); // Zeitfahren (Versuchsstrecke): Uhr, Bestzeit, Medaille
         this.drawHud(ctx);

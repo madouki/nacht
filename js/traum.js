@@ -111,6 +111,7 @@ const Traum = (() => {
       calm(true); this.rest(W.player);
     }
     rest(p) { // Rast: heilt ganz, hier geht es nach einem Tod weiter
+      if (typeof Geist !== 'undefined') Geist.give(); // beim ersten Rasten schenkt Ritter Wachholder die Geisterkamera (js/geist.js)
       const need = p.hp < p.maxHp || Castle.mp < Castle.mpMax();
       p.hp = p.maxHp; Castle.mp = Castle.mpMax(); if (!Options.infHearts) p.hearts = Math.max(p.hearts, 10);
       W.checkpoint = { stage: W.stage, room: W.roomIdx, cx: FX0 - 24, feet: FY0 };

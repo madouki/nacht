@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261205-0152](#20261205-0152--die-geisterkamera) – Die Geisterkamera
 - [20261204-2004](#20261204-2004--sternprojektor-und-buntglas) – Sternprojektor und Buntglas
 - [20261204-1945](#20261204-1945--ein-orchester-für-das-schloss) – Ein Orchester für das Schloss
 - [20261204-1005](#20261204-1005--das-schloss-aus-gestohlenen-träumen) – Das Schloss aus gestohlenen Träumen
@@ -117,6 +118,30 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261205-0152 – Die Geisterkamera
+
+**Neu: die Geisterkamera**
+- Wenn du zum ersten Mal am Traumfeuer in der Eingangshalle rastest, schenkt dir Ritter Wachholder eine Kamera.
+- Mit ↓ + SUB (Controller: ↓ + Y oder RT) hältst du sie vors Auge. Der Held bleibt stehen. Mit dem Steuerkreuz bewegst du den Sucher, mit ANGRIFF machst du ein Foto, mit SPRUNG nimmst du die Kamera wieder runter.
+- Im Schloss spuken zehn Geister, die man nur durch den Sucher sieht. Zum Beispiel ein Butler, der seit 1803 auf sein Trinkgeld wartet, und eine Diva, die seit 1790 denselben hohen Ton hält.
+- Ist ein Geist im Raum, glimmt links unter der oberen Anzeige ein kleines Kamera-Zeichen. Je näher du kommst, desto heller und schneller blinkt es.
+- Solange die Kamera oben ist, öffnen Warp-Tore und Türen nichts, auch wenn du dort stillstehst.
+- Je mittiger der Geist im Bild ist, desto mehr Sterne (1 bis 3) und Gold gibt es. Ein besseres Foto zahlt den Unterschied nach. Bei drei Sternen verbeugt sich der Geist und geht.
+- Die Geister sind kamerascheu: Im Sucher weichen sie langsam zur Seite.
+
+**Fotoalbum**
+- Im Status gibt es eine neue letzte Seite: das Fotoalbum. Mit ↑↓ wählst du einen Geist. Zu fotografierten Geistern gibt es einen kurzen Text, zu den anderen einen Hinweis, wo sie spuken.
+- Neue Urkunde: alle zehn Geister fotografieren.
+- Alle Texte gibt es in 8 Sprachen.
+
+**Beim Testen ansehen**
+- Raste am Traumfeuer. Kommt danach das Banner GEISTERKAMERA?
+- Der erste Geist, der Butler, schwebt gleich rechts vom Feuer. Findest du ihn mit dem Sucher?
+- Lässt sich der Sucher mit dem Controller gut steuern? Bleibt der Held dabei wirklich stehen?
+- Ist das Fotoalbum im Status gut lesbar? (Im Status einmal nach links blättern.)
 
 ---
 
