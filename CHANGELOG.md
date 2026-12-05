@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261205-0218](#20261205-0218--das-irrlicht) – Das Irrlicht
 - [20261205-0152](#20261205-0152--die-geisterkamera) – Die Geisterkamera
 - [20261204-2004](#20261204-2004--sternprojektor-und-buntglas) – Sternprojektor und Buntglas
 - [20261204-1945](#20261204-1945--ein-orchester-für-das-schloss) – Ein Orchester für das Schloss
@@ -118,6 +119,29 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261205-0218 – Das Irrlicht
+
+**Neu: zu zweit spielen**
+- Schalte einen zweiten Controller ein und drück irgendeine Taste. Dann fliegt ein Irrlicht mit, ein kleiner Funke aus dem Traumfeuer.
+- Der zweite Spieler steuert das Irrlicht mit dem linken Stick oder dem Steuerkreuz. Es fliegt frei durchs Bild und kann nicht getroffen werden.
+- **A: Lichtstoß.** Gegner in der Nähe erstarren gut eine Sekunde lang. Treffer des Helden zählen dann anderthalbfach. Danach lädt der Stoß knapp 3 Sekunden nach. Bosse lassen sich nicht blenden.
+- **X: Holen.** Herzen, Goldbeutel, Braten, Peitschen und Extraleben in der Nähe fliegen zum Helden, sogar durch Wände. Nebenwaffen holt es nicht, die sucht sich der Held selbst aus.
+- **Ansicht-Taste:** Das Irrlicht verabschiedet sich. Wieder einsteigen geht jederzeit.
+- Legt der zweite Spieler den Controller weg, schwebt das Irrlicht nach 5 Sekunden zum Helden und bleibt bei ihm.
+- In seinem Schein schimmern die unsichtbaren Geister der Geisterkamera schwach durch. So hilft es auch beim Suchen.
+
+**Controller**
+- Im Schloss bleibt der erste Controller immer beim Helden. Bisher hat ein neu eingeschalteter Controller die Steuerung sofort übernommen.
+- Wer auf dem Titelbild an seinem Controller eine Taste drückt, steuert danach den Helden.
+- Alle Texte gibt es in 8 Sprachen.
+
+**Beim Testen ansehen**
+- Schalte einen zweiten Controller ein. Erscheint oben der Hinweis, dass ein Irrlicht mitfliegen kann?
+- Steuert der erste Controller danach immer noch den Helden?
+- Erstarren Gegner beim Lichtstoß? Fliegen Herzen und Gold mit X zum Helden?
 
 ---
 

@@ -49,6 +49,8 @@ const Input = (() => {
   // ---------------- Gamepad ----------------
   const niceName = (id) => /xbox|xinput|045e/i.test(id) ? 'XBOX CONTROLLER' : /dualsense|dualshock|054c/i.test(id) ? 'PLAYSTATION CONTROLLER' : 'CONTROLLER';
   window.addEventListener('gamepadconnected', e => {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [], cur = padIndex >= 0 && padIndex !== e.gamepad.index ? pads[padIndex] : null;
+    if (cur && cur.connected !== false && typeof Castle !== 'undefined' && Castle.on && typeof Game !== 'undefined' && Game.state !== 'title') return; // im Schloss bleibt der erste Controller beim Helden; der neue kann als Irrlicht einsteigen (js/irrlicht.js)
     padName = niceName(e.gamepad.id); padIndex = e.gamepad.index; lastDevice = 'pad';
     toast = { text: tr('padOn', padName), t: 180 };
     rumble(0.3, 0.3, 150);
@@ -57,15 +59,28 @@ const Input = (() => {
     if (e.gamepad.index === padIndex) { padIndex = -1; toast = { text: tr('padOff'), t: 150 }; }
   });
 
-  function activePad() {
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    if (padIndex >= 0 && pads[padIndex]) return pads[padIndex];
-    for (const p of pads) if (p && p.connected) { padIndex = p.index; padName = padName || niceName(p.id); return p; }
+  function activePad() { // der Controller des Irrlichts (zweiter Spieler, js/irrlicht.js) steuert nie den Helden
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [], skip = typeof Irrlicht !== 'undefined' ? Irrlicht.padIdx : -1;
+    if (padIndex >= 0 && padIndex !== skip && pads[padIndex] && pads[padIndex].connected !== false) return pads[padIndex];
+    for (const p of pads) if (p && p.connected && p.index !== skip) { if (p.index !== padIndex) padName = niceName(p.id); padIndex = p.index; return p; }
     return null;
+  }
+  // Titelbild: drückt man dort an einem anderen Controller frisch eine Taste, steuert dieser danach den Helden (der andere kann im
+  // Schloss als Irrlicht einsteigen). Frisch heißt: vorher einmal losgelassen gesehen, ein Controller mit Dauer-Taste übernimmt nie
+  const spare = [];
+  function titleSwap() {
+    if (typeof Game === 'undefined' || Game.state !== 'title' || !navigator.getGamepads) { spare.length = 0; return; }
+    for (const q of navigator.getGamepads()) {
+      if (!q || !q.connected || q.index === padIndex) continue;
+      const d = q.buttons.some(b => b.pressed);
+      if (d && spare[q.index] === false) { padIndex = q.index; padName = niceName(q.id); lastDevice = 'pad'; spare.length = 0; return; }
+      spare[q.index] = d;
+    }
   }
 
   function pollPad() {
     const out = {};
+    titleSwap();
     const p = activePad();
     if (!p) return out;
     const b = i => !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.5));
@@ -232,5 +247,6 @@ const Input = (() => {
     held, pressed, update, onAny, clear, rumble,
     setDemo(fn) { demoFn = fn; }, get realHit() { return realHit; },
     get device() { return lastDevice; }, get padName() { return padIndex >= 0 ? padName : null; }, get toast() { return toast; },
+    get padIndex() { return padIndex; }, say(text, t = 180) { toast = { text, t }; }, // Controller des Helden; Hinweis oben (js/irrlicht.js)
   };
 })();

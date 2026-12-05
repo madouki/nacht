@@ -166,7 +166,7 @@ const Game = {
   },
 
   go(state) { if (state === 'title') Rausch.reset(); this.state = state; this.t = 0; },
-  toTitle() { this.saveHi(); this.go('title'); Audio8.danger(false); Audio8.muffle(false); this.bars = null; Audio8.play('title'); Audio8.ambience(true); this.revealed = false; this.idleT = 0; Voice.stop(); },
+  toTitle() { this.saveHi(); if (typeof Irrlicht !== 'undefined') Irrlicht.reset(); this.go('title'); Audio8.danger(false); Audio8.muffle(false); this.bars = null; Audio8.play('title'); Audio8.ambience(true); this.revealed = false; this.idleT = 0; Voice.stop(); },
 
   // Schloss: Fortsetzungspunkt schreiben, solange man in einem Raum ist (Pause, Menüs, Spiel – nicht auf Titel oder im Übergang)
   saveResume() {
@@ -744,6 +744,7 @@ const Game = {
     W.update(); this.updateBars();
     if (Castle.on && this.state === 'play') Castle.update(P); // Schloss: Kartenzellen aufdecken, Türen benutzen
     Rausch.tick(); // Bossrausch: von Kammer zu Kammer (js/rausch.js)
+    if (typeof Irrlicht !== 'undefined') Irrlicht.tick(); // zweiter Controller: das Irrlicht fliegt mit (js/irrlicht.js)
     if (typeof Geist !== 'undefined') Geist.post(); // Geisterkamera: echte Tastenlage zurück, erst nach Türen und Aufzügen (js/geist.js)
     if (!W.cleared) W.stageFrames++;
     if (this.hurryT > 0) this.hurryT--;

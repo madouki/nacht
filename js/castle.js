@@ -5256,7 +5256,7 @@ const Castle = (() => {
   // nächsten). Betritt man so einen Raum, zeigt ein grünes Band die Neuerung und ein pulsierender Rahmen mit NEU-Schild die Stelle
   // (markNew). Bei jeder Auslieferung neu füllen. Eintrag: [Raum, Text, Stellen [x, y, b, h] in Kacheln (x < 0: vom rechten Rand)]
   const RECENT = [
-    [[0, 1], 'chgKamera9', [[33, 14.5, 7, 3.5]]],                         // Eingangshalle: am Traumfeuer gibt es die Geisterkamera (js/geist.js)
+    [[0, 1], 'chgIrrlicht10', [[33, 14.5, 7, 3.5]]],                      // Eingangshalle, am Traumfeuer: ein zweiter Controller lässt ein Irrlicht mitspielen (js/irrlicht.js)
   ];
   const recentEntry = (s, r) => { for (const e of RECENT) { const a = ref(e[0]); if (a && a.s === s && a.r === r) return e; } return null; };
   function recentNote(s, r) { const e = recentEntry(s, r); return e ? e[1] : null; }

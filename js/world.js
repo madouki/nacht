@@ -165,6 +165,7 @@ const W = {
     Audio8.setFloor({ library: 'wood', hotel: 'wood', theater: 'wood', ship: 'wood', werk: 'metal', station: 'metal', lab: 'metal', ice: 'snow', cave: 'soft', forest: 'soft', expo: 'soft' }[def.theme]);
     Kulisse.populate(this); // große Stücke hinter der Spielebene (js/kulisse.js)
     if (typeof Geist !== 'undefined') Geist.populate(this); // unsichtbare Geister für die Kamera (js/geist.js)
+    if (typeof Irrlicht !== 'undefined') Irrlicht.populate(this); // zweiter Spieler: das Irrlicht kommt mit (js/irrlicht.js)
     Leben.populate(this); // Kleintiere, Leuchtpilze und Wurzeln (js/leben.js)
     Champ.populate(this); // manchmal ein goldener Gegner (js/champ.js)
     Drastik.populate(this); Gewissen.populate(this); Gewissen.roomEvents(this); Arena.populate(this); Huhn.populate(this); Rausch.populate(this); Kunst.populate(this); Garg.populate(this); Wache.populate(this); Spinne.populate(this); Frost.populate(this); Frosch.populate(this); Wetter.populate(this); Sarg.populate(this); Walzer.populate(this); // Flecken, Gewissensfragen, Opferschreine und der Ansager im Kolosseum
