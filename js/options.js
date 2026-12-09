@@ -8,7 +8,16 @@ const Options = (() => {
   try { Object.assign(o, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* privat */ }
   if ((o.optVer || 0) < 2) o.voice = false; // Sprachausgabe standardmäßig aus (auch für alte Speicherstände)
   if ((o.optVer || 0) < 3) o.guide = true;  // Wegweiser standardmäßig an: ohne ihn verirrt man sich leicht (einmalig auch für alte Speicherstände)
-  o.optVer = 3;
+  // Sprache aus dem Browser, solange niemand selbst eine gewählt hat (langSet). Bis Version 3 stand ohne Wahl immer 'en' im Speicher:
+  // solche Stände bekommen einmalig die Browsersprache, eine bewusst gewählte andere Sprache bleibt
+  if (!o.langSet && (o.lang === 'en' || !o.lang)) {
+    try {
+      const LS = ['de', 'en', 'fr', 'es', 'ja', 'zh', 'it', 'ro'], q = new URLSearchParams(location.search).get('lang');
+      const want = [q, ...(navigator.languages || []), navigator.language].filter(Boolean).map(l => String(l).slice(0, 2).toLowerCase());
+      o.lang = want.find(l => LS.includes(l)) || 'en';
+    } catch (e) { o.lang = 'en'; }
+  }
+  o.optVer = 4;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* privat */ } };
   return {
     get easy() { return o.easy; }, get maxWhip() { return o.maxWhip; }, get infHearts() { return o.infHearts; },
@@ -19,7 +28,7 @@ const Options = (() => {
     get allRelics() { return !!o.allRelics; }, get maxLevel() { return !!o.maxLevel; }, get god() { return !!o.god; },
     get maxHp() { return o.easy ? 32 : 16; },
     get dmgMul() { return o.easy ? 2 : 1; },
-    set(k, v) { o[k] = v; save(); },
+    set(k, v) { o[k] = v; if (k === 'lang') o.langSet = true; save(); }, // langSet: ab jetzt keine Browser-Erkennung mehr
     toggle(k) { o[k] = !o[k]; save(); return o[k]; },
   };
 })();

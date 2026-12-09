@@ -22,8 +22,10 @@ const Castle = (() => {
   const CW = 16, CH = 13;
   // Spielstände: Karte/Besitz (map), Speicherkammer (castle) und Fortsetzungspunkt (resume: beim Pausieren und beim Schließen des
   // Tabs). Der Testmodus (?test, Titel → TESTMODUS) hat eigene Plätze nachtmahr.test.*, der echte Spielstand bleibt unberührt.
-  let testing = on && /[?&]test\b/.test(location.search), KEY, SAVE_KEY, RESUME_KEY;
-  const setKeys = () => { const p = testing ? 'nachtmahr.test.' : 'nachtmahr.'; KEY = p + 'map'; SAVE_KEY = p + 'castle'; RESUME_KEY = p + 'resume'; };
+  // Minispiele aus dem Titelmenü (free) spielen in einem eigenen Spielstand nachtmahr.mini.*: weit fortgeschritten, alles offen, und
+  // weder der echte Spielstand noch der des Testmodus wird berührt
+  let testing = on && /[?&]test\b/.test(location.search), free = false, KEY, SAVE_KEY, RESUME_KEY;
+  const setKeys = () => { const p = free ? 'nachtmahr.mini.' : testing ? 'nachtmahr.test.' : 'nachtmahr.'; KEY = p + 'map'; SAVE_KEY = p + 'castle'; RESUME_KEY = p + 'resume'; };
   setKeys();
   const SOLID = '#=XYB', STAND = ['candle', 'chest', 'statue', 'ring', 'crumble', 'elevator', 'platform'];
   // Lage der Regionen auf der Schlosskarte (Zellen; jede Region ordnet ihre Räume selbst an, erster Raum bei 0,0). Die Übergänge
@@ -66,14 +68,18 @@ const Castle = (() => {
   // inv: Gegenstand → Anzahl, eq: Platz (weapon/armor/acc/fam) → Gegenstand, famx: Begleiter → Erfahrung, best: Gegnerart → Siege
   let seen = {}, boss = {}, mini = {}, warp = {}, vessel = {}, relic = {}, crack = {}, flag = {}, inv = {}, eq = {}, famx = {}, best = {};
   const rel = (k) => !!relic[k] || (on && Options.allRelics); // Relikt vorhanden (Testhilfe „alle Relikte“ zählt mit)
-  try {
-    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (d && d.v === 1) {
-      for (const k in d.rooms) seen[k] = new Set(d.rooms[k]);
-      boss = d.boss || {}; mini = d.mini || {}; warp = d.warp || {}; vessel = d.vessel || {};
-      relic = d.relic || {}; crack = d.crack || {}; flag = d.flag || {}; inv = d.inv || {}; eq = d.eq || {}; famx = d.famx || {}; best = d.best || {};
-    }
-  } catch (e) { seen = {}; boss = {}; mini = {}; warp = {}; vessel = {}; relic = {}; crack = {}; flag = {}; inv = {}; eq = {}; famx = {}; best = {}; }
+  function loadState() { // Karten-Spielstand der aktuellen Plätze in den Speicher (beim Start und beim Wechsel Minispiele ⇄ echter Spielstand)
+    seen = {}; boss = {}; mini = {}; warp = {}; vessel = {}; relic = {}; crack = {}; flag = {}; inv = {}; eq = {}; famx = {}; best = {};
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && d.v === 1) {
+        for (const k in d.rooms) seen[k] = new Set(d.rooms[k]);
+        boss = d.boss || {}; mini = d.mini || {}; warp = d.warp || {}; vessel = d.vessel || {};
+        relic = d.relic || {}; crack = d.crack || {}; flag = d.flag || {}; inv = d.inv || {}; eq = d.eq || {}; famx = d.famx || {}; best = d.best || {};
+      }
+    } catch (e) { seen = {}; boss = {}; mini = {}; warp = {}; vessel = {}; relic = {}; crack = {}; flag = {}; inv = {}; eq = {}; famx = {}; best = {}; }
+  }
+  loadState();
   function save() {
     try {
       const rooms = {};
@@ -5651,8 +5657,20 @@ const Castle = (() => {
     try { const u = new URL(location.href); u.searchParams.set('test', ''); history.replaceState(null, '', u.toString().replace(/=(?=&|$)/g, '')); } catch (e) { /* ohne History */ }
   }
   function startTest(n) { // Zustand im Speicher setzen; Rückgabe: Zielraum für Game.newGame
-    const m = MILESTONES[n];
     enterTest();
+    return fillMilestone(n);
+  }
+  // Minispiele aus dem Titel: eigener Spielstand, beim allerersten Mal auf dem letzten Meilenstein angelegt (alle Relikte, fünf Siegel,
+  // also auch alle fünf Schläfer wach) – danach bleibt, was man dort geschafft hat (Ebenen, Strecken, Truhen)
+  function startFree() {
+    free = true; setKeys(); loadState();
+    const n = MILESTONES.length - 1;
+    if (!flag.mini_init) { fillMilestone(n); flag.mini_init = 1; save(); }
+    return n;
+  }
+  function leaveFree() { if (!free) return; free = false; setKeys(); loadState(); } // zurück zum echten (oder Test-)Spielstand
+  function fillMilestone(n) {
+    const m = MILESTONES[n];
     try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(RESUME_KEY); } catch (e) { /* privat */ }
     seen = {}; boss = {}; mini = {}; warp = {}; vessel = {}; relic = {}; crack = {}; flag = { curse: 1 }; inv = {}; eq = {}; famx = {}; best = {};
     for (const k of m.relics) relic[k] = 1;
@@ -5680,7 +5698,7 @@ const Castle = (() => {
     Object.assign(rpg, { lv: m.lv, exp: expFor(m.lv), kills: 0, frames: 0 });
     W.score = m.gold; W.nextLife = (Math.floor(m.gold / 20000) + 1) * 20000;
     applyHp(p); p.hp = p.maxHp; mp = mpMax(); p.hearts = Math.max(p.hearts, 20);
-    selfCheckLog(); // Testmodus: Selbsttest in die Konsole
+    if (!free) selfCheckLog(); // Testmodus: Selbsttest in die Konsole
   }
   function drawMilestones(ctx, t, sel) {
     const cx = View.cx, lx = cx - Math.min(140, View.w / 2 - 12), rx = cx + Math.min(140, View.w / 2 - 12);
@@ -5897,7 +5915,7 @@ const Castle = (() => {
     preUpdate, statusInput, mpMax, get mp() { return mp; }, set mp(v) { mp = v; }, get floaty() { return gear('float') > 0; },
     mahrStrike: famStrike, mahrTarget: famTarget, mahrRank, mahrEq, mahrGive: (id, e) => mahrGive(Mahr.BY[id], e), get statusAttack() { return statusPage === 5; }, critChance, get mpWarn() { return mpWarnT; }, mahrCycle,
     toolCount: TOOLS.length, get toolSel() { return tools.sel; }, set toolSel(v) { tools.sel = v; },
-    startTest, enterTest, finishTest, drawMilestones, milestones: MILESTONES.length, msLabel: (n) => msName(MILESTONES[n]), msTarget: (n) => { const a = ref(MILESTONES[n].at); return { s: a.s, r: a.r }; }, get testing() { return testing; },
+    startTest, enterTest, finishTest, startFree, leaveFree, get free() { return free; }, drawMilestones, milestones: MILESTONES.length, msLabel: (n) => msName(MILESTONES[n]), msTarget: (n) => { const a = ref(MILESTONES[n].at); return { s: a.s, r: a.r }; }, get testing() { return testing; },
     setBossRank: (k, n) => { if (n > (flag['rank_' + k] | 0)) { flag['rank_' + k] = n; save(); } }, // Kampfakte: bester Rang je Boss (1 = C … 4 = S)
     prophecy, orakelSet, orakelMark,
     serenade: () => { sere = { st: { atk: 2, luck: 2 }, t: BUFF_T }; flag.kapelle_n = (flag.kapelle_n || 0) + 1; save(); }, sereInfo: () => sere && { k: sere.t / BUFF_T }, // Knochenkapelle

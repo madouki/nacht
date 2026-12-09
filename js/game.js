@@ -28,6 +28,18 @@ const OPTION_ITEMS = [ // label/hint sind Schlüssel für tr()
 const BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const HERO_CARD = { w: 146, step: 154, y: 51, h: 150 };
 
+// Minispiele im Titelmenü (MINISPIELE): jedes startet im eigenen Minispiel-Spielstand (Castle.startFree) an seinem Ort im Schloss
+// und öffnet sich sofort. Wer es verlässt und wieder im Ausgangsraum steht, landet zurück in der Liste. at(): Raum und Platz,
+// open(): öffnet das Spiel (false = ging nicht). Vorschaubild: img/minis.png, je Spiel 160×90 untereinander (tools/minis_thumbs.py).
+const MINIS = [
+  { id: 'laby', name: 'labyTitle', at: () => ({ s: Levels.STAGES.findIndex(st => st.id === 0), r: 1, place: { px: 67 * 16 - 22, feet: 18 * 16, face: 1 } }), open: () => Laby.open() },
+  { id: 'pfad', name: 'pfadTitel', at: () => ({ s: Castle.side.bahnhof.s, r: Castle.side.bahnhof.r, place: 'start' }), open: () => { Pfad.start(); return true; } },
+  { id: 'burg', name: 'umlandBurg', at: () => ({ s: Castle.side.bahnhof.s, r: Castle.side.bahnhof.r, place: 'start' }), open: () => { Umland.start(); Burg.start(); return true; } },
+  { id: 'land', name: 'umlandTitel', at: () => ({ s: Castle.side.bahnhof.s, r: Castle.side.bahnhof.r, place: 'start' }), open: () => { Umland.start(); return true; } },
+  { id: 'bude', name: 'budeSchild', at: () => ({ s: Castle.side.passage.s, r: Castle.side.passage.r, place: 'start' }), open: () => { Bude.start(); return true; } },
+];
+const MINI_IMG = new Image(); // Vorschaubilder, erst beim Öffnen der Liste geladen
+
 const Game = {
   state: 'title', t: 0, hi: 0, sel: 0, tallyPhase: 0, bossName: 0, bild: 'hd', pendingView: null,
   canvas: null, ctx: null, bigCanvas: null,
@@ -166,7 +178,13 @@ const Game = {
   },
 
   go(state) { if (state === 'title') Rausch.reset(); this.state = state; this.t = 0; },
-  toTitle() { this.saveHi(); if (typeof Irrlicht !== 'undefined') Irrlicht.reset(); this.go('title'); Audio8.danger(false); Audio8.muffle(false); this.bars = null; Audio8.play('title'); Audio8.ambience(true); this.revealed = false; this.idleT = 0; Voice.stop(); },
+  toTitle() {
+    const fromMini = !!this.mini || Castle.free; // aus einem Minispiel: dessen Gold zählt nicht, zurück in den echten Spielstand und in die Liste
+    if (fromMini) { this.mini = null; W.score = 0; this.runBest = 0; Castle.leaveFree(); }
+    this.titleSub = null; this.toTitle0();
+    if (fromMini) { this.revealed = true; this.revealT = 99; this.go('minis'); }
+  },
+  toTitle0() { this.saveHi(); if (typeof Irrlicht !== 'undefined') Irrlicht.reset(); this.go('title'); Audio8.danger(false); Audio8.muffle(false); this.bars = null; Audio8.play('title'); Audio8.ambience(true); this.revealed = false; this.idleT = 0; Voice.stop(); },
 
   // Schloss: Fortsetzungspunkt schreiben, solange man in einem Raum ist (Pause, Menüs, Spiel – nicht auf Titel oder im Übergang)
   saveResume() {
@@ -185,6 +203,70 @@ const Game = {
   loadSection(g) { // Schloss: Abschnittswahl ist Testspielen – eigene Test-Spielstände, im Pausenmenü dann die TEST-WERKZEUGE (unverwundbar, Ausrüstung, Stufe …)
     if (Castle.on) Castle.enterTest();
     this.secGo = g; this.secShown = false; this.go('secload');
+  },
+  openMinis() {
+    if (!MINI_IMG.src) MINI_IMG.src = 'img/minis.png?v=' + (window.BUILD || '');
+    if (this.miniSel === undefined) { let v = 0; try { v = parseInt(localStorage.getItem('nachtmahr.miniSel') || '0', 10) || 0; } catch (e) { /* privat */ } this.miniSel = clamp(v, 0, MINIS.length - 1); }
+    this.go('minis'); Audio8.sfx('select');
+  },
+  startMini(id) { // nach der Ladeanzeige: eigener Spielstand, Held auf dem letzten Meilenstein, Leben satt (kein Game Over), dann das Spiel öffnen
+    const m = MINIS.find(x => x.id === id), at = m.at();
+    Audio8.setMusicVolume(0.5); Audio8.muffle(false);
+    const n = Castle.startFree();
+    this.arrival = { s: at.s, r: at.r, place: at.place || 'start' };
+    this.newGame(at.s, at.r); this.arrival = null;
+    Castle.finishTest(n); W.lives = 99;
+    this.mini = { id, s: W.stage, r: W.roomIdx, opened: false };
+  },
+  updateMinis(P) {
+    const n = MINIS.length;
+    if (P.up || P.down) { this.miniSel = (this.miniSel + (P.down ? 1 : n - 1)) % n; Audio8.sfx('select'); }
+    if ((P.start || P.sub || P.left) && this.t > 8) { this.go('title'); this.menu = Math.max(0, this.titleItems().indexOf('minis')); Audio8.sfx('pause'); return; }
+    if ((P.jump || P.attack || P.right) && this.t > 8) {
+      const m = MINIS[this.miniSel], at = m.at();
+      try { localStorage.setItem('nachtmahr.miniSel', String(this.miniSel)); } catch (e) { /* privat */ }
+      Audio8.init(); Audio8.sfx('bigItem');
+      this.secGo = { mini: m.id, s: at.s, r: at.r, e: { label: tr(m.name) } }; this.secShown = false; this.go('secload');
+    }
+  },
+  miniWrap(s, maxW) { // Wortumbruch (ohne Leerzeichen, z. B. Japanisch: Zeichen für Zeichen)
+    const out = []; let line = '';
+    const parts = /\s/.test(s) ? s.split(/(\s+)/) : [...s];
+    for (const w of parts) {
+      const t = line + w;
+      if (line && Font.width(t.trim()) > maxW) { out.push(line.trim()); line = w.trimStart(); } else line = t;
+    }
+    if (line.trim()) out.push(line.trim());
+    return out;
+  },
+  miniRows() { // Zeilenmaß der Liste (Zeichnen und Antippen): CJK-Schrift ist höher
+    const cjk = I18N.cjk, sp = cjk ? 25 : 22, rows = cjk ? 5 : 6, n = MINIS.length, sel = this.miniSel || 0;
+    return { sp, rows, gy: cjk ? 11 : 9, lh: cjk ? 12 : 9, top: clamp(sel - rows + 2, 0, Math.max(0, n - rows)) };
+  },
+  drawMinis(ctx) {
+    const cx = View.cx, n = MINIS.length, sel = this.miniSel || 0, m = MINIS[sel];
+    this.menuBg(ctx);
+    ctx.fillStyle = 'rgba(0,0,0,0.74)'; ctx.fillRect(0, 32, View.w, 186);
+    this.big(ctx, tr('minisTitle'), cx, 38, 2, LOGO, null, '#000');
+    const w = Math.min(View.w - 12, 392), lx = Math.round(cx - w / 2), tw = Math.min(152, w - 158), th = Math.round(tw * 9 / 16), tx = lx + w - tw, lw = tx - lx - 8;
+    const { sp, rows, gy, lh, top } = this.miniRows();
+    for (let k = 0; k < rows && top + k < n; k++) {
+      const i = top + k, e = MINIS[i], y = 60 + k * sp, on = i === sel;
+      if (on) { ctx.fillStyle = 'rgba(200,40,40,0.35)'; ctx.fillRect(lx, y - 3, lw, sp - 1); if ((this.t >> 4) % 2 === 0) Sprites.draw(ctx, Sprites.S.heartS, lx + 2, y - 1); }
+      Font.draw(ctx, tr(e.name), lx + 14, y, on ? '#fcfcfc' : '#a8a0b8', { shadow: '#000', wave: on ? 1.2 : 0, t: this.t });
+      Font.draw(ctx, tr('miniG_' + e.id), lx + 14, y + gy, on ? '#7ce0a0' : '#4c6c5c', { shadow: '#000' });
+    }
+    if (top > 0) Font.draw(ctx, '^', lx + lw - 6, 52, '#8c7a9c');
+    if (top + rows < n) Font.draw(ctx, 'v', lx + lw - 6, 60 + rows * sp - 6, '#8c7a9c');
+    // Vorschaubild mit Messingrahmen
+    const ty = 58;
+    ctx.fillStyle = '#100818'; ctx.fillRect(tx - 2, ty - 2, tw + 4, th + 4);
+    if (MINI_IMG.complete && MINI_IMG.naturalWidth >= 160 && MINI_IMG.naturalHeight >= (sel + 1) * 90) ctx.drawImage(MINI_IMG, 0, sel * 90, 160, 90, tx, ty, tw, th);
+    else { ctx.fillStyle = '#2c1c3c'; ctx.fillRect(tx, ty, tw, th); }
+    ctx.strokeStyle = '#c89020'; ctx.lineWidth = 1; ctx.strokeRect(tx - 1.5, ty - 1.5, tw + 3, th + 3);
+    this.miniWrap(tr('miniD_' + m.id), tw + 6).slice(0, I18N.cjk ? 4 : 5).forEach((l, i) => Font.draw(ctx, l, tx - 3, ty + th + 5 + i * lh, '#fce0a8', { shadow: '#000' }));
+    this.miniWrap(tr('minisNote'), View.w - 16).slice(0, 1).forEach(l => Font.draw(ctx, l, cx, 205, '#5c8c6c', { align: 'center', shadow: '#000' }));
+    Font.draw(ctx, tr('minisHelp'), cx, 222, '#7c7c8c', { align: 'center' });
   },
   startMilestone(i) { // Testmodus: Meilenstein laden und dort beginnen
     Audio8.setMusicVolume(0.5); Audio8.muffle(false);
@@ -232,8 +314,9 @@ const Game = {
   },
   titleItems() { // Titelmenü; der Moduswechsel lädt die Seite mit bzw. ohne ?castle neu
     if (!Castle.on) return ['start', 'castle', 'options', 'lang', 'scores', 'sections'];
-    if (Castle.testing) return [...(Castle.hasSave() ? ['cont'] : []), 'test', 'sections', 'testEnd', 'options', 'lang']; // Testmodus: eigene Spielstände
-    return [...(Castle.hasSave() ? ['cont'] : []), 'start', 'arcade', 'options', 'lang', 'scores', 'sections', 'test'];
+    if (this.titleSub === 'extras') return ['arcade', 'sections', 'test', 'back']; // EXTRAS: was nicht jeder braucht
+    if (Castle.testing) return [...(Castle.hasSave() ? ['cont'] : []), 'test', 'minis', 'sections', 'testEnd', 'options', 'lang']; // Testmodus: eigene Spielstände
+    return [...(Castle.hasSave() ? ['cont'] : []), 'start', 'minis', 'options', 'lang', 'scores', 'extras'];
   },
   endTest() { const u = new URL(location.href); u.searchParams.delete('test'); location.href = u.toString().replace(/=(?=&|$)/g, ''); },
   switchMode(castle) { // Schloss-Modus ist Standard, ?arcade lädt das lineare Arcade-Spiel
@@ -280,6 +363,7 @@ const Game = {
   // ---------------- Bestenliste, Namenseingabe, Attract-Modus ----------------
   // Lauf beendet: reicht der beste Score des Laufs (auch vor einem Continue) für die TOP 10 → Initialen eingeben
   finishRun(allClear) {
+    if (this.mini || Castle.free) { this.toTitle(); return; } // Minispiele: keine Bestenliste
     const sc = Math.max(this.runBest || 0, W.score);
     this.runBest = 0; this.saveHi();
     const rank = Scores.place(sc);
@@ -485,7 +569,7 @@ const Game = {
     }
     if (this.revealed && this.revealT !== undefined) this.revealT++;
     if (this.state === 'title' && this.revealed && this.t % 520 === 0) Audio8.sfx('bell');
-    const titleish = ['title', 'options', 'sections', 'secload', 'charsel', 'intro', 'scores', 'entry'].includes(this.state);
+    const titleish = ['title', 'options', 'sections', 'minis', 'secload', 'charsel', 'intro', 'scores', 'entry'].includes(this.state);
     Audio8.ambience(titleish ? 'courtyard' : (this.state === 'play' || this.state === 'pause' || this.state === 'pausesec' || this.state === 'map' || this.state === 'warp' || this.state === 'status' || this.state === 'talk' || this.state === 'gewissen' || this.state === 'arena' || this.state === 'huhn' || this.state === 'abenteuer' || this.state === 'bude' || this.state === 'orakel' || this.state === 'land' || this.state === 'pfad' || this.state === 'rausch' || this.state === 'shop' || this.state === 'equip' || this.state === 'tools' || this.state === 'demo') && W.room ? W.room.theme : null);
     if (titleish && this.bootBg) this.bootBg.tick(); // Kulisse des Ladebildschirms unter den Menüs
     if (titleish) {
@@ -497,11 +581,14 @@ const Game = {
         const items = this.titleItems(), n = items.length;
         this.menu = Math.min(this.menu, n - 1);
         if (P.up || P.down) { this.menu = (this.menu + (P.down ? 1 : n - 1)) % n; Audio8.sfx('select'); }
-        if (P.left || P.right) { Audio8.init(); this.menu = items.indexOf('lang'); this.cycleLang(P.left); Audio8.sfx('select'); break; } // Sprache: auf dem Titel jederzeit mit ◀ ▶
+        if ((P.left || P.right) && items.includes('lang')) { Audio8.init(); this.menu = items.indexOf('lang'); this.cycleLang(P.left); Audio8.sfx('select'); break; } // Sprache: auf dem Titel jederzeit mit ◀ ▶
         if (P.start || P.jump || P.attack) {
           Audio8.init(); Audio8.sfx('select');
           const it = items[this.menu];
           if (it === 'cont') { this.castleContinue(); break; }
+          if (it === 'minis') { this.openMinis(); break; }
+          if (it === 'extras') { this.titleSub = 'extras'; this.menu = 0; break; }
+          if (it === 'back') { this.titleSub = null; this.menu = Math.max(0, this.titleItems().indexOf('extras')); break; }
           if (it === 'castle' || it === 'arcade') { this.switchMode(it === 'castle'); break; } // Schloss-Modus (SotN) ⇄ Arcade
           if (it === 'options') { this.go('options'); this.optSel = 0; break; }
           if (it === 'lang') { this.cycleLang(false); break; }
@@ -521,6 +608,7 @@ const Game = {
       case 'changelog': this.updateChangelog(P); break;
       case 'diag': if (this.t > 8 && (P.start || P.jump || P.attack || P.left)) { this.go('options'); Audio8.sfx('pause'); } else if (P.sub) { Flug.clear(); Audio8.sfx('item'); } break;
       case 'sections': this.updateSections(P); break;
+      case 'minis': this.updateMinis(P); break;
       case 'pausesec': this.updateSections(P, true); break;
       case 'secload': { // Ladeanzeige ist schon gezeichnet (secShown): Hintergründe der Ziel-Region vorbauen (runWarm, Balken läuft), dann starten
         const g = this.secGo;
@@ -528,7 +616,8 @@ const Game = {
         if (!g.pre) { g.pre = true; this.prewarmStage(g.s, g.r); this.warmFor = null; this.warmJobs.pop(); this.warmTotal = this.warmJobs.length; break; } // ohne warmRoom: den Raum gibt es noch nicht
         if (this.warming()) break;
         this.secGo = null; this.quickStart = true; this.secArrive = true; // startStage: nur noch den Raum einmal vorzeichnen; secArrive: dort zeigen, was neu ist (Castle.markNew)
-        if (g.ms !== undefined) this.startMilestone(g.ms);
+        if (g.mini) this.startMini(g.mini);
+        else if (g.ms !== undefined) this.startMilestone(g.ms);
         else if (g.ingame) { Audio8.setMusicVolume(0.5); Audio8.muffle(false); W.player.hp = W.player.maxHp; this.startStage(g.s, g.r); }
         else this.newGame(g.s, g.r);
         break;
@@ -720,6 +809,11 @@ const Game = {
   },
 
   updatePlay(P) {
+    if (this.mini && W.player && W.player.alive) { // Minispiel aus dem Titelmenü: gleich öffnen; zurück im Ausgangsraum = vorbei
+      const m = this.mini;
+      if (!m.opened) { m.opened = true; const M = MINIS.find(x => x.id === m.id); if (M && M.open() !== false) return; }
+      else if (W.stage === m.s && W.roomIdx === m.r) { Audio8.sfx('select'); this.toTitle(); return; }
+    }
     if (Castle.on && W.player && !W.player.alive && W.player.deadT > 36 && W.player.deadT < 83 && (P.jump || P.attack || P.start)) W.player.deadT = 83; // Taste: sofort weiter
     if (this.banter && this.banter.t >= 0) { this.holdBanter(P); return; } // Wortgeplänkel vor dem Kampf: die Welt steht still
     if (P.start && W.player.alive) { this.go('pause'); this.pauseSel = 0; Audio8.setMusicVolume(0.3); Audio8.muffle(true); Audio8.sfx('pause'); this.saveResume(); return; } // Schloss: Pause = Fortsetzungspunkt
@@ -790,6 +884,7 @@ const Game = {
       case 'changelog': this.drawChangelog(ctx); break;
       case 'diag': this.drawDiag(ctx); break;
       case 'sections': this.drawSections(ctx); break;
+      case 'minis': this.drawMinis(ctx); break;
       case 'milestones': Castle.drawMilestones(ctx, this.t, this.msSel || 0); break;
       case 'epilogue': { // Schloss-Ende: Morgendämmerung über der Burg, darüber das Gesprächsfenster
         this.drawSkyScene(ctx, false, 150);
@@ -1061,6 +1156,12 @@ const Game = {
       if (!e || e.head) return null;
       const i = rooms.indexOf(e); if (i === this.secSel) return 'jump';
       this.secSel = i; Audio8.sfx('select'); return null;
+    }
+    else if (this.state === 'minis' && this.t > 8) { // Minispiele (wie drawMinis): zwei Zeilen je Eintrag
+      const n = MINIS.length, sel0 = this.miniSel || 0, R = this.miniRows(), top = R.top, k = Math.floor((y - 57) / R.sp);
+      if (k < 0 || k >= R.rows || top + k >= n) return null;
+      if (top + k === sel0) return 'jump';
+      this.miniSel = top + k; Audio8.sfx('select'); return null;
     }
     if (!rows) return null;
     const i = Math.floor((y - rows.y0) / rows.sp);
@@ -1605,10 +1706,10 @@ const Game = {
     const bh = lines.length * lh + 7, by = 228 - bh, my0 = Math.max(top, Math.min(L.sub + 13, by - ni * msp - gap));
     this.titleRows = { y0: my0 - 2, sp: msp, lo: 0, hi: ni }; // für Tipps auf die Einträge (menuTap)
     const fx = (this.langFx = Math.max(0, (this.langFx || 0) - 1)) > 0;
-    const LABEL = { cont: tr('castleCont'), start: tr('start'), castle: tr('castleMode'), arcade: tr('arcadeMode'), options: tr('options'), lang: langTxt, scores: tr('hiTitle'), sections: tr('sections'), test: tr('testMode'), testEnd: tr('testEnd') };
+    const LABEL = { cont: tr('castleCont'), start: tr('start'), castle: tr('castleMode'), arcade: tr('arcadeMode'), options: tr('options'), lang: langTxt, scores: tr('hiTitle'), sections: tr('sections'), test: tr('testMode'), testEnd: tr('testEnd'), minis: tr('minisTitle'), extras: tr('extras') + '  >', back: '< ' + tr('optBack') };
     ids.map(id => LABEL[id]).forEach((m, i) => {
       const on = this.menu === i, y = my0 + i * msp, lang = ids[i] === 'lang';
-      const col = on ? (lang && fx ? '#ffffff' : '#fce0a8') : lang ? '#d0b8e0' : ids[i] === 'sections' ? '#5c4a6c' : ids[i] === 'test' || ids[i] === 'testEnd' ? '#4c8c6c' : ids[i] === 'cont' ? '#fca070' : ids[i] === 'castle' || ids[i] === 'arcade' ? '#a4b4fc' : '#8c7a9c';
+      const col = on ? (lang && fx ? '#ffffff' : '#fce0a8') : lang ? '#d0b8e0' : ids[i] === 'sections' ? '#5c4a6c' : ids[i] === 'test' || ids[i] === 'testEnd' ? '#4c8c6c' : ids[i] === 'cont' ? '#fca070' : ids[i] === 'minis' ? '#7ce0a0' : ids[i] === 'castle' || ids[i] === 'arcade' ? '#a4b4fc' : '#8c7a9c';
       if (on) { // Glut hinter dem gewählten Punkt
         const w = (I18N.cjk ? Font.width(m) : m.length * 6) + 24, gr = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
         gr.addColorStop(0, 'rgba(120,10,30,0)'); gr.addColorStop(0.5, `rgba(150,20,40,${0.42 + 0.12 * Math.sin(t * 0.1)})`); gr.addColorStop(1, 'rgba(120,10,30,0)');

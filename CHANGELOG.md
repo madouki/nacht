@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261209-1700](#20261209-1700--minispiele-im-hauptmenü) – Minispiele im Hauptmenü
 - [20261209-1300](#20261209-1300--das-traumlabyrinth) – Das Traumlabyrinth
 - [20261205-0218](#20261205-0218--das-irrlicht) – Das Irrlicht
 - [20261205-0152](#20261205-0152--die-geisterkamera) – Die Geisterkamera
@@ -120,6 +121,33 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261209-1700 – Minispiele im Hauptmenü
+
+**Neu: MINISPIELE im Titelmenü**
+- Das Titelmenü hat jetzt den Punkt MINISPIELE. Dort startest du jedes Minispiel direkt, ohne erst den Weg im Schloss zu finden.
+- Dabei sind: das Traumlabyrinth, die Mondinsel, die Klötzchenburg, die Grafschaft Krat und das Dosenwerfen.
+- Jedes Minispiel hat ein Vorschaubild aus dem echten Spiel, eine Genre-Zeile und eine kurze Beschreibung.
+- Die Minispiele haben einen eigenen Spielstand. Alles ist offen, der Held ist stark. Dein Spielstand im Schloss bleibt unberührt, und Punkte von dort zählen nicht für die Bestenliste.
+- Was du in den Minispielen schaffst, bleibt für das nächste Mal gespeichert, zum Beispiel geschaffte Traumebenen oder Strecken auf der Mondinsel.
+- Wer ein Minispiel verlässt, landet wieder in der Liste. Pause → Zum Titel führt ebenfalls dorthin.
+
+**Aufgeräumt: das Titelmenü**
+- Oben stehen nur noch Fortsetzen, Spiel starten, Minispiele, Optionen, Sprache und Bestenliste.
+- Arcade-Modus, Abschnitte und Testmodus liegen jetzt unter EXTRAS.
+
+**Sprache**
+- Beim ersten Start wählt das Spiel die Sprache des Browsers, wenn es sie gibt. Sonst Englisch.
+- Wer bisher ohne eigene Wahl auf Englisch stand, bekommt einmalig die Browsersprache. Eine selbst gewählte Sprache bleibt.
+- Mit `?lang=fr` in der Adresse lässt sich die Sprache beim ersten Start auch vorgeben.
+
+**Beim Testen ansehen**
+- Steht MINISPIELE grün im Titelmenü? Zeigt EXTRAS Arcade, Abschnitte und Testmodus?
+- Startet jedes Minispiel aus der Liste? Kommst du nach dem Verlassen wieder in die Liste?
+- Ist danach unter FORTSETZEN noch dein normaler Spielstand da?
+- Startet das Spiel auf einem neuen Gerät gleich in der richtigen Sprache?
 
 ---
 
