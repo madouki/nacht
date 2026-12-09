@@ -108,6 +108,7 @@ const W = {
         case 'raven': this.spawn(new Raven(d.x, d.y)); break;
         case 'beutel': this.spawn(new Klingelbeutel(d.x, d.y)); break;
         case 'bude': this.spawn(Bude.make(d)); break;
+        case 'kart': this.spawn(Kart.make(d)); break; // Kesselgarage an der Versuchsstrecke (js/kart.js)
         case 'orakel': this.spawn(Orakel.make(d)); break;
         case 'zugtor': this.spawn(Umland.gate(d)); break; // Bahnhof: Zug ins Umland (js/umland.js)
         case 'feldrand': this.spawn(Umland.edge(d)); break;

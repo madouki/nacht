@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261209-1740](#20261209-1740--das-kesselrennen) – Das Kesselrennen
 - [20261209-1700](#20261209-1700--minispiele-im-hauptmenü) – Minispiele im Hauptmenü
 - [20261209-1300](#20261209-1300--das-traumlabyrinth) – Das Traumlabyrinth
 - [20261205-0218](#20261205-0218--das-irrlicht) – Das Irrlicht
@@ -121,6 +122,31 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261209-1740 – Das Kesselrennen
+
+**Neu: Das Kesselrennen**
+- Am Start der Versuchsstrecke steht jetzt eine Kesselgarage. Stell dich davor und drück ↑. Das Rennen steht auch ganz oben in der Liste MINISPIELE.
+- Dampfkarts fahren auf einer Bodenebene, die schräg von hinten gezeigt wird. Die Karts und alles am Streckenrand kommen als Modelle aus Blender, jedes Kart aus 16 Blickwinkeln.
+- Sechs Fahrer mit eigenen Werten: der Held, der Blechritter, die Wirtin, der Amtmann, Knochenkarl und der Gaukler.
+- Vier Strecken: die Friedhofsallee bei Mondlicht, der Mondstrand mit einem Steg über die Lagune, das Kesselhaus mit Glutgruben und die Tannenhöhe auf Eis.
+- Großer Preis über alle vier Strecken mit Punkten (9 · 6 · 4 · 3 · 2 · 1) in drei Dampfdruckklassen. Am Ende gibt es eine Siegerehrung mit Pokal und Gold. Der Sieger sagt dabei noch etwas Kluges, mehr oder weniger.
+- Zeitfahren allein gegen die Uhr mit drei Dampfstößen. Bestzeit und beste Runde bleiben gespeichert.
+- Fahren: Gas gibt der Kessel von selbst. ←→ lenken, ↓ bremst. SPRUNG hüpft, gehalten in der Kurve wird daraus ein Drift. Die Funken laden einen Dampfstoß, erst blau, dann orange.
+- Aus den Wunderlaternen gibt es Dampfstoß, Kanonenkugel, Ölfass und Fledermaus. ANGRIFF benutzt den Gegenstand. Wer hinten liegt, bekommt die besseren Sachen.
+- Kohle auf der Strecke heizt den Kessel an und macht schneller. Treffer kosten Kohle.
+- Kurz vor LOS gehüpft gibt einen Raketenstart. Zu früh, und der Kessel hustet.
+- Wer ins Wasser oder in die Glut fährt, wird von einer Fledermaus zurück auf die Strecke getragen.
+- Eigene Rennmusik und ein neuer Erfolg: VOLLDAMPF für einen Goldpokal.
+
+**Beim Testen ansehen**
+- Öffnet die Garage an der Versuchsstrecke das Kesselrennen? Startet es auch aus MINISPIELE?
+- Fühlt sich das Lenken gut an? Klappt der Drift mit gehaltenem SPRUNG, und gibt es danach den Dampfstoß?
+- Sind die Gegner in 1 BAR schlagbar und in 3 BAR eine echte Herausforderung?
+- Läuft das Rennen auf der Xbox flüssig?
+- Pause → AUFHÖREN → AUFHÖREN führt zurück an die Versuchsstrecke.
 
 ---
 

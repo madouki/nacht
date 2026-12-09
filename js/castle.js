@@ -1039,6 +1039,7 @@ const Castle = (() => {
       .fill(96, 11, 97, 11, '^')                                                     // Stacheln (Platz zum Landen nach dem Absatz)
       .fill(18, 11, 30, 12, '.').prop('moto', ramp(31, 36, -1)).prop('moto', ramp(12, 17, 1)) // weitester Graben: Dampfstoß
       .fill(0, 6, 1, 10, '#')                                                        // Prellbock
+      .prop('kart', { x: 172, y: 10 })                                              // Kesselgarage: Kesselrennen (js/kart.js)
       .prop('moto', { k: 'gate', x: 181, y: 10 }).prop('moto', { k: 'insp', x: 189, y: 10 }).prop('moto', { k: 'bike', x: 186, y: 10, dir: -1 }) // Start/Ziel-Tor des Zeitfahrens
       .prop('moto', { k: 'post', x: 112, y: 10 }).prop('moto', { k: 'post', x: 64, y: 10 }).prop('moto', { k: 'post', x: 39, y: 10 })
       .prop('pz', { k: 'sign', x: 192, y: 7, title: 'motoTitle', key: 'motoSign', col: '#5c2c14' })
@@ -4197,6 +4198,7 @@ const Castle = (() => {
     { id: 'gaukler', ok: () => !!flag.pfad_gaukler }, // Mondfeste: Lunatus, der Mondgaukler, besiegt (js/gaukler.js)
     { id: 'burg', ok: () => !!flag.burg_done },       // Klötzchenburg bezwungen, Kreisel geholt (js/burg.js)
     { id: 'burgboss', ok: () => !!flag.burg_boss },  // Feldmarschall Federkern besiegt (js/burg.js)
+    { id: 'kart', ok: () => !!flag.kart_gold },       // Goldpokal im Kesselrennen (js/kart.js)
     { id: 'laby', ok: () => !!flag.laby_all },        // alle fünf Ebenen des Traumlabyrinths geschafft (js/laby.js)
     { id: 'froschkoenig', ok: () => !!flag.dorf_prinz }, // Dorf Unkenbrunn: die goldene Kugel zur Brunnenunke gebracht (js/dorf.js) // Mondinsel: die Mondfeste geschafft (js/pfad.js)
     { id: 'kegel', ok: () => (flag.kegel_n || 0) >= 50 },     // 50 Gegner mit Gegnern umgekegelt (js/wuerze.js, auch die folgenden)

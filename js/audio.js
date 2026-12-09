@@ -894,6 +894,21 @@ const Audio8 = (() => {
     'a5:4 c6:2 e6:2 a6:6 g6:2', 'f#6:4 d6:4 a5:8', 'g5:4 b5:2 d6:2 g6:6 f#6:2', 'e6:4 b5:4 g5:8',
     'c6:4 e6:2 g6:2 e6:4 c6:4', 'a5:4 c6:2 e6:2 a6:8', 'f#6:4 d#6:2 b5:2 a5:4 f#5:4', 'e6:8 b5:4 e5:4'];
 
+  // Kesselrennen (js/kart.js): flotter Galopp in G-Dur, Mittelteil in e-Moll mit einem Ausflug nach Es, Schluss über F (bVII) heim
+  const KZ = { G: ['g4', 'b4', 'd5'], C: ['e4', 'g4', 'c5'], D: ['d4', 'f#4', 'a4'], Em: ['e4', 'g4', 'b4'], Am: ['e4', 'a4', 'c5'], Bm: ['d4', 'f#4', 'b4'],
+    D7: ['d4', 'f#4', 'c5'], Eb: ['d#4', 'g4', 'a#4'], F: ['f4', 'a4', 'c5'] };
+  const KZ_B = { G: 'g2', C: 'c2', D: 'd2', Em: 'e2', Am: 'a1', Bm: 'b1', D7: 'd2', Eb: 'd#2', F: 'f2' };
+  const KZ_C = ['G', 'G', 'C', 'D', 'Em', 'C', 'D', 'D', 'G', 'G', 'C', 'D', 'Em', 'C', 'D', 'G',
+    'Em', 'Em', 'C', 'C', 'Am', 'Eb', 'D', 'D7', 'C', 'D', 'Bm', 'Em', 'C', 'F', 'D', 'G'];
+  const KZ_L = ['d5:3 g5:3 b5:2 a5:2 g5:2 d5:4', 'e5:2 d5:2 b4:4 d5:8', 'e5:3 g5:3 e5:2 c5:4 e5:4', 'f#5:6 e5:2 d5:4 a4:4',
+    'b4:3 e5:3 g5:2 b5:4 a5:4', 'g5:3 e5:3 c5:2 e5:4 g5:4', 'a5:4 f#5:4 d5:4 e5:2 f#5:2', 'a5:12 -:4',
+    'd5:3 g5:3 b5:2 d6:4 b5:4', 'c6:2 b5:2 a5:4 g5:8', 'e5:3 g5:3 c6:2 b5:4 a5:4', 'f#5:6 g5:2 a5:4 d5:4',
+    'g5:3 b5:3 e6:2 d6:4 b5:4', 'c6:3 b5:3 a5:2 g5:4 e5:4', 'f#5:4 a5:4 d6:4 c6:2 a5:2', 'g5:12 -:4',
+    'e5:2 -:2 e5:2 g5:2 b5:4 a5:4', 'g5:2 f#5:2 e5:4 b4:8', 'c5:2 -:2 c5:2 e5:2 g5:4 f#5:4', 'e5:2 d5:2 c5:4 g4:8',
+    'a4:2 c5:2 e5:2 a5:2 g5:4 e5:4', 'g5:3 a#5:3 g5:2 d#5:8', 'f#5:2 a5:2 d6:4 c6:2 a5:2 f#5:4', 'a5:4 c6:4 d6:4 -:4',
+    'e6:6 d6:2 c6:4 g5:4', 'f#5:6 a5:2 d6:4 a5:4', 'b5:6 a5:2 f#5:4 d5:4', 'e5:3 g5:3 b5:2 e6:8',
+    'e6:3 d6:3 c6:2 g5:4 e5:4', 'f5:3 a5:3 c6:2 a5:4 f5:4', 'd5:2 f#5:2 a5:2 d6:2 c6:2 a5:2 f#5:2 a5:2', 'g5:8 d5:2 g5:2 b5:4'];
+
   const SONGS = {
     title: {
       bpm: 104, loop: true,
@@ -1173,6 +1188,14 @@ const Audio8 = (() => {
       tri: TL_C.map(c => `${TL_B[c]}:4 -:8`).join(' '),
       pad: TL_C.map(c => TL[c].join('+') + ':12').join(' '),
       dr: TL_C.map((c, i) => (i % 8 === 7 ? 'b:4 -:8' : i % 2 ? '-:8 z:2 -:2' : 'p:4 -:8')).join(' '),
+    },
+    kessel: { // Kesselrennen: Dampfkarts auf vier Strecken (js/kart.js)
+      bpm: 152, loop: true, echo: { delay: 3, vol: 0.24 },
+      p1: KZ_L.join(' '),
+      p2: KZ_C.map((c, i) => { const [a, b, d] = KZ[c]; return i >= 16 && i < 24 ? `-:2 ${b}+${d}:2 -:2 ${b}+${d}:2 -:2 ${a}+${d}:2 -:2 ${b}+${d}:2` : Array.from({ length: 16 }, (_, j) => [a, b, d, b][j % 4] + ':1').join(' '); }).join(' '),
+      tri: KZ_C.map(c => oct(KZ_B[c], up8(KZ_B[c]), 4)).join(' '),
+      pad: KZ_C.map(c => KZ[c].join('+') + ':16').join(' '),
+      dr: KZ_C.map((c, i) => i === 0 ? 'x:4 h:2 s:2 h:2 k:2 s:2 h:2' : i === 31 ? 'k:4 s:2 s:2 s:2 s:2 x:4' : i % 8 === 7 ? 'k:2 s:1 s:1 s:2 s:2 t:2 t:2 u:2 u:2' : 'k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2').join(' '),
     },
     tango: { // Kleiderschrank Kunibert (Zwischengegner in Zimmer 13, js/schrank.js)
       bpm: 112, loop: true, echo: { delay: 3, vol: 0.26 },

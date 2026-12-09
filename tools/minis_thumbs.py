@@ -1,6 +1,6 @@
 # Vorschaubilder der MINISPIELE-Liste (js/game.js MINIS): echte Spielszenen, je 160x90, untereinander in img/minis.png.
 # Die Szenen nimmt der Test-Harness auf (mini_<id>.png, volle Leinwand 426x240, siehe test_minis.js im Testordner).
-# Aufruf: python tools/minis_thumbs.py <ordner_mit_mini_pngs> img/minis.png laby pfad burg land bude
+# Aufruf: python tools/minis_thumbs.py <ordner_mit_mini_pngs> img/minis.png kart laby pfad burg land bude
 import sys
 from PIL import Image, ImageEnhance
 

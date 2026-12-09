@@ -32,6 +32,7 @@ const HERO_CARD = { w: 146, step: 154, y: 51, h: 150 };
 // und öffnet sich sofort. Wer es verlässt und wieder im Ausgangsraum steht, landet zurück in der Liste. at(): Raum und Platz,
 // open(): öffnet das Spiel (false = ging nicht). Vorschaubild: img/minis.png, je Spiel 160×90 untereinander (tools/minis_thumbs.py).
 const MINIS = [
+  { id: 'kart', name: 'kartTitle', at: () => ({ s: Castle.side.versuchsstrecke.s, r: Castle.side.versuchsstrecke.r, place: { px: 172 * 16 + 20, feet: 11 * 16, face: -1 } }), open: () => Kart.open() },
   { id: 'laby', name: 'labyTitle', at: () => ({ s: Levels.STAGES.findIndex(st => st.id === 0), r: 1, place: { px: 67 * 16 - 22, feet: 18 * 16, face: 1 } }), open: () => Laby.open() },
   { id: 'pfad', name: 'pfadTitel', at: () => ({ s: Castle.side.bahnhof.s, r: Castle.side.bahnhof.r, place: 'start' }), open: () => { Pfad.start(); return true; } },
   { id: 'burg', name: 'umlandBurg', at: () => ({ s: Castle.side.bahnhof.s, r: Castle.side.bahnhof.r, place: 'start' }), open: () => { Umland.start(); Burg.start(); return true; } },
@@ -188,7 +189,7 @@ const Game = {
 
   // Schloss: Fortsetzungspunkt schreiben, solange man in einem Raum ist (Pause, Menüs, Spiel – nicht auf Titel oder im Übergang)
   saveResume() {
-    if (Castle.on && W.player && ['play', 'pause', 'pausesec', 'map', 'warp', 'status', 'talk', 'gewissen', 'arena', 'huhn', 'abenteuer', 'bude', 'orakel', 'land', 'burg', 'laby', 'pfad', 'rausch', 'shop', 'equip', 'tools'].includes(this.state)) Castle.writeResume();
+    if (Castle.on && W.player && ['play', 'pause', 'pausesec', 'map', 'warp', 'status', 'talk', 'gewissen', 'arena', 'huhn', 'abenteuer', 'bude', 'orakel', 'land', 'burg', 'laby', 'kart', 'pfad', 'rausch', 'shop', 'equip', 'tools'].includes(this.state)) Castle.writeResume();
   },
   startCastleEnding() { // Schloss: Graf besiegt – Epilog über der Morgendämmerung, dann Ergebnis
     this.saveHi(); Castle.dropResume(); this.rubble = [];
@@ -685,6 +686,7 @@ const Game = {
       case 'orakel': if (Orakel.input(P)) this.go('play'); break;
       case 'pfad': if (Pfad.input(P, Input.held)) this.go('play'); break; // Mondinsel: Wegkarte (js/pfad.js)
       case 'burg': if (Burg.input(P, Input.held)) this.go('play'); break; // Klötzchenburg: Verlies in Draufsicht (js/burg.js)
+      case 'kart': if (Kart.input(P, Input.held)) this.go('play'); break; // Kesselrennen: Dampfkarts in Mode 7 (js/kart.js)
       case 'laby': if (Laby.input(P, Input.held)) this.go('play'); break; // Traumlabyrinth hinter dem Schlafspiegel: Ich-Sicht (js/laby.js)
       case 'land': if (Umland.input(P, Input.held)) this.go('play'); break; // Umland in Draufsicht (js/umland.js) // Wahrsageautomat in der Hotel-Lobby (js/orakel.js) // Wurfbude „Dosenwerfen“ in der Lichterpassage (js/bude.js)
       case 'rausch': { const r = Rausch.input(P); if (r === true) this.go('play'); break; } // Gong im Kolosseum (js/rausch.js); beim Start blendet castleGo selbst über
@@ -900,6 +902,7 @@ const Game = {
       case 'ending': this.drawEnding(ctx); break;
       case 'scores': this.drawScores(ctx); break;
       case 'entry': this.drawEntry(ctx); break;
+      case 'kart': Kart.draw(ctx, this.t); break; // Kesselrennen: füllt das ganze Bild selbst
       case 'laby': Laby.draw(ctx, this.t); break; // Traumlabyrinth: füllt das ganze Bild selbst (ohne die Schlosswelt darunter)
       default:
         W.draw(ctx);
