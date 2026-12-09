@@ -733,6 +733,18 @@ const Audio8 = (() => {
   const AR_C = ['Dm', 'Dm', 'Gm', 'A7', 'Dm', 'Bb', 'Gm', 'A', 'F', 'C', 'Dm', 'A7', 'Bb', 'Gm', 'A7', 'Dm'];
   const AR_L = ['a4:6 d5:3 f5:3', 'e5:6 d5:3 c#5:3', 'd5:4 g5:4 a#5:4', 'a5:6 g5:3 e5:3', 'f5:6 e5:3 d5:3', 'd5:4 f5:4 a#5:4', 'a#5:6 a5:3 g5:3', 'a5:9 -:3',
     'c5:6 f5:3 a5:3', 'g5:6 e5:3 c5:3', 'd5:4 f5:4 a5:4', 'c#6:6 a5:3 e5:3', 'd6:6 a#5:3 f5:3', 'g5:4 a#5:4 d6:4', 'c#6:3 e6:3 c#6:3 a5:3', 'd6:9 -:3'];
+  // Traumlabyrinth (hinter dem Schlafspiegel, js/laby.js): Wiegenwalzer in F-Dur, 100 BPM, 32 Takte. Spieldose im Arpeggio,
+  // Bass nur auf der Eins, leise Pauke jeden zweiten Takt und eine Röhrenglocke am Ende jeder Phrase; der Mittelteil träumt sich nach d-Moll und bis zum
+  // A-Dur hinauf, die Rückkehr leiht sich ein b-Moll (Wiegenlied mit offenem Auge).
+  const TL = { F: ['f4', 'a4', 'c5'], Dm: ['d4', 'f4', 'a4'], Bb: ['d4', 'f4', 'a#4'], C: ['e4', 'g4', 'c5'], Am: ['e4', 'a4', 'c5'], Gm: ['d4', 'g4', 'a#4'],
+    C7: ['e4', 'g4', 'a#4'], E7: ['d4', 'g#4', 'b4'], A: ['c#4', 'e4', 'a4'], Bbm: ['c#4', 'f4', 'a#4'] };
+  const TL_B = { F: 'f2', Dm: 'd2', Bb: 'a#1', C: 'c2', Am: 'a1', Gm: 'g1', C7: 'c2', E7: 'e2', A: 'a1', Bbm: 'a#1' };
+  const TL_C = ['F', 'F', 'Dm', 'Dm', 'Bb', 'C', 'F', 'C', 'F', 'F', 'Dm', 'Am', 'Bb', 'Gm', 'C7', 'F',
+    'Dm', 'Am', 'Bb', 'F', 'Gm', 'Dm', 'E7', 'A', 'F', 'Dm', 'Bb', 'Bbm', 'F', 'Gm', 'C7', 'F'];
+  const TL_L = ['c5:6 a4:3 c5:3', 'f5:8 e5:2 f5:2', 'a5:6 f5:3 d5:3', 'e5:9 -:3', 'd5:6 f5:3 a#5:3', 'a5:4 g5:4 e5:4', 'f5:6 a5:3 c6:3', 'g5:9 -:3',
+    'c5:6 a4:3 c5:3', 'a5:8 g5:2 f5:2', 'f5:6 d5:3 a5:3', 'e5:6 c5:3 e5:3', 'f5:4 d5:4 a#4:4', 'g5:6 a#5:3 d6:3', 'c6:6 a#5:3 e5:3', 'f5:9 -:3',
+    'a5:6 d6:3 a5:3', 'g5:6 e5:3 c5:3', 'd5:4 f5:4 a#5:4', 'a5:9 f5:3', 'a#5:6 a5:3 g5:3', 'f5:6 e5:3 d5:3', 'g#5:6 b5:3 d6:3', 'c#6:9 -:3',
+    'c6:6 a5:3 f5:3', 'd6:6 c6:3 a5:3', 'a#5:4 d6:4 f6:4', 'f6:6 c#6:3 a#5:3', 'a5:6 c6:3 a5:3', 'g5:4 a#5:4 d6:4', 'c6:6 a#5:3 g5:3', 'f5:9 -:3'];
   // Kleiderschrank-Tango (Kunibert, js/schrank.js): a-Moll, 112 BPM. Habanera im Bass (punktierte Achtel, Sechzehntel, zwei Achtel),
   // Marcato-Akkorde auf allen vier Schlägen, eine Melodie mit Vorschlägen und einer frechen kleinen None über dem E7.
   const TG = { Am: ['a4', 'c5', 'e5'], Dm: ['a4', 'd5', 'f5'], E7: ['g#4', 'b4', 'd5'], F: ['a4', 'c5', 'f5'], B7: ['a4', 'd#5', 'f#5'], E: ['g#4', 'b4', 'e5'], A7: ['g4', 'c#5', 'e5'] };
@@ -1153,6 +1165,14 @@ const Audio8 = (() => {
       tri: AR_C.map(c => `${AR_B[c]}:4 -:8`).join(' '),
       pad: AR_C.map(c => AR[c].join('+') + ':12').join(' '),
       dr: AR_C.map((c, i) => i === 15 ? 'p:2 p:2 p:2 p:2 x:4' : i % 4 === 3 ? 'p:4 p:2 p:2 p:4' : 'p:4 -:8').join(' '),
+    },
+    traumlab: { // Traumlabyrinth hinter dem Schlafspiegel (js/laby.js)
+      bpm: 100, loop: true, bar: 12, echo: { delay: 3, vol: 0.36 },
+      p1: TL_L.join(' '),
+      p2: TL_C.map(c => { const [a, b, d] = TL[c]; return `${a}:2 ${b}:2 ${d}:2 ${b}:2 ${d}:2 ${b}:2`; }).join(' '),
+      tri: TL_C.map(c => `${TL_B[c]}:4 -:8`).join(' '),
+      pad: TL_C.map(c => TL[c].join('+') + ':12').join(' '),
+      dr: TL_C.map((c, i) => (i % 8 === 7 ? 'b:4 -:8' : i % 2 ? '-:8 z:2 -:2' : 'p:4 -:8')).join(' '),
     },
     tango: { // Kleiderschrank Kunibert (Zwischengegner in Zimmer 13, js/schrank.js)
       bpm: 112, loop: true, echo: { delay: 3, vol: 0.26 },

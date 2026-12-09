@@ -2538,7 +2538,7 @@ const Castle = (() => {
     if (boss[key] && s < S().length - 1 && !Rausch.on) W.room.arena = null; // Bossarena: Boss besiegt, der Raum ist frei (außer im Bossrausch)
     if (mini[key] && !Rausch.on) W.miniDone[s + ':' + r] = true;
     W.ents = W.ents.filter(e => !(e instanceof CastleDoor) && !(e instanceof BoltLever) && !(e instanceof CastleChamber) && !(e instanceof CastleNPC) && !(e instanceof CastleLoot) && !(e instanceof CastleGrate) && !(e instanceof CastleDecor) && !(e instanceof Puppet));
-    if (hasTraum()) W.ents = W.ents.filter(e => !(e instanceof Traum.Feuer) && !(e instanceof Traum.Nebel) && !(e instanceof Traum.Botschaft));
+    if (hasTraum()) W.ents = W.ents.filter(e => !(e instanceof Traum.Feuer) && !(e instanceof Traum.Nebel) && !(e instanceof Traum.Botschaft) && !(typeof Laby !== 'undefined' && e instanceof Laby.Spiegel));
     if (def.decor) W.ents.unshift(new CastleDecor(def.decor)); // Blender-Modelle ganz hinten (vor Türen und Figuren)
     for (const [x, y] of def.puppets || []) W.spawn(new Puppet(x, y)); // Puppen im Bahnhof
     W.ents = W.ents.filter(e => !(e instanceof CastleWater) && !(e instanceof Jelly));
@@ -2831,7 +2831,7 @@ const Castle = (() => {
   const lvl = () => (Options.maxLevel ? MAXLV : rpg.lv); // wirksame Stufe (Testhilfe „maximale Stufe“; der Fortschritt im Spielstand bleibt)
   const expFor = (lv) => 15 * lv * (lv - 1); // Gesamt-EXP für Stufe lv: LV2 30, LV5 300, LV10 1350, LV20 5700
   const vessels = () => Object.keys(vessel).length;
-  const values = () => { const b = lvl() - 1; return { str: 10 + b, con: 10 + b, hp: Options.maxHp + 2 * b + 4 * vessels() + gear('hp') + Gewissen.hpBonus() }; };
+  const values = () => { const b = lvl() - 1; return { str: 10 + b, con: 10 + b, hp: Options.maxHp + 2 * b + 4 * vessels() + gear('hp') + Gewissen.hpBonus() + (typeof Laby !== 'undefined' ? Laby.hpBonus() : 0) }; }; // Laby: Traumsplitter je +4 max. HP (js/laby.js)
   // Kritische Treffer: Grundchance 3 %, je Glückspunkt +1,5 %, dazu der Raubtierblick (Mahr); Schaden ×1,75. Ob ein Hieb kritisch
   // ist, hängt fest an seiner Nummer (atkId) – so bleibt er über alle Bilder des Hiebs und für alle getroffenen Gegner gleich
   const CRIT_MUL = 1.75;
@@ -4191,6 +4191,7 @@ const Castle = (() => {
     { id: 'gaukler', ok: () => !!flag.pfad_gaukler }, // Mondfeste: Lunatus, der Mondgaukler, besiegt (js/gaukler.js)
     { id: 'burg', ok: () => !!flag.burg_done },       // Klötzchenburg bezwungen, Kreisel geholt (js/burg.js)
     { id: 'burgboss', ok: () => !!flag.burg_boss },  // Feldmarschall Federkern besiegt (js/burg.js)
+    { id: 'laby', ok: () => !!flag.laby_all },        // alle fünf Ebenen des Traumlabyrinths geschafft (js/laby.js)
     { id: 'froschkoenig', ok: () => !!flag.dorf_prinz }, // Dorf Unkenbrunn: die goldene Kugel zur Brunnenunke gebracht (js/dorf.js) // Mondinsel: die Mondfeste geschafft (js/pfad.js)
     { id: 'kegel', ok: () => (flag.kegel_n || 0) >= 50 },     // 50 Gegner mit Gegnern umgekegelt (js/wuerze.js, auch die folgenden)
     { id: 'neune', ok: () => !!flag.wz_neune },               // Kegelbahn: alle neune
@@ -4703,6 +4704,8 @@ const Castle = (() => {
     { id: 'wach2', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 1, quiet: true },
     { id: 'wach3', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 3, quiet: true },
     { id: 'wach5', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 5, quiet: true },
+    // erzählt einmal vom Schlafspiegel (js/laby.js): nach wach2, mit drei oder mehr Erwachten auch vorher; danach geht es mit wach3/wach5 weiter
+    { id: 'wachlaby', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 1 && !flag.story_wachlaby && (!!flag.story_wach2 || dreamers() >= 3), quiet: true },
   ];
   const WHO = ['ally', 'lib', 'tent', 'pris', 'conc', 'gramo', 'speed', 'bones', 'chick', 'barber', 'carto', 'clerk', 'cook', 'bell', 'guide', 'clock', 'kuester', 'wirtin', 'buerger', 'eulalia', 'turm', 'brunnen', 'bild', 'bau', 'garten', 'wach'], VOICE = { ally: 'A', lib: 'L', tent: 'T', pris: 'P', conc: 'C', speed: 'S', bones: 'B', chick: 'W', barber: 'F', carto: 'M', clerk: 'O', cook: 'E', bell: 'N', guide: 'G', clock: 'U', kuester: 'R', wirtin: 'Q', buerger: 'Y', eulalia: 'Z', turm: '1', brunnen: '2', bild: '3', bau: '4', garten: '5', wach: '6' }; // K ist Kaspar vorbehalten (startTalk); Ziffern: die Schläfer und Wachholder
   const allyId = () => { const ids = HEROES.list.map(d => d.id), i = Math.max(0, ids.indexOf(Options.character)); return ids[(i + 1) % ids.length]; };

@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261209-1300](#20261209-1300--das-traumlabyrinth) – Das Traumlabyrinth
 - [20261205-0218](#20261205-0218--das-irrlicht) – Das Irrlicht
 - [20261205-0152](#20261205-0152--die-geisterkamera) – Die Geisterkamera
 - [20261204-2004](#20261204-2004--sternprojektor-und-buntglas) – Sternprojektor und Buntglas
@@ -119,6 +120,44 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261209-1300 – Das Traumlabyrinth
+
+**Neu: Das Traumlabyrinth**
+- In der Eingangshalle steht jetzt ein Schlafspiegel. Sobald ein Schläfer erwacht ist, wirbelt in ihm ein Traum. Stell dich davor und drück ↑.
+- Dahinter liegt ein Irrgarten in der Ich-Sicht, ganz in 3D. Jeder erwachte Schläfer öffnet eine Ebene in seinem Traum: die Mondscheingänge, die tiefe Zisterne, die Galerie der Gesichter, das ewige Gerüst und der Heckenirrgarten.
+- Jeder Traum wird bei jedem Besuch neu geträumt. Kein Irrgarten ist zweimal gleich.
+- In jedem Traum gibt es eine verschlossene Tür und irgendwo den passenden Traumschlüssel. Eine rissige Wand verbirgt eine Kammer mit Gold. Die Peitsche bricht sie auf.
+- Schlafwandler, Kissengeister und Wecker wollen dich wecken. Die Wecker klingeln Schallringe durch die Gänge.
+- Schäfchen laufen frei herum. Lauf in sie hinein, um sie zu zählen. Hauen solltest du sie nicht.
+- Am Ende wartet ein Himmelbett. Wer sich hinlegt, wacht auf, und die Ebene ist geschafft.
+- Auf Ebene 5 bewacht der Großvaterwecker das Bett.
+
+**Belohnungen**
+- Jede geschaffte Ebene gibt einen Traumsplitter: +4 max. HP und Gold.
+- Alle Schäfchen einer Ebene gezählt: +10 Herzen.
+- Neuer Erfolg „Ausgeschlafen“ für alle fünf Ebenen.
+- Ritter Wachholder am Traumfeuer erzählt vom Spiegel.
+
+**Steuerung im Labyrinth**
+- ↑↓ gehen, ←→ drehen. Mit gedrücktem Dash gehst du seitwärts.
+- Angriff schwingt die Peitsche. Sprung ist ein Rücksprung mit kurzer Unverwundbarkeit.
+- Die Karte-Taste zeigt die große Karte. Oben rechts zeichnet sich die kleine Karte von selbst.
+- Start pausiert. Dort kannst du auch aufwachen und das Labyrinth verlassen.
+- Wer ohnmächtig wird, wacht mit halben HP vor dem Spiegel wieder auf.
+
+**Musik und Bild**
+- Neues Wiegenlied im Dreivierteltakt, wie aus einer Spieldose. Mit der Zeit wird es zum Orchesterstück.
+- Wände, Böden und alle Figuren sind in Blender gebaut und gerendert.
+- Alle Texte gibt es in 8 Sprachen.
+
+**Beim Testen ansehen**
+- Steht rechts in der Eingangshalle ein Spiegel mit wirbelndem Licht? Öffnet ↑ die Ebenenwahl?
+- Läuft das Labyrinth flüssig, auch auf der Xbox? Fühlt sich das Drehen gut an?
+- Findest du Schlüssel, Tür, rissige Wand und Bett? Werden die Schäfchen gezählt?
+- Steigen die max. HP nach dem Aufwachen im Bett um 4?
 
 ---
 
