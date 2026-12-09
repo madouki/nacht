@@ -110,6 +110,8 @@ const W = {
         case 'bude': this.spawn(Bude.make(d)); break;
         case 'kart': this.spawn(Kart.make(d)); break; // Kesselgarage an der Versuchsstrecke (js/kart.js)
         case 'orakel': this.spawn(Orakel.make(d)); break;
+        case 'abfahrt': this.spawn(Bahnhof.abfahrt(d)); break; // Bahnhof: Abfahrtstafel auf Augenhöhe (js/bahnhof.js)
+        case 'saeule': this.spawn(Bahnhof.saeule(d)); break;   // Bahnhof: Litfaßsäule mit Werbung für die Attraktionen
         case 'zugtor': this.spawn(Umland.gate(d)); break; // Bahnhof: Zug ins Umland (js/umland.js)
         case 'feldrand': this.spawn(Umland.edge(d)); break;
         case 'dorfbild': this.spawn(Dorf.ent(d)); break; // Dorf Unkenbrunn: Kulissen der Dorfstraße (js/dorf.js)

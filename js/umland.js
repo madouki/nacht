@@ -111,6 +111,9 @@ const Umland = (() => {
     Audio8.sfx('door'); Audio8.play('umland', null, 0.6); Game.go('land');
     if (!Castle.flags.umland_seen) { Castle.setFlag('umland_seen'); G.msg = { k: 'umlandHilfe', t: 300 }; }
   }
+  function startAt(c) { // Direktzug (js/bahnhof.js): Umland betreten, gleich am Ort c stehen und hineingehen
+    start(); const s = spot(c); G.x = s.x; G.y = s.y; G.inv = 90; G.msg = null; enter(c);
+  }
   let dorf = null; const nearDorf = (x, y, r) => { dorf = dorf || spot('D'); return Math.hypot(x - dorf.x, y - dorf.y) < r; };
   function spot(c) { for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (map[ty][tx] === c) return { x: tx * TS + 8, y: ty * TS + 8 }; return { x: 100, y: 100 }; }
   function resume() { // vom Kampfplatz zurück an dieselbe Stelle
@@ -272,7 +275,7 @@ const Umland = (() => {
       this.t++; const p = W.player;
       if (this.t === 2 && pendingStation) { pendingStation = false; p.x = this.cx - p.w / 2; p.y = this.y + this.h - p.h; p.vx = p.vy = 0; }
       if (!p.alive || p.state !== 'normal' || !p.onGround || Math.abs(p.cx - this.cx) > 26 || Math.abs(p.feet - (this.y + this.h)) > 4 || Game.state !== 'play' || W.arenaOn) return;
-      pzSay('umlandEinsteigen'); if (Input.pressed.up) start();
+      pzSay('umlandEinsteigen'); if (Input.pressed.up) Bahnhof.open(); // Fahrkarte: Umland, Direktzug zur Klötzchenburg oder nach Unkenbrunn (js/bahnhof.js)
     }
     draw(ctx) { // Schild am Bahnsteig: GLEIS 2 – UMLAND
       const sx = Math.round(this.cx - W.cam.x), sy = Math.round(this.y - W.cam.y); if (sx < -40 || sx > View.w + 40) return;
@@ -291,5 +294,5 @@ const Umland = (() => {
     }
     draw() {}
   }
-  return { start, resume, input, draw, gate: (d) => new Zug(d), edge: (d) => new Rand(d), get game() { return G; }, get look() { return pre3d ? '3d' : 'pixel'; }, heroAt: hero, get canvas() { return pre; }, get map() { ensure(); return map; }, at: (x, y) => { ensure(); return at(x, y); }, spot: (c) => { ensure(); return spot(c); }, encounter, enter, TS };
+  return { start, startAt, resume, input, draw, gate: (d) => new Zug(d), edge: (d) => new Rand(d), get game() { return G; }, get look() { return pre3d ? '3d' : 'pixel'; }, heroAt: hero, get canvas() { return pre; }, get map() { ensure(); return map; }, at: (x, y) => { ensure(); return at(x, y); }, spot: (c) => { ensure(); return spot(c); }, encounter, enter, TS };
 })();

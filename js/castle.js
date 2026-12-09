@@ -357,6 +357,7 @@ const Castle = (() => {
       .enemy('raven', 30, 5).enemy('raven', 84, 4)
       .chest(0, 8, 'big').prop('vessel', { x: 56, y: 10 })
       .prop('zugtor', { x: 58, y: 17 }).prop('pfadtor', { x: 90, y: 17 })                                      // Gleis 2: Zug ins Umland (js/umland.js)
+      .prop('abfahrt', { x: 49, y: 17 }).prop('saeule', { x: 32, y: 17 })                                      // Abfahrtstafel und Litfaßsäule (js/bahnhof.js)
       .music('stage1').label('BAHNHOF KRAT').start(2, 17).done();
     station.puppets = [[20, 17], [50, 10], [63, 10], [70, 17], [92, 17], [102, 17]];
     const rail = 18 * T + 10, plat = 18 * T; // Gleis hinter der Bahnsteigkante: die Räder verschwinden unter der Kante

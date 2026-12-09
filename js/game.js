@@ -189,7 +189,7 @@ const Game = {
 
   // Schloss: Fortsetzungspunkt schreiben, solange man in einem Raum ist (Pause, Menüs, Spiel – nicht auf Titel oder im Übergang)
   saveResume() {
-    if (Castle.on && W.player && ['play', 'pause', 'pausesec', 'map', 'warp', 'status', 'talk', 'gewissen', 'arena', 'huhn', 'abenteuer', 'bude', 'orakel', 'land', 'burg', 'laby', 'kart', 'pfad', 'rausch', 'shop', 'equip', 'tools'].includes(this.state)) Castle.writeResume();
+    if (Castle.on && W.player && ['play', 'pause', 'pausesec', 'map', 'warp', 'status', 'talk', 'gewissen', 'arena', 'huhn', 'abenteuer', 'bude', 'orakel', 'fahrkarte', 'land', 'burg', 'laby', 'kart', 'pfad', 'rausch', 'shop', 'equip', 'tools'].includes(this.state)) Castle.writeResume();
   },
   startCastleEnding() { // Schloss: Graf besiegt – Epilog über der Morgendämmerung, dann Ergebnis
     this.saveHi(); Castle.dropResume(); this.rubble = [];
@@ -571,7 +571,7 @@ const Game = {
     if (this.revealed && this.revealT !== undefined) this.revealT++;
     if (this.state === 'title' && this.revealed && this.t % 520 === 0) Audio8.sfx('bell');
     const titleish = ['title', 'options', 'sections', 'minis', 'secload', 'charsel', 'intro', 'scores', 'entry'].includes(this.state);
-    Audio8.ambience(titleish ? 'courtyard' : (this.state === 'play' || this.state === 'pause' || this.state === 'pausesec' || this.state === 'map' || this.state === 'warp' || this.state === 'status' || this.state === 'talk' || this.state === 'gewissen' || this.state === 'arena' || this.state === 'huhn' || this.state === 'abenteuer' || this.state === 'bude' || this.state === 'orakel' || this.state === 'land' || this.state === 'pfad' || this.state === 'rausch' || this.state === 'shop' || this.state === 'equip' || this.state === 'tools' || this.state === 'demo') && W.room ? W.room.theme : null);
+    Audio8.ambience(titleish ? 'courtyard' : (this.state === 'play' || this.state === 'pause' || this.state === 'pausesec' || this.state === 'map' || this.state === 'warp' || this.state === 'status' || this.state === 'talk' || this.state === 'gewissen' || this.state === 'arena' || this.state === 'huhn' || this.state === 'abenteuer' || this.state === 'bude' || this.state === 'orakel' || this.state === 'fahrkarte' || this.state === 'land' || this.state === 'pfad' || this.state === 'rausch' || this.state === 'shop' || this.state === 'equip' || this.state === 'tools' || this.state === 'demo') && W.room ? W.room.theme : null);
     if (titleish && this.bootBg) this.bootBg.tick(); // Kulisse des Ladebildschirms unter den Menüs
     if (titleish) {
       FX.updateStorm(this.tStorm, View.w, () => { if (Audio8.ready()) setTimeout(() => Audio8.sfx('thunder'), 250 + Math.random() * 600); });
@@ -684,6 +684,7 @@ const Game = {
       case 'abenteuer': if (Dorf.input(P)) this.go('play'); break; // Dorf Unkenbrunn: Verben, Kram, Gespräch mit Antwortwahl (js/dorf.js)
       case 'bude': if (Bude.input(P, Input.held)) this.go('play'); break;
       case 'orakel': if (Orakel.input(P)) this.go('play'); break;
+      case 'fahrkarte': if (Bahnhof.input(P)) this.go('play'); break; // Bahnhof Gleis 2: Zielwahl (js/bahnhof.js)
       case 'pfad': if (Pfad.input(P, Input.held)) this.go('play'); break; // Mondinsel: Wegkarte (js/pfad.js)
       case 'burg': if (Burg.input(P, Input.held)) this.go('play'); break; // Klötzchenburg: Verlies in Draufsicht (js/burg.js)
       case 'kart': if (Kart.input(P, Input.held)) this.go('play'); break; // Kesselrennen: Dampfkarts in Mode 7 (js/kart.js)
@@ -927,6 +928,7 @@ const Game = {
         if (this.state === 'abenteuer') Dorf.drawUI(ctx, this.t);
         if (this.state === 'bude') Bude.draw(ctx, this.t);
         if (this.state === 'orakel') Orakel.draw(ctx, this.t);
+        if (this.state === 'fahrkarte') Bahnhof.draw(ctx, this.t);
         if (this.state === 'land') Umland.draw(ctx, this.t);
         if (this.state === 'burg') Burg.draw(ctx, this.t);
         if (this.state === 'pfad') Pfad.draw(ctx, this.t);

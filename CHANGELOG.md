@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261209-1800](#20261209-1800--ein-bahnhof-der-den-weg-zeigt) – Ein Bahnhof, der den Weg zeigt
 - [20261209-1740](#20261209-1740--das-kesselrennen) – Das Kesselrennen
 - [20261209-1700](#20261209-1700--minispiele-im-hauptmenü) – Minispiele im Hauptmenü
 - [20261209-1300](#20261209-1300--das-traumlabyrinth) – Das Traumlabyrinth
@@ -122,6 +123,27 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261209-1800 – Ein Bahnhof, der den Weg zeigt
+
+**Neu: Fahrkarte an Gleis 2**
+- Wer an Gleis 2 ↑ drückt, bekommt jetzt eine Fahrkarte mit drei Zielen. Jedes Ziel hat ein kleines Bild aus der Oberwelt.
+- DIE GRAFSCHAFT KRAT: wie bisher, du steigst am Bahnhof im Umland aus und erkundest zu Fuß.
+- KLÖTZCHENBURG: Der Direktzug bringt dich gleich ins Spielzeug-Verlies. Danach stehst du im Umland direkt vor der Burg.
+- DORF UNKENBRUNN: Der Direktzug hält mitten im Dorf.
+- Die Fahrkarte merkt sich das letzte Ziel. START bricht ab.
+
+**Neu: Abfahrtstafel und Litfaßsäule**
+- Unter der Brücke hängt jetzt eine Abfahrtstafel auf Augenhöhe. Sie zeigt die echten Ziele von Gleis 2 und Gleis 3, die Buchstaben klappern beim Umblättern.
+- Links im Bahnhof steht eine Litfaßsäule. Ihre Plakate werben reihum für die Attraktionen im Schloss: Klötzchenburg, Kesselrennen, Mondinsel, Traumlabyrinth, Dosenwerfen, Rohrpost-Express und die Grafschaft Krat.
+- Stell dich davor, dann steht darüber, wo du die Attraktion findest.
+
+**Beim Testen ansehen**
+- Gleis 2 → ↑: Erscheint die Fahrkarte? Bringt KLÖTZCHENBURG dich direkt in die Burg?
+- Nach dem Verlassen der Burg: Stehst du im Umland vor der Burg und nicht am Bahnhof?
+- Ist die Abfahrtstafel gut lesbar? Wird die Litfaßsäule im Vorbeigehen bemerkt?
 
 ---
 
