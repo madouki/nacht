@@ -182,9 +182,15 @@ class ChainFlame extends Ent {
     const p = W.player;
     if (p.alive && Phys.overlap({ x: this.x - 3, y: this.y - 3, w: this.w + 6, h: this.h + 6 }, p)) {
       this.got = true; this.gotT = this.t; const c = this.chain; c.got++;
-      W.addScore(100, this.cx, this.y); Audio8.sfx('candle', this.cx);
+      W.addScore(100, this.cx, this.y);
+      if (c.got === c.n) {
+        Audio8.sfx('iceCadence', this.cx);
+        W.addScore(1000); W.popup(this.cx, this.y - 18, tr('chainBonus') + ' +1000', '#a4e4fc'); W.comboHit();
+      } else {
+        const step = FlameChain.semitones[Math.min(c.got - 1, FlameChain.semitones.length - 1)];
+        Audio8.sfx('iceFlame', this.cx, 2 ** (step / 12));
+      }
       for (let k = 0; k < 6; k++) W.spawn(new Particle(this.cx, this.cy, rnd(-1.2, 1.2), rnd(-1.8, 0), k % 2 ? '#a4e4fc' : '#ffffff', 22, 1, 0.05));
-      if (c.got === c.n) { W.addScore(1000); W.popup(this.cx, this.y - 18, tr('chainBonus') + ' +1000', '#a4e4fc'); Audio8.sfx('bigItem'); W.comboHit(); }
     }
   }
   draw(ctx) {
@@ -200,7 +206,10 @@ class ChainFlame extends Ent {
     ctx.fillStyle = '#d8e8f0'; ctx.fillRect(x - 1, y + 10, 3, 3); ctx.fillStyle = '#8ca0b0'; ctx.fillRect(x + 1, y + 10, 1, 3); // Kerzenstumpf
   }
 }
-const FlameChain = { spawn(d) { const c = { n: d.pts.length, got: 0 }; d.pts.forEach(([x, y], i) => W.spawn(new ChainFlame(x, y, c, i))); } };
+const FlameChain = {
+  semitones: [0, 3, 5, 7, 10], // a-Moll-Pentatonik, der Kettenabschluss landet auf der Oktave
+  spawn(d) { const c = { n: d.pts.length, got: 0 }; d.pts.forEach(([x, y], i) => W.spawn(new ChainFlame(x, y, c, i))); }
+};
 
 // Eisbrocken: rollen eine lange Rampe hinunter, langsamer als der Held – wer (geduckt) heranrast, springt drüber oder
 // zerschlägt sie (2 Hiebe); unten rollen sie über den Auslauf und stürzen vorn in die Tiefe

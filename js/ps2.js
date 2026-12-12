@@ -449,6 +449,60 @@ const PS2 = (() => {
       return c;
     }
     function prewarm(room) { texFor(room); }
+
+    // Wegbeschläge einer markierten Eis-Spalte: auf der Anfahrt ein Keil, am Absprung zwei,
+    // an der Landung eine Raute. Die Lage folgt den Kacheln auch über die Turmnaht.
+    const jumpMarks = new WeakMap(), jumpPlates = {};
+    function jumpMarksFor(room) {
+      if (jumpMarks.has(room)) return jumpMarks.get(room);
+      const marks = new Map();
+      for (const prop of room.ents) {
+        if (prop.type !== 'flames' || !prop.gap) continue;
+        const [gx, gy] = prop.gap, row = room.grid[gy];
+        if (!row || row[gx] !== '.') continue;
+        const bank = (dir) => {
+          for (let d = 1; d < room.w; d++) {
+            const x = wrap(gx + dir * d, room.w);
+            if (row[x] !== '.') return row[x] === '=' ? x : -1;
+          }
+          return -1;
+        };
+        const lip = bank(-1), landing = bank(1);
+        if (lip < 0 || landing < 0 || lip === landing) continue;
+        const approach = wrap(lip - 1, room.w), base = gy * room.w;
+        if (row[approach] === '=') marks.set(base + approach, 'approach');
+        marks.set(base + lip, 'lip'); marks.set(base + landing, 'landing');
+      }
+      jumpMarks.set(room, marks);
+      return marks;
+    }
+    function jumpPlate(mark) {
+      if (jumpPlates[mark]) return jumpPlates[mark];
+      const plate = Sprites.canvas(T, T), p = plate.getContext('2d'), landing = mark === 'landing';
+      const enamel = landing ? '#85e3d3' : '#ffc16e', glint = landing ? '#eafff6' : '#fff1c8';
+      p.fillStyle = '#172d46'; p.fillRect(1, 4, 14, 8); p.fillRect(3, 12, 10, 1);
+      p.fillStyle = '#365773'; p.fillRect(2, 4, 12, 1); p.fillRect(2, 11, 12, 1);
+      p.fillStyle = enamel;
+      if (landing) {
+        p.fillRect(6, 5, 4, 1); p.fillRect(5, 6, 2, 1); p.fillRect(9, 6, 2, 1);
+        p.fillRect(4, 7, 2, 2); p.fillRect(10, 7, 2, 2);
+        p.fillRect(5, 9, 2, 1); p.fillRect(9, 9, 2, 1); p.fillRect(6, 10, 4, 1);
+      } else {
+        const chevron = (x) => {
+          p.fillRect(x, 5, 2, 1); p.fillRect(x + 2, 6, 2, 1); p.fillRect(x + 4, 7, 2, 2);
+          p.fillRect(x + 2, 9, 2, 1); p.fillRect(x, 10, 2, 1);
+        };
+        if (mark === 'lip') { chevron(2); chevron(8); } else chevron(5);
+      }
+      if (mark !== 'approach') {
+        const edge = landing ? 0 : T - 3;
+        p.fillStyle = '#172d46'; p.fillRect(edge, 0, 3, 6);
+        p.fillStyle = enamel; p.fillRect(edge, 1, 3, 2); p.fillRect(edge + 1, 3, 1, 2);
+        p.fillStyle = glint; p.fillRect(edge, 0, 3, 1);
+      }
+      jumpPlates[mark] = plate;
+      return plate;
+    }
     function draw(ctx, room, cam, frame, t) {
       const key = keyOf(room), ice = room.theme === 'ice';
       tex = texFor(room, key); // jedes Bild holen: hält den Mantel im Vorrat, solange man im Turm ist
@@ -469,6 +523,7 @@ const PS2 = (() => {
       ctx.clip(); ctx.drawImage(shade, 0, 0, w, 1, 0, 0, w, 208); ctx.restore(); // Schattierung nur auf dem Mantel
       // Vorsprünge: Kästen, die aus dem Mantel ragen (Vorderfläche, Seitenfläche zur Mitte, angedeutete Oberseite)
       const g = room.grid, y0 = Math.max(0, Math.floor(cam.y / T) - 2), y1 = Math.min(room.h - 1, Math.floor(cam.y / T) + 16), D = 14, items = [];
+      const marks = room.iceRamps ? jumpMarksFor(room) : null;
       for (let cy = y0; cy <= y1; cy++) for (let cxT = 0; cxT < room.w; cxT++) {
         const ch = g[cy][cxT]; if (ch === '.' || ch === 'G') continue; // G: unsichtbar fest (Torhaus)
         const a0 = angleOf(room, cam, cxT * T), a1 = a0 + T / C * Math.PI * 2, am = (a0 + a1) / 2;
@@ -490,6 +545,8 @@ const PS2 = (() => {
         ctx.drawImage(img, Math.min(fx0, fx1), Y, Math.abs(fx1 - fx0) + 0.6, TH);
         const c = Math.cos((a0 + a1) / 2), am = (a0 + a1) / 2, lit = Math.max(0, -Math.sin(am) * 0.62 + c * 0.78); // wie der Mantel beleuchten
         if (lit < 0.95) { ctx.fillStyle = ice ? `rgba(4,12,40,${Math.min(0.7, (1 - lit) * 0.75).toFixed(3)})` : `rgba(30,14,24,${Math.min(0.7, (1 - lit) * 0.75).toFixed(3)})`; ctx.fillRect(Math.min(fx0, fx1), Y, Math.abs(fx1 - fx0) + 0.6, TH); }
+        const mark = marks && ch === '=' && marks.get(cy * room.w + cxT);
+        if (mark) ctx.drawImage(jumpPlate(mark), fx0, Y, fx1 - fx0 + 0.6, TH);
       }
       if (ice) drawGlitter(ctx, room, cam, frame, r, cx);
     }

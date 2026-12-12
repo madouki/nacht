@@ -177,6 +177,16 @@ const Audio8 = (() => {
     hit: () => tone('pulse', 600, 120, 0.09, 0.22, 0.5),
     kill: () => { noise(0.28, 0.4, 'lowpass', 3000, 200); tone('pulse', 300, 60, 0.2, 0.15, 0.25); },
     candle: () => { noise(0.12, 0.3, 'highpass', 2000, 6000); tone('pulse', 900, 1800, 0.06, 0.1, 0.25); },
+    iceFlame: () => {
+      tone('triangle', 440, 440, 0.13, 0.16);
+      tone('sine', 1328, 1320, 0.055, 0.07);
+    },
+    iceCadence: () => {
+      const t = ac.currentTime;
+      tone('triangle', 880, 880, 0.22, 0.18);
+      tone('sine', 2648, 2640, 0.065, 0.07);
+      tone('sine', 1319, 1319, 0.24, 0.12, null, t + 0.09);
+    },
     heart: () => {
       const t = ac.currentTime;
       tone('triangle', 392, 494, 0.095, 0.21, null, t);

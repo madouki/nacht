@@ -319,8 +319,8 @@ const Levels = (() => {
     .fill(17, 25, 21, 25, '^')                                               // zu langsam: Dornen
     .stair(29, 28, 10, -1)                                                   // Landung im Flug auf der zweiten Rampe
     .fill(29, 29, 31, 29, '=')                                               // Auslauf
-    .fill(32, 33, 37, 33, '^')                                               // Abgrund (6): springen!
-    .fill(38, 29, 43, 29, '=').statue(41, 28)                                // Kontrollpunkt
+    .fill(32, 33, 36, 33, '^')                                               // erster Pflichtsprung nach dem Auslauf
+    .fill(37, 29, 43, 29, '=').statue(41, 28)                                // Landung und Kontrollpunkt
     .ring(48, 25)                                                            // Ankerring
     .fill(44, 34, 53, 34, '^').fill(54, 29, 59, 29, '=')
     // --- Runde 2 ---
@@ -363,7 +363,7 @@ const Levels = (() => {
     .prop('boost', { x: 42, y: 44.5 }).prop('boost', { x: 6, y: 64.5 }).prop('boost', { x: 52, y: 87.5 })
     // Kerzenketten entlang der Sprunglinien über den Schanzen und dem Abgrund
     .prop('flames', { pts: [[18.2, 12.7], [19.4, 11.85], [20.6, 11.4], [21.8, 11.5], [23.0, 12.0], [24.2, 13.0]] })
-    .prop('flames', { pts: [[33.1, 26.7], [34.3, 25.8], [35.4, 25.4], [36.5, 25.4], [37.6, 25.9]] })
+    .prop('flames', { gap: [34, 29], pts: [[33.1, 26.7], [34.3, 25.8], [35.4, 25.4], [36.5, 25.4], [37.6, 25.9]] })
     .prop('flames', { pts: [[51.2, 47.7], [52.4, 46.85], [53.6, 46.4], [54.8, 46.5], [56.0, 47.0], [57.2, 48.0]] })
     .prop('flames', { pts: [[18.2, 70.7], [19.4, 69.85], [20.6, 69.4], [21.8, 69.5], [23.0, 70.0], [24.2, 71.0]] })
     // Eisspalten über den langen Rampen: Brocken rollen voraus (überholen = drüberspringen); Eisskelette auf Kufen
