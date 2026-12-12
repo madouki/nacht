@@ -749,6 +749,18 @@ const Audio8 = (() => {
   const AR_C = ['Dm', 'Dm', 'Gm', 'A7', 'Dm', 'Bb', 'Gm', 'A', 'F', 'C', 'Dm', 'A7', 'Bb', 'Gm', 'A7', 'Dm'];
   const AR_L = ['a4:6 d5:3 f5:3', 'e5:6 d5:3 c#5:3', 'd5:4 g5:4 a#5:4', 'a5:6 g5:3 e5:3', 'f5:6 e5:3 d5:3', 'd5:4 f5:4 a#5:4', 'a#5:6 a5:3 g5:3', 'a5:9 -:3',
     'c5:6 f5:3 a5:3', 'g5:6 e5:3 c5:3', 'd5:4 f5:4 a5:4', 'c#6:6 a5:3 e5:3', 'd6:6 a#5:3 f5:3', 'g5:4 a#5:4 d6:4', 'c#6:3 e6:3 c#6:3 a5:3', 'd6:9 -:3'];
+  // Traumlabyrinth (hinter dem Schlafspiegel, js/laby.js): Wiegenwalzer in F-Dur, 100 BPM, 32 Takte. Spieldose im Arpeggio,
+  // Bass nur auf der Eins, leise Pauke jeden zweiten Takt und eine Röhrenglocke am Ende jeder Phrase; der Mittelteil träumt sich nach d-Moll und bis zum
+  // A-Dur hinauf, die Rückkehr leiht sich ein b-Moll (Wiegenlied mit offenem Auge).
+  const TL = { F: ['f4', 'a4', 'c5'], Dm: ['d4', 'f4', 'a4'], Bb: ['d4', 'f4', 'a#4'], C: ['e4', 'g4', 'c5'], Am: ['e4', 'a4', 'c5'], Gm: ['d4', 'g4', 'a#4'],
+    C7: ['e4', 'g4', 'a#4'], E7: ['d4', 'g#4', 'b4'], A: ['c#4', 'e4', 'a4'], Bbm: ['c#4', 'f4', 'a#4'] };
+  const TL_B = { F: 'f2', Dm: 'd2', Bb: 'a#1', C: 'c2', Am: 'a1', Gm: 'g1', C7: 'c2', E7: 'e2', A: 'a1', Bbm: 'a#1' };
+  const TL_C = ['F', 'F', 'Dm', 'Dm', 'Bb', 'C', 'F', 'C', 'F', 'F', 'Dm', 'Am', 'Bb', 'Gm', 'C7', 'F',
+    'Dm', 'Am', 'Bb', 'F', 'Gm', 'Dm', 'E7', 'A', 'F', 'Dm', 'Bb', 'Bbm', 'F', 'Gm', 'C7', 'F'];
+  const TL_L = ['c5:6 a4:3 c5:3', 'f5:8 e5:2 f5:2', 'a5:6 f5:3 d5:3', 'e5:9 -:3', 'd5:6 f5:3 a#5:3', 'a5:4 g5:4 e5:4', 'f5:6 a5:3 c6:3', 'g5:9 -:3',
+    'c5:6 a4:3 c5:3', 'a5:8 g5:2 f5:2', 'f5:6 d5:3 a5:3', 'e5:6 c5:3 e5:3', 'f5:4 d5:4 a#4:4', 'g5:6 a#5:3 d6:3', 'c6:6 a#5:3 e5:3', 'f5:9 -:3',
+    'a5:6 d6:3 a5:3', 'g5:6 e5:3 c5:3', 'd5:4 f5:4 a#5:4', 'a5:9 f5:3', 'a#5:6 a5:3 g5:3', 'f5:6 e5:3 d5:3', 'g#5:6 b5:3 d6:3', 'c#6:9 -:3',
+    'c6:6 a5:3 f5:3', 'd6:6 c6:3 a5:3', 'a#5:4 d6:4 f6:4', 'f6:6 c#6:3 a#5:3', 'a5:6 c6:3 a5:3', 'g5:4 a#5:4 d6:4', 'c6:6 a#5:3 g5:3', 'f5:9 -:3'];
   // Kleiderschrank-Tango (Kunibert, js/schrank.js): a-Moll, 112 BPM. Habanera im Bass (punktierte Achtel, Sechzehntel, zwei Achtel),
   // Marcato-Akkorde auf allen vier Schlägen, eine Melodie mit Vorschlägen und einer frechen kleinen None über dem E7.
   const TG = { Am: ['a4', 'c5', 'e5'], Dm: ['a4', 'd5', 'f5'], E7: ['g#4', 'b4', 'd5'], F: ['a4', 'c5', 'f5'], B7: ['a4', 'd#5', 'f#5'], E: ['g#4', 'b4', 'e5'], A7: ['g4', 'c#5', 'e5'] };
@@ -897,6 +909,21 @@ const Audio8 = (() => {
     'e5:4 g5:2 c6:2 e6:6 d6:2', 'c6:4 b5:2 a5:2 g5:8', 'f#5:4 a5:2 b5:2 d#6:6 c6:2', 'b5:12 -:4',
     'a5:4 c6:2 e6:2 a6:6 g6:2', 'f#6:4 d6:4 a5:8', 'g5:4 b5:2 d6:2 g6:6 f#6:2', 'e6:4 b5:4 g5:8',
     'c6:4 e6:2 g6:2 e6:4 c6:4', 'a5:4 c6:2 e6:2 a6:8', 'f#6:4 d#6:2 b5:2 a5:4 f#5:4', 'e6:8 b5:4 e5:4'];
+
+  // Kesselrennen (js/kart.js): flotter Galopp in G-Dur, Mittelteil in e-Moll mit einem Ausflug nach Es, Schluss über F (bVII) heim
+  const KZ = { G: ['g4', 'b4', 'd5'], C: ['e4', 'g4', 'c5'], D: ['d4', 'f#4', 'a4'], Em: ['e4', 'g4', 'b4'], Am: ['e4', 'a4', 'c5'], Bm: ['d4', 'f#4', 'b4'],
+    D7: ['d4', 'f#4', 'c5'], Eb: ['d#4', 'g4', 'a#4'], F: ['f4', 'a4', 'c5'] };
+  const KZ_B = { G: 'g2', C: 'c2', D: 'd2', Em: 'e2', Am: 'a1', Bm: 'b1', D7: 'd2', Eb: 'd#2', F: 'f2' };
+  const KZ_C = ['G', 'G', 'C', 'D', 'Em', 'C', 'D', 'D', 'G', 'G', 'C', 'D', 'Em', 'C', 'D', 'G',
+    'Em', 'Em', 'C', 'C', 'Am', 'Eb', 'D', 'D7', 'C', 'D', 'Bm', 'Em', 'C', 'F', 'D', 'G'];
+  const KZ_L = ['d5:3 g5:3 b5:2 a5:2 g5:2 d5:4', 'e5:2 d5:2 b4:4 d5:8', 'e5:3 g5:3 e5:2 c5:4 e5:4', 'f#5:6 e5:2 d5:4 a4:4',
+    'b4:3 e5:3 g5:2 b5:4 a5:4', 'g5:3 e5:3 c5:2 e5:4 g5:4', 'a5:4 f#5:4 d5:4 e5:2 f#5:2', 'a5:12 -:4',
+    'd5:3 g5:3 b5:2 d6:4 b5:4', 'c6:2 b5:2 a5:4 g5:8', 'e5:3 g5:3 c6:2 b5:4 a5:4', 'f#5:6 g5:2 a5:4 d5:4',
+    'g5:3 b5:3 e6:2 d6:4 b5:4', 'c6:3 b5:3 a5:2 g5:4 e5:4', 'f#5:4 a5:4 d6:4 c6:2 a5:2', 'g5:12 -:4',
+    'e5:2 -:2 e5:2 g5:2 b5:4 a5:4', 'g5:2 f#5:2 e5:4 b4:8', 'c5:2 -:2 c5:2 e5:2 g5:4 f#5:4', 'e5:2 d5:2 c5:4 g4:8',
+    'a4:2 c5:2 e5:2 a5:2 g5:4 e5:4', 'g5:3 a#5:3 g5:2 d#5:8', 'f#5:2 a5:2 d6:4 c6:2 a5:2 f#5:4', 'a5:4 c6:4 d6:4 -:4',
+    'e6:6 d6:2 c6:4 g5:4', 'f#5:6 a5:2 d6:4 a5:4', 'b5:6 a5:2 f#5:4 d5:4', 'e5:3 g5:3 b5:2 e6:8',
+    'e6:3 d6:3 c6:2 g5:4 e5:4', 'f5:3 a5:3 c6:2 a5:4 f5:4', 'd5:2 f#5:2 a5:2 d6:2 c6:2 a5:2 f#5:2 a5:2', 'g5:8 d5:2 g5:2 b5:4'];
 
   const SONGS = {
     title: {
@@ -1169,6 +1196,22 @@ const Audio8 = (() => {
       tri: AR_C.map(c => `${AR_B[c]}:4 -:8`).join(' '),
       pad: AR_C.map(c => AR[c].join('+') + ':12').join(' '),
       dr: AR_C.map((c, i) => i === 15 ? 'p:2 p:2 p:2 p:2 x:4' : i % 4 === 3 ? 'p:4 p:2 p:2 p:4' : 'p:4 -:8').join(' '),
+    },
+    traumlab: { // Traumlabyrinth hinter dem Schlafspiegel (js/laby.js)
+      bpm: 100, loop: true, bar: 12, echo: { delay: 3, vol: 0.36 },
+      p1: TL_L.join(' '),
+      p2: TL_C.map(c => { const [a, b, d] = TL[c]; return `${a}:2 ${b}:2 ${d}:2 ${b}:2 ${d}:2 ${b}:2`; }).join(' '),
+      tri: TL_C.map(c => `${TL_B[c]}:4 -:8`).join(' '),
+      pad: TL_C.map(c => TL[c].join('+') + ':12').join(' '),
+      dr: TL_C.map((c, i) => (i % 8 === 7 ? 'b:4 -:8' : i % 2 ? '-:8 z:2 -:2' : 'p:4 -:8')).join(' '),
+    },
+    kessel: { // Kesselrennen: Dampfkarts auf vier Strecken (js/kart.js)
+      bpm: 152, loop: true, echo: { delay: 3, vol: 0.24 },
+      p1: KZ_L.join(' '),
+      p2: KZ_C.map((c, i) => { const [a, b, d] = KZ[c]; return i >= 16 && i < 24 ? `-:2 ${b}+${d}:2 -:2 ${b}+${d}:2 -:2 ${a}+${d}:2 -:2 ${b}+${d}:2` : Array.from({ length: 16 }, (_, j) => [a, b, d, b][j % 4] + ':1').join(' '); }).join(' '),
+      tri: KZ_C.map(c => oct(KZ_B[c], up8(KZ_B[c]), 4)).join(' '),
+      pad: KZ_C.map(c => KZ[c].join('+') + ':16').join(' '),
+      dr: KZ_C.map((c, i) => i === 0 ? 'x:4 h:2 s:2 h:2 k:2 s:2 h:2' : i === 31 ? 'k:4 s:2 s:2 s:2 s:2 x:4' : i % 8 === 7 ? 'k:2 s:1 s:1 s:2 s:2 t:2 t:2 u:2 u:2' : 'k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2').join(' '),
     },
     tango: { // Kleiderschrank Kunibert (Zwischengegner in Zimmer 13, js/schrank.js)
       bpm: 112, loop: true, echo: { delay: 3, vol: 0.26 },

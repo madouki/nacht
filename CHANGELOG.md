@@ -9,6 +9,11 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261212-1134](#20261212-1134--die-erste-landung-im-eisturm) – Die erste Landung im Eisturm
+- [20261209-1800](#20261209-1800--ein-bahnhof-der-den-weg-zeigt) – Ein Bahnhof, der den Weg zeigt
+- [20261209-1740](#20261209-1740--das-kesselrennen) – Das Kesselrennen
+- [20261209-1700](#20261209-1700--minispiele-im-hauptmenü) – Minispiele im Hauptmenü
+- [20261209-1300](#20261209-1300--das-traumlabyrinth) – Das Traumlabyrinth
 - [20261205-0758](#20261205-0758--der-geisterbutler-im-fokus) – Der Geisterbutler im Fokus
 - [20261205-0218](#20261205-0218--das-irrlicht) – Das Irrlicht
 - [20261205-0152](#20261205-0152--die-geisterkamera) – Die Geisterkamera
@@ -120,6 +125,129 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261212-1134 – Die erste Landung im Eisturm
+
+- Ein goldener Pfeil im Eis kündigt den ersten Pflichtsprung an. Der Doppelpfeil markiert den Absprung, eine mintgrüne Raute die Landekante.
+- Der Sims vor der zweiten Engelsstatue reicht eine Kachel weiter über die Eisdornen. Wer etwas früher abspringt, kann dort mit einem einfachen Sprung landen.
+- Jedes eingesammelte Irrlicht spielt einen höheren Ton. Mit dem letzten Licht der Kette erklingt zum Punktebonus ein eigener Zweiklang.
+
+**Beim Testen ansehen**
+
+- Im Eisturm die ersten beiden Rampen hinunterrutschen, am goldenen Beschlag springen und über die Irrlichter zur Raute fliegen.
+
+---
+
+## 20261209-1800 – Ein Bahnhof, der den Weg zeigt
+
+**Neu: Fahrkarte an Gleis 2**
+- Wer an Gleis 2 ↑ drückt, bekommt jetzt eine Fahrkarte mit drei Zielen. Jedes Ziel hat ein kleines Bild aus der Oberwelt.
+- DIE GRAFSCHAFT KRAT: wie bisher, du steigst am Bahnhof im Umland aus und erkundest zu Fuß.
+- KLÖTZCHENBURG: Der Direktzug bringt dich gleich ins Spielzeug-Verlies. Danach stehst du im Umland direkt vor der Burg.
+- DORF UNKENBRUNN: Der Direktzug hält mitten im Dorf.
+- Die Fahrkarte merkt sich das letzte Ziel. START bricht ab.
+
+**Neu: Abfahrtstafel und Litfaßsäule**
+- Unter der Brücke hängt jetzt eine Abfahrtstafel auf Augenhöhe. Sie zeigt die echten Ziele von Gleis 2 und Gleis 3, die Buchstaben klappern beim Umblättern.
+- Links im Bahnhof steht eine Litfaßsäule. Ihre Plakate werben reihum für die Attraktionen im Schloss: Klötzchenburg, Kesselrennen, Mondinsel, Traumlabyrinth, Dosenwerfen, Rohrpost-Express und die Grafschaft Krat.
+- Stell dich davor, dann steht darüber, wo du die Attraktion findest.
+
+**Beim Testen ansehen**
+- Gleis 2 → ↑: Erscheint die Fahrkarte? Bringt KLÖTZCHENBURG dich direkt in die Burg?
+- Nach dem Verlassen der Burg: Stehst du im Umland vor der Burg und nicht am Bahnhof?
+- Ist die Abfahrtstafel gut lesbar? Wird die Litfaßsäule im Vorbeigehen bemerkt?
+
+---
+
+## 20261209-1740 – Das Kesselrennen
+
+**Neu: Das Kesselrennen**
+- Am Start der Versuchsstrecke steht jetzt eine Kesselgarage. Stell dich davor und drück ↑. Das Rennen steht auch ganz oben in der Liste MINISPIELE.
+- Dampfkarts fahren auf einer Bodenebene, die schräg von hinten gezeigt wird. Die Karts und alles am Streckenrand kommen als Modelle aus Blender, jedes Kart aus 16 Blickwinkeln.
+- Sechs Fahrer mit eigenen Werten: der Held, der Blechritter, die Wirtin, der Amtmann, Knochenkarl und der Gaukler.
+- Vier Strecken: die Friedhofsallee bei Mondlicht, der Mondstrand mit einem Steg über die Lagune, das Kesselhaus mit Glutgruben und die Tannenhöhe auf Eis.
+- Großer Preis über alle vier Strecken mit Punkten (9 · 6 · 4 · 3 · 2 · 1) in drei Dampfdruckklassen. Am Ende gibt es eine Siegerehrung mit Pokal und Gold. Der Sieger sagt dabei noch etwas Kluges, mehr oder weniger.
+- Zeitfahren allein gegen die Uhr mit drei Dampfstößen. Bestzeit und beste Runde bleiben gespeichert.
+- Fahren: Gas gibt der Kessel von selbst. ←→ lenken, ↓ bremst. SPRUNG hüpft, gehalten in der Kurve wird daraus ein Drift. Die Funken laden einen Dampfstoß, erst blau, dann orange.
+- Aus den Wunderlaternen gibt es Dampfstoß, Kanonenkugel, Ölfass und Fledermaus. ANGRIFF benutzt den Gegenstand. Wer hinten liegt, bekommt die besseren Sachen.
+- Kohle auf der Strecke heizt den Kessel an und macht schneller. Treffer kosten Kohle.
+- Kurz vor LOS gehüpft gibt einen Raketenstart. Zu früh, und der Kessel hustet.
+- Wer ins Wasser oder in die Glut fährt, wird von einer Fledermaus zurück auf die Strecke getragen.
+- Eigene Rennmusik und ein neuer Erfolg: VOLLDAMPF für einen Goldpokal.
+
+**Beim Testen ansehen**
+- Öffnet die Garage an der Versuchsstrecke das Kesselrennen? Startet es auch aus MINISPIELE?
+- Fühlt sich das Lenken gut an? Klappt der Drift mit gehaltenem SPRUNG, und gibt es danach den Dampfstoß?
+- Sind die Gegner in 1 BAR schlagbar und in 3 BAR eine echte Herausforderung?
+- Läuft das Rennen auf der Xbox flüssig?
+- Pause → AUFHÖREN → AUFHÖREN führt zurück an die Versuchsstrecke.
+
+---
+
+## 20261209-1700 – Minispiele im Hauptmenü
+
+**Neu: MINISPIELE im Titelmenü**
+- Das Titelmenü hat jetzt den Punkt MINISPIELE. Dort startest du jedes Minispiel direkt, ohne erst den Weg im Schloss zu finden.
+- Dabei sind: das Traumlabyrinth, die Mondinsel, die Klötzchenburg, die Grafschaft Krat und das Dosenwerfen.
+- Jedes Minispiel hat ein Vorschaubild aus dem echten Spiel, eine Genre-Zeile und eine kurze Beschreibung.
+- Die Minispiele haben einen eigenen Spielstand. Alles ist offen, der Held ist stark. Dein Spielstand im Schloss bleibt unberührt, und Punkte von dort zählen nicht für die Bestenliste.
+- Was du in den Minispielen schaffst, bleibt für das nächste Mal gespeichert, zum Beispiel geschaffte Traumebenen oder Strecken auf der Mondinsel.
+- Wer ein Minispiel verlässt, landet wieder in der Liste. Pause → Zum Titel führt ebenfalls dorthin.
+
+**Aufgeräumt: das Titelmenü**
+- Oben stehen nur noch Fortsetzen, Spiel starten, Minispiele, Optionen, Sprache und Bestenliste.
+- Arcade-Modus, Abschnitte und Testmodus liegen jetzt unter EXTRAS.
+
+**Sprache**
+- Beim ersten Start wählt das Spiel die Sprache des Browsers, wenn es sie gibt. Sonst Englisch.
+- Wer bisher ohne eigene Wahl auf Englisch stand, bekommt einmalig die Browsersprache. Eine selbst gewählte Sprache bleibt.
+- Mit `?lang=fr` in der Adresse lässt sich die Sprache beim ersten Start auch vorgeben.
+
+**Beim Testen ansehen**
+- Steht MINISPIELE grün im Titelmenü? Zeigt EXTRAS Arcade, Abschnitte und Testmodus?
+- Startet jedes Minispiel aus der Liste? Kommst du nach dem Verlassen wieder in die Liste?
+- Ist danach unter FORTSETZEN noch dein normaler Spielstand da?
+- Startet das Spiel auf einem neuen Gerät gleich in der richtigen Sprache?
+
+---
+
+## 20261209-1300 – Das Traumlabyrinth
+
+**Neu: Das Traumlabyrinth**
+- In der Eingangshalle steht jetzt ein Schlafspiegel. Sobald ein Schläfer erwacht ist, wirbelt in ihm ein Traum. Stell dich davor und drück ↑.
+- Dahinter liegt ein Irrgarten in der Ich-Sicht, ganz in 3D. Jeder erwachte Schläfer öffnet eine Ebene in seinem Traum: die Mondscheingänge, die tiefe Zisterne, die Galerie der Gesichter, das ewige Gerüst und der Heckenirrgarten.
+- Jeder Traum wird bei jedem Besuch neu geträumt. Kein Irrgarten ist zweimal gleich.
+- In jedem Traum gibt es eine verschlossene Tür und irgendwo den passenden Traumschlüssel. Eine rissige Wand verbirgt eine Kammer mit Gold. Die Peitsche bricht sie auf.
+- Schlafwandler, Kissengeister und Wecker wollen dich wecken. Die Wecker klingeln Schallringe durch die Gänge.
+- Schäfchen laufen frei herum. Lauf in sie hinein, um sie zu zählen. Hauen solltest du sie nicht.
+- Am Ende wartet ein Himmelbett. Wer sich hinlegt, wacht auf, und die Ebene ist geschafft.
+- Auf Ebene 5 bewacht der Großvaterwecker das Bett.
+
+**Belohnungen**
+- Jede geschaffte Ebene gibt einen Traumsplitter: +4 max. HP und Gold.
+- Alle Schäfchen einer Ebene gezählt: +10 Herzen.
+- Neuer Erfolg „Ausgeschlafen“ für alle fünf Ebenen.
+- Ritter Wachholder am Traumfeuer erzählt vom Spiegel.
+
+**Steuerung im Labyrinth**
+- ↑↓ gehen, ←→ drehen. Mit gedrücktem Dash gehst du seitwärts.
+- Angriff schwingt die Peitsche. Sprung ist ein Rücksprung mit kurzer Unverwundbarkeit.
+- Die Karte-Taste zeigt die große Karte. Oben rechts zeichnet sich die kleine Karte von selbst.
+- Start pausiert. Dort kannst du auch aufwachen und das Labyrinth verlassen.
+- Wer ohnmächtig wird, wacht mit halben HP vor dem Spiegel wieder auf.
+
+**Musik und Bild**
+- Neues Wiegenlied im Dreivierteltakt, wie aus einer Spieldose. Mit der Zeit wird es zum Orchesterstück.
+- Wände, Böden und alle Figuren sind in Blender gebaut und gerendert.
+- Alle Texte gibt es in 8 Sprachen.
+
+**Beim Testen ansehen**
+- Steht rechts in der Eingangshalle ein Spiegel mit wirbelndem Licht? Öffnet ↑ die Ebenenwahl?
+- Läuft das Labyrinth flüssig, auch auf der Xbox? Fühlt sich das Drehen gut an?
+- Findest du Schlüssel, Tür, rissige Wand und Bett? Werden die Schäfchen gezählt?
+- Steigen die max. HP nach dem Aufwachen im Bett um 4?
 
 ---
 

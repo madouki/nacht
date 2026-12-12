@@ -22,8 +22,10 @@ const Castle = (() => {
   const CW = 16, CH = 13;
   // Spielstände: Karte/Besitz (map), Speicherkammer (castle) und Fortsetzungspunkt (resume: beim Pausieren und beim Schließen des
   // Tabs). Der Testmodus (?test, Titel → TESTMODUS) hat eigene Plätze nachtmahr.test.*, der echte Spielstand bleibt unberührt.
-  let testing = on && /[?&]test\b/.test(location.search), KEY, SAVE_KEY, RESUME_KEY;
-  const setKeys = () => { const p = testing ? 'nachtmahr.test.' : 'nachtmahr.'; KEY = p + 'map'; SAVE_KEY = p + 'castle'; RESUME_KEY = p + 'resume'; };
+  // Minispiele aus dem Titelmenü (free) spielen in einem eigenen Spielstand nachtmahr.mini.*: weit fortgeschritten, alles offen, und
+  // weder der echte Spielstand noch der des Testmodus wird berührt
+  let testing = on && /[?&]test\b/.test(location.search), free = false, KEY, SAVE_KEY, RESUME_KEY;
+  const setKeys = () => { const p = free ? 'nachtmahr.mini.' : testing ? 'nachtmahr.test.' : 'nachtmahr.'; KEY = p + 'map'; SAVE_KEY = p + 'castle'; RESUME_KEY = p + 'resume'; };
   setKeys();
   const SOLID = '#=XYB', STAND = ['candle', 'chest', 'statue', 'ring', 'crumble', 'elevator', 'platform'];
   // Lage der Regionen auf der Schlosskarte (Zellen; jede Region ordnet ihre Räume selbst an, erster Raum bei 0,0). Die Übergänge
@@ -66,14 +68,18 @@ const Castle = (() => {
   // inv: Gegenstand → Anzahl, eq: Platz (weapon/armor/acc/fam) → Gegenstand, famx: Begleiter → Erfahrung, best: Gegnerart → Siege
   let seen = {}, boss = {}, mini = {}, warp = {}, vessel = {}, relic = {}, crack = {}, flag = {}, inv = {}, eq = {}, famx = {}, best = {};
   const rel = (k) => !!relic[k] || (on && Options.allRelics); // Relikt vorhanden (Testhilfe „alle Relikte“ zählt mit)
-  try {
-    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (d && d.v === 1) {
-      for (const k in d.rooms) seen[k] = new Set(d.rooms[k]);
-      boss = d.boss || {}; mini = d.mini || {}; warp = d.warp || {}; vessel = d.vessel || {};
-      relic = d.relic || {}; crack = d.crack || {}; flag = d.flag || {}; inv = d.inv || {}; eq = d.eq || {}; famx = d.famx || {}; best = d.best || {};
-    }
-  } catch (e) { seen = {}; boss = {}; mini = {}; warp = {}; vessel = {}; relic = {}; crack = {}; flag = {}; inv = {}; eq = {}; famx = {}; best = {}; }
+  function loadState() { // Karten-Spielstand der aktuellen Plätze in den Speicher (beim Start und beim Wechsel Minispiele ⇄ echter Spielstand)
+    seen = {}; boss = {}; mini = {}; warp = {}; vessel = {}; relic = {}; crack = {}; flag = {}; inv = {}; eq = {}; famx = {}; best = {};
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && d.v === 1) {
+        for (const k in d.rooms) seen[k] = new Set(d.rooms[k]);
+        boss = d.boss || {}; mini = d.mini || {}; warp = d.warp || {}; vessel = d.vessel || {};
+        relic = d.relic || {}; crack = d.crack || {}; flag = d.flag || {}; inv = d.inv || {}; eq = d.eq || {}; famx = d.famx || {}; best = d.best || {};
+      }
+    } catch (e) { seen = {}; boss = {}; mini = {}; warp = {}; vessel = {}; relic = {}; crack = {}; flag = {}; inv = {}; eq = {}; famx = {}; best = {}; }
+  }
+  loadState();
   function save() {
     try {
       const rooms = {};
@@ -351,6 +357,7 @@ const Castle = (() => {
       .enemy('raven', 30, 5).enemy('raven', 84, 4)
       .chest(0, 8, 'big').prop('vessel', { x: 56, y: 10 })
       .prop('zugtor', { x: 58, y: 17 }).prop('pfadtor', { x: 90, y: 17 })                                      // Gleis 2: Zug ins Umland (js/umland.js)
+      .prop('abfahrt', { x: 49, y: 17 }).prop('saeule', { x: 32, y: 17 })                                      // Abfahrtstafel und Litfaßsäule (js/bahnhof.js)
       .music('stage1').label('BAHNHOF KRAT').start(2, 17).done();
     station.puppets = [[20, 17], [50, 10], [63, 10], [70, 17], [92, 17], [102, 17]];
     const rail = 18 * T + 10, plat = 18 * T; // Gleis hinter der Bahnsteigkante: die Räder verschwinden unter der Kante
@@ -1033,6 +1040,7 @@ const Castle = (() => {
       .fill(96, 11, 97, 11, '^')                                                     // Stacheln (Platz zum Landen nach dem Absatz)
       .fill(18, 11, 30, 12, '.').prop('moto', ramp(31, 36, -1)).prop('moto', ramp(12, 17, 1)) // weitester Graben: Dampfstoß
       .fill(0, 6, 1, 10, '#')                                                        // Prellbock
+      .prop('kart', { x: 172, y: 10 })                                              // Kesselgarage: Kesselrennen (js/kart.js)
       .prop('moto', { k: 'gate', x: 181, y: 10 }).prop('moto', { k: 'insp', x: 189, y: 10 }).prop('moto', { k: 'bike', x: 186, y: 10, dir: -1 }) // Start/Ziel-Tor des Zeitfahrens
       .prop('moto', { k: 'post', x: 112, y: 10 }).prop('moto', { k: 'post', x: 64, y: 10 }).prop('moto', { k: 'post', x: 39, y: 10 })
       .prop('pz', { k: 'sign', x: 192, y: 7, title: 'motoTitle', key: 'motoSign', col: '#5c2c14' })
@@ -2538,7 +2546,7 @@ const Castle = (() => {
     if (boss[key] && s < S().length - 1 && !Rausch.on) W.room.arena = null; // Bossarena: Boss besiegt, der Raum ist frei (außer im Bossrausch)
     if (mini[key] && !Rausch.on) W.miniDone[s + ':' + r] = true;
     W.ents = W.ents.filter(e => !(e instanceof CastleDoor) && !(e instanceof BoltLever) && !(e instanceof CastleChamber) && !(e instanceof CastleNPC) && !(e instanceof CastleLoot) && !(e instanceof CastleGrate) && !(e instanceof CastleDecor) && !(e instanceof Puppet));
-    if (hasTraum()) W.ents = W.ents.filter(e => !(e instanceof Traum.Feuer) && !(e instanceof Traum.Nebel) && !(e instanceof Traum.Botschaft));
+    if (hasTraum()) W.ents = W.ents.filter(e => !(e instanceof Traum.Feuer) && !(e instanceof Traum.Nebel) && !(e instanceof Traum.Botschaft) && !(typeof Laby !== 'undefined' && e instanceof Laby.Spiegel));
     if (def.decor) W.ents.unshift(new CastleDecor(def.decor)); // Blender-Modelle ganz hinten (vor Türen und Figuren)
     for (const [x, y] of def.puppets || []) W.spawn(new Puppet(x, y)); // Puppen im Bahnhof
     W.ents = W.ents.filter(e => !(e instanceof CastleWater) && !(e instanceof Jelly));
@@ -2831,7 +2839,7 @@ const Castle = (() => {
   const lvl = () => (Options.maxLevel ? MAXLV : rpg.lv); // wirksame Stufe (Testhilfe „maximale Stufe“; der Fortschritt im Spielstand bleibt)
   const expFor = (lv) => 15 * lv * (lv - 1); // Gesamt-EXP für Stufe lv: LV2 30, LV5 300, LV10 1350, LV20 5700
   const vessels = () => Object.keys(vessel).length;
-  const values = () => { const b = lvl() - 1; return { str: 10 + b, con: 10 + b, hp: Options.maxHp + 2 * b + 4 * vessels() + gear('hp') + Gewissen.hpBonus() }; };
+  const values = () => { const b = lvl() - 1; return { str: 10 + b, con: 10 + b, hp: Options.maxHp + 2 * b + 4 * vessels() + gear('hp') + Gewissen.hpBonus() + (typeof Laby !== 'undefined' ? Laby.hpBonus() : 0) }; }; // Laby: Traumsplitter je +4 max. HP (js/laby.js)
   // Kritische Treffer: Grundchance 3 %, je Glückspunkt +1,5 %, dazu der Raubtierblick (Mahr); Schaden ×1,75. Ob ein Hieb kritisch
   // ist, hängt fest an seiner Nummer (atkId) – so bleibt er über alle Bilder des Hiebs und für alle getroffenen Gegner gleich
   const CRIT_MUL = 1.75;
@@ -4191,6 +4199,8 @@ const Castle = (() => {
     { id: 'gaukler', ok: () => !!flag.pfad_gaukler }, // Mondfeste: Lunatus, der Mondgaukler, besiegt (js/gaukler.js)
     { id: 'burg', ok: () => !!flag.burg_done },       // Klötzchenburg bezwungen, Kreisel geholt (js/burg.js)
     { id: 'burgboss', ok: () => !!flag.burg_boss },  // Feldmarschall Federkern besiegt (js/burg.js)
+    { id: 'kart', ok: () => !!flag.kart_gold },       // Goldpokal im Kesselrennen (js/kart.js)
+    { id: 'laby', ok: () => !!flag.laby_all },        // alle fünf Ebenen des Traumlabyrinths geschafft (js/laby.js)
     { id: 'froschkoenig', ok: () => !!flag.dorf_prinz }, // Dorf Unkenbrunn: die goldene Kugel zur Brunnenunke gebracht (js/dorf.js) // Mondinsel: die Mondfeste geschafft (js/pfad.js)
     { id: 'kegel', ok: () => (flag.kegel_n || 0) >= 50 },     // 50 Gegner mit Gegnern umgekegelt (js/wuerze.js, auch die folgenden)
     { id: 'neune', ok: () => !!flag.wz_neune },               // Kegelbahn: alle neune
@@ -4703,6 +4713,8 @@ const Castle = (() => {
     { id: 'wach2', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 1, quiet: true },
     { id: 'wach3', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 3, quiet: true },
     { id: 'wach5', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 5, quiet: true },
+    // erzählt einmal vom Schlafspiegel (js/laby.js): nach wach2, mit drei oder mehr Erwachten auch vorher; danach geht es mit wach3/wach5 weiter
+    { id: 'wachlaby', who: 'wach', at: [[0, 1], 33, 17], when: () => !!flag.story_wach && dreamers() >= 1 && !flag.story_wachlaby && (!!flag.story_wach2 || dreamers() >= 3), quiet: true },
   ];
   const WHO = ['ally', 'lib', 'tent', 'pris', 'conc', 'gramo', 'speed', 'bones', 'chick', 'barber', 'carto', 'clerk', 'cook', 'bell', 'guide', 'clock', 'kuester', 'wirtin', 'buerger', 'eulalia', 'turm', 'brunnen', 'bild', 'bau', 'garten', 'wach'], VOICE = { ally: 'A', lib: 'L', tent: 'T', pris: 'P', conc: 'C', speed: 'S', bones: 'B', chick: 'W', barber: 'F', carto: 'M', clerk: 'O', cook: 'E', bell: 'N', guide: 'G', clock: 'U', kuester: 'R', wirtin: 'Q', buerger: 'Y', eulalia: 'Z', turm: '1', brunnen: '2', bild: '3', bau: '4', garten: '5', wach: '6' }; // K ist Kaspar vorbehalten (startTalk); Ziffern: die Schläfer und Wachholder
   const allyId = () => { const ids = HEROES.list.map(d => d.id), i = Math.max(0, ids.indexOf(Options.character)); return ids[(i + 1) % ids.length]; };
@@ -5648,8 +5660,20 @@ const Castle = (() => {
     try { const u = new URL(location.href); u.searchParams.set('test', ''); history.replaceState(null, '', u.toString().replace(/=(?=&|$)/g, '')); } catch (e) { /* ohne History */ }
   }
   function startTest(n) { // Zustand im Speicher setzen; Rückgabe: Zielraum für Game.newGame
-    const m = MILESTONES[n];
     enterTest();
+    return fillMilestone(n);
+  }
+  // Minispiele aus dem Titel: eigener Spielstand, beim allerersten Mal auf dem letzten Meilenstein angelegt (alle Relikte, fünf Siegel,
+  // also auch alle fünf Schläfer wach) – danach bleibt, was man dort geschafft hat (Ebenen, Strecken, Truhen)
+  function startFree() {
+    free = true; setKeys(); loadState();
+    const n = MILESTONES.length - 1;
+    if (!flag.mini_init) { fillMilestone(n); flag.mini_init = 1; save(); }
+    return n;
+  }
+  function leaveFree() { if (!free) return; free = false; setKeys(); loadState(); } // zurück zum echten (oder Test-)Spielstand
+  function fillMilestone(n) {
+    const m = MILESTONES[n];
     try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(RESUME_KEY); } catch (e) { /* privat */ }
     seen = {}; boss = {}; mini = {}; warp = {}; vessel = {}; relic = {}; crack = {}; flag = { curse: 1 }; inv = {}; eq = {}; famx = {}; best = {};
     for (const k of m.relics) relic[k] = 1;
@@ -5677,7 +5701,7 @@ const Castle = (() => {
     Object.assign(rpg, { lv: m.lv, exp: expFor(m.lv), kills: 0, frames: 0 });
     W.score = m.gold; W.nextLife = (Math.floor(m.gold / 20000) + 1) * 20000;
     applyHp(p); p.hp = p.maxHp; mp = mpMax(); p.hearts = Math.max(p.hearts, 20);
-    selfCheckLog(); // Testmodus: Selbsttest in die Konsole
+    if (!free) selfCheckLog(); // Testmodus: Selbsttest in die Konsole
   }
   function drawMilestones(ctx, t, sel) {
     const cx = View.cx, lx = cx - Math.min(140, View.w / 2 - 12), rx = cx + Math.min(140, View.w / 2 - 12);
@@ -5894,7 +5918,7 @@ const Castle = (() => {
     preUpdate, statusInput, mpMax, get mp() { return mp; }, set mp(v) { mp = v; }, get floaty() { return gear('float') > 0; },
     mahrStrike: famStrike, mahrTarget: famTarget, mahrRank, mahrEq, mahrGive: (id, e) => mahrGive(Mahr.BY[id], e), get statusAttack() { return statusPage === 5; }, critChance, get mpWarn() { return mpWarnT; }, mahrCycle,
     toolCount: TOOLS.length, get toolSel() { return tools.sel; }, set toolSel(v) { tools.sel = v; },
-    startTest, enterTest, finishTest, drawMilestones, milestones: MILESTONES.length, msLabel: (n) => msName(MILESTONES[n]), msTarget: (n) => { const a = ref(MILESTONES[n].at); return { s: a.s, r: a.r }; }, get testing() { return testing; },
+    startTest, enterTest, finishTest, startFree, leaveFree, get free() { return free; }, drawMilestones, milestones: MILESTONES.length, msLabel: (n) => msName(MILESTONES[n]), msTarget: (n) => { const a = ref(MILESTONES[n].at); return { s: a.s, r: a.r }; }, get testing() { return testing; },
     setBossRank: (k, n) => { if (n > (flag['rank_' + k] | 0)) { flag['rank_' + k] = n; save(); } }, // Kampfakte: bester Rang je Boss (1 = C … 4 = S)
     prophecy, orakelSet, orakelMark,
     serenade: () => { sere = { st: { atk: 2, luck: 2 }, t: BUFF_T }; flag.kapelle_n = (flag.kapelle_n || 0) + 1; save(); }, sereInfo: () => sere && { k: sere.t / BUFF_T }, // Knochenkapelle

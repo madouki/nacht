@@ -227,6 +227,7 @@ const Traum = (() => {
   // ---------------- Raum betreten (castle.js settle): here(R) = ist das dieser Raum? ----------------
   function enter(here, def) {
     if (here([0, 1])) W.spawn(new Feuer());
+    if (typeof Laby !== 'undefined') Laby.enter(here); // Schlafspiegel ins Traumlabyrinth (js/laby.js)
     for (const [R, x, y, key] of BOTS) if (here(R)) W.spawn(new Botschaft(x, floorAt(def.grid, x, y), key));
     const M = W.room.mini, open = M && !W.miniDone[W.stage + ':' + W.roomIdx];
     if (Rausch.on || (def.side && def.offmap)) return;
