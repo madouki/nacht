@@ -9,6 +9,7 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 <!-- INHALT -->
 **Direkt zu einer Version:**
 
+- [20261219-1642](#20261219-1642--am-ankerring) – Am Ankerring
 - [20261212-1134](#20261212-1134--die-erste-landung-im-eisturm) – Die erste Landung im Eisturm
 - [20261209-1800](#20261209-1800--ein-bahnhof-der-den-weg-zeigt) – Ein Bahnhof, der den Weg zeigt
 - [20261209-1740](#20261209-1740--das-kesselrennen) – Das Kesselrennen
@@ -125,6 +126,19 @@ Schnell an eine Stelle kommen: Adresse mit `?test` öffnen → Titel → Testmod
 - [20261111-1713](#20261111-1713--feinschliff-an-ton-grafik-und-gefühl) – Feinschliff an Ton, Grafik und Gefühl
 - [20261111-1659](#20261111-1659--mahre-kritische-treffer-neues-schloss-hud) – Mahre, kritische Treffer, neues Schloss-HUD
 <!-- /INHALT -->
+
+---
+
+## 20261219-1642 – Am Ankerring
+
+- Zwei helle Kerben zeigen, wann der Enterhaken greifen kann. Der Messingring schließt sich mit einem metallischen Klick. Beim Aufschwung leuchtet die Hand kurz türkis auf. Jetzt abspringen!
+- Auch an den gebogenen Turmwänden trifft das Seil die Mitte der Öse. Beim Loslassen hört man den kurzen Schnalz an der Position der Figur.
+- Im Eisturm wartet ein zweiter Fundort für den Enterhaken bei der zweiten Engelsstatue. Der Wegweiser führt dorthin, falls das Relikt in der Eishöhle liegen geblieben ist.
+- Wer beim Schwingen in die Dornen fällt, setzt am erreichten Statuensims wieder auf. Nach der nächsten Abfahrt übernimmt die neue Rampe.
+
+**Beim Testen ansehen**
+
+- An der ersten Ringschlucht im Sprung angreifen. Rechts halten und beim Aufschwung erneut springen. Eine Schanzenserie lässt sich so mit einem Schwung fortsetzen.
 
 ---
 

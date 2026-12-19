@@ -795,16 +795,25 @@ const W = {
 
   // Turm: jede Figur wird an ihren Platz auf dem Zylinder gerückt (Kamera kurz verschoben); wer hinter dem Turm ist, bleibt unsichtbar
   drawOnTower(ctx, order) {
-    const cam = this.cam, cx0 = cam.x, cy0 = cam.y, room = this.room, TW = PS2.Tower;
-    const put = (e) => { // Bildposition auf dem Zylinder; Füße rücken mit der perspektivischen Stauchung zur Bildmitte
+    const cam = this.cam, cy0 = cam.y, room = this.room, TW = PS2.Tower;
+    this.drawProjected(ctx, order, e => { // Bildposition auf dem Zylinder; Füße rücken mit der perspektivischen Stauchung zur Bildmitte
       const sx = TW.place(room, cam, e); if (sx === null) return false;
       const fy = e.y + e.h; cam.x = e.cx - sx; cam.y = fy - (TW.H0 + (fy - cy0 - TW.H0) * TW.k); return true;
-    };
-    order.forEach(k => {
-      for (const e of this.ents) if (e.kind === k && put(e)) { e.draw(ctx); cam.x = cx0; cam.y = cy0; }
-      if (k === 'boss') { const p = this.player; if (put(p)) { const c2 = { x: cam.x, y: cam.y }; cam.x = cx0; cam.y = cy0; p.draw(ctx, c2); } }
     });
-    cam.x = cx0; cam.y = cy0;
+  },
+  drawProjected(ctx, order, put) {
+    const cam = this.cam, cx0 = cam.x, cy0 = cam.y, p = this.player;
+    let ringPoint = null;
+    order.forEach(k => {
+      for (const e of this.ents) if (e.kind === k && put(e)) {
+        if (e === p.ring) ringPoint = { x: e.cx - cam.x, y: e.cy - cam.y };
+        e.draw(ctx); cam.x = cx0; cam.y = cy0;
+      }
+      if (k === 'boss' && put(p)) {
+        const heroCam = { x: cam.x, y: cam.y, ringPoint }; cam.x = cx0; cam.y = cy0;
+        p.draw(ctx, heroCam);
+      }
+    });
   },
   // Umgekehrte Turmkrümmung (Innenansicht eines Zylinders): je weiter eine Bildspalte von der Mitte entfernt ist, desto näher
   // liegt die Wand – alles dort wird von der Augenhöhe weg gestreckt. Kacheln spaltenweise, Figuren mit gleicher Streckung.
@@ -822,12 +831,10 @@ const W = {
   },
   drawBent(ctx, order) {
     const cam = this.cam, cy0 = cam.y;
-    const put = (e) => { const fy = e.y + e.h, k = this.bendK(e.cx - cam.x); cam.y = fy - (104 + (fy - cy0 - 104) * k); };
-    order.forEach(k => {
-      for (const e of this.ents) if (e.kind === k) { put(e); e.draw(ctx); cam.y = cy0; }
-      if (k === 'boss') { const p = this.player; put(p); const c2 = { x: cam.x, y: cam.y }; cam.y = cy0; p.draw(ctx, c2); }
+    this.drawProjected(ctx, order, e => {
+      const fy = e.y + e.h, k = this.bendK(e.cx - cam.x); cam.y = fy - (104 + (fy - cy0 - 104) * k);
+      return true;
     });
-    cam.y = cy0;
   },
   stormWindows() { // sichtbare Fenster der Wandebene in Bildkoordinaten (Wand mit Parallaxe 0.5, senkrecht gekachelt)
     const wins = STORM_WINS[this.room.theme], L = wins && Tiles.layer(this.room.theme, 'wall'), out = [];

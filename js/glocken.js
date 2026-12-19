@@ -235,15 +235,7 @@ class HandRing extends Ring {
     const mx = cx + Math.sin(a) * R * 0.62, my = cy - Math.cos(a) * R * 0.62; ctx.fillStyle = '#1c1c24'; ctx.beginPath(); ctx.arc(mx, my, 4, 0, Math.PI * 2); ctx.fill(); // Zierknoten
     ctx.restore();
     }
-    // Ring an der Spitze (wie die Ankerringe: golden, glimmt in Reichweite)
-    const x = Math.round(this.cx - W.cam.x), y = Math.round(this.cy - W.cam.y), p = W.player;
-    if (p.alive && !p.onGround && p.state === 'normal' && p.nearRing && p.nearRing() === this) {
-      const k = 0.5 + 0.5 * Math.sin(this.t * 0.35);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(252,224,140,${(0.25 + 0.3 * k).toFixed(2)})`;
-      for (let b = 0; b < Math.PI * 2; b += 0.15) ctx.fillRect(x + Math.round(Math.cos(b) * (7 + k * 2)), y + Math.round(Math.sin(b) * (7 + k * 2)), 1, 1);
-      ctx.restore();
-    }
-    for (let b = 0; b < Math.PI * 2; b += 0.2) { ctx.fillStyle = (b > 3.4 && b < 5.2) ? '#fce0a8' : (b > 0.2 && b < 2.2) ? '#9c6400' : '#f8b800'; ctx.fillRect(x + Math.round(Math.cos(b) * 4), y + Math.round(Math.sin(b) * 4), 1, 1); }
+    this.drawEye(ctx, Math.round(this.cx - W.cam.x), Math.round(this.cy - W.cam.y));
   }
 }
 

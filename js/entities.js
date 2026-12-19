@@ -101,6 +101,9 @@ class Player {
     this.stairUpPose = true; this.deadT = 0; this.plat = null; this.powerT = 0;
     this.canDouble = true; this.flipT = 0; this.scarf = null; this.hidden = false; this.coyote = 0; this.jumpBuf = 0; this.rageT = 0; this.sunk = false;
     this.chargeT = 0; this.crashT = 0; this.landT = 0; this.lastSafe = { cx: fx, feet: fy };
+    this.rampSafe = null; this.lastSafeT = 0; this.anchorFeet = fy; this.ringBuf = 0;
+    this.airT = 0; this.skiMove = null; this.skiN = 0; this.skiT = 0;
+    this.iceV = false; this.rampV = 0; this.boostT = 0;
     this.atkDir = 'fwd'; this.slideT = 0; this.flingT = 0; this.trail = []; this.dangle = false; this.ring = null; this.runT = 0; this.runK = 0; this.runDir = 0;
     this.ledge = null; this.ledgeCool = 0; this.ledgeT = 0; this.climbT = 0; this.wallSlide = 0;
     this.dashT = 0; this.dashCool = 0; this.airDash = false; this.canAirDash = true; this.dashCarry = false; this.tapDir = 0; this.tapT = 0; this.wallT = 0; this.wallLast = 0;
@@ -122,7 +125,7 @@ class Player {
 
   tryAttack(wantSub, strict, aim = Input.held) {
     if (this.atkT > 0) {
-      const reachRing = !wantSub && !this.atkSub && !this.onGround && this.state === 'normal';
+      const reachRing = !wantSub && !this.atkSub && !this.onGround && this.state === 'normal' && Castle.has('ring');
       if (!reachRing || !this.nearRing()) {
         if (reachRing) this.ringBuf = 14;
         if (this.atkT > ATK_LEN - ATTACK_BUFFER && (this.state === 'normal' || this.state === 'stairs')) {
@@ -180,6 +183,7 @@ class Player {
   }
   // Ziel-Hilfe (alle Geräte, in der Luft): Ring in Reichweite → Schlag zielt automatisch dorthin
   ringAssist() {
+    if (!Castle.has('ring')) return false;
     const r = this.nearRing(); if (!r) return false;
     const dx = wrapDx(r.cx - this.cx);
     if (Math.abs(dx) < 14) this.atkDir = 'up';
@@ -342,13 +346,13 @@ class Player {
 
   skiLand() { // Eisturm: Landung nach einem Schanzenflug – Combo, Punkte, Ansage; mehrere hintereinander steigern sich
     const onSpikes = Phys.tile(Math.floor(this.cx / T), Math.floor((this.feet + 1) / T)) === '^';
-    if (W.room.iceRamps && this.skiFly && (this.airT || 0) >= 22 && this.alive && !onSpikes) {
+    if (W.room.iceRamps && this.skiMove && this.airT >= 22 && this.alive && !onSpikes) {
       this.skiN = this.skiT > 0 ? (this.skiN || 0) + 1 : 1; this.skiT = 240;
       W.comboHit(); W.addScore(100 * this.skiN);
-      W.popup(this.cx, this.y - 10, tr('skiJump') + (this.skiN > 1 ? ' x' + this.skiN : '') + ' +' + 100 * this.skiN, this.skiN > 2 ? '#fce0a8' : '#a4e4fc');
+      W.popup(this.cx, this.y - 10, tr(this.skiMove) + (this.skiN > 1 ? ' x' + this.skiN : '') + ' +' + 100 * this.skiN, this.skiN > 2 ? '#fce0a8' : '#a4e4fc');
       Audio8.sfx(this.skiN > 2 ? 'bigItem' : 'item', this.cx);
     }
-    this.airT = 0; this.skiFly = false;
+    this.airT = 0; this.skiMove = null;
   }
   catchStair() {
     const feet = this.feet, prev = feet - this.vy - 0.5;
@@ -475,7 +479,12 @@ class Player {
     } else {
       if (W.room.iceRamps) this.airT = (this.airT || 0) + 1;
       if (this.flingT > 0) { this.flingT--; this.vx += (mx * WALK - this.vx) * 0.05; } // Schwung nach dem Pendeln
-      else if (this.iceV && !this.dashCarry) { if (this.airT === 1) this.skiFly = true; if (mx && mx !== Math.sign(this.vx)) this.vx += (mx * WALK - this.vx) * 0.1; else this.vx *= 0.997; if (Math.abs(this.vx) <= WALK) this.iceV = false; } // Eisturm: der Rutschschwung trägt über die Schanze, Gegenlenken bremst
+      else if (this.iceV && !this.dashCarry) { // Gegenlenken bremst den Schwung von der Schanze
+        if (this.airT === 1) this.skiMove = 'skiJump';
+        if (mx && mx !== Math.sign(this.vx)) this.vx += (mx * WALK - this.vx) * 0.1;
+        else this.vx *= 0.997;
+        if (Math.abs(this.vx) <= WALK) this.iceV = false;
+      }
       else { const tv = mx * (this.dashCarry ? DASH_AIR : WALK); this.vx = this.runK > 0 && mx && Math.sign(this.vx) === mx && Math.abs(this.vx) > Math.abs(tv) + 0.02 ? this.vx + (tv - this.vx) * 0.6 : tv; } // nach einem Dash bleibt der Schwung bis zur Landung; aus dem Laufschritt gleitet das Tempo sofort aufs normale Maß
       if (mx && this.atkT === 0) this.face = mx;
       if (this.coyote > 0) this.coyote--;
@@ -688,7 +697,7 @@ class Player {
     Audio8.sfx('hurt'); Input.rumble(0.5, 0.8, 250);
     const s = this.lastSafe, rs = W.room.iceRamps && this.rampSafe && this.rampSafe.t >= (this.lastSafeT || 0) ? this.rampSafe.s : null;
     this.setCrouch(false);
-    this.state = 'normal'; this.atkT = 0; this.vx = 0; this.vy = 0; this.flipT = 0; this.plat = null; this.ring = null; this.ledge = null; this.boostT = 0; this.skiFly = false; this.airT = 0;
+    this.state = 'normal'; this.atkT = 0; this.vx = 0; this.vy = 0; this.flipT = 0; this.plat = null; this.ring = null; this.ledge = null; this.boostT = 0; this.skiMove = null; this.airT = 0;
     if (rs) { // Eisturm: oben auf die letzte Eisrampe – mit Anlauf zum nächsten Versuch
       this.state = 'stairs'; this.stair = rs; this.stairPos = Math.max(6, rs.len - 10); this.rampV = -0.5; this.placeOnStair(); this.onGround = false;
     } else {
@@ -832,12 +841,12 @@ class Player {
       const dx = wrapDx(r.cx - h.x), dy = r.cy - h.y, rel = wrapDx(this.cx - r.cx);
       if (!air && Math.abs(angDiff(Math.atan2(dy, dx), wa)) > 1.15) continue;
       this.state = 'swing'; this.ring = r; this.atkT = 0; this.ringBuf = 0; this.dangle = false; this.setCrouch(false); this.ropeT = 0;
-      if (Math.abs(r.cx - this.cx) > 2) this.face = r.cx > this.cx ? 1 : -1; // zum Ring drehen: die Hand liegt auf seiner Seite
+      if (Math.abs(rel) > 2) this.face = rel < 0 ? 1 : -1; // auch über die Turmnaht zum Ring drehen
       this.swL = clamp(Math.hypot(rel, this.cy - r.cy), 26, RING_REACH); this.swPull = this.swL > 76; this.creakL = this.swL; // langes Seil zieht sich danach sanft ein
       this.swA = Math.atan2(rel, this.cy - r.cy);
       this.swW = clamp((this.vx * Math.cos(this.swA) - this.vy * Math.sin(this.swA)) / this.swL, -0.08, 0.08);
       this.onGround = false; this.vy = 0;
-      Audio8.sfx('latch'); Input.rumble(0.3, 0.2, 120); W.sparks(r.cx, r.cy, 6);
+      Audio8.sfx('ringCatch', this.cx - rel); Input.rumble(0.3, 0.2, 120); W.sparks(r.cx, r.cy, 6);
       return true;
     }
     return false;
@@ -883,11 +892,12 @@ class Player {
 
   releaseSwing(jump) {
     const L = this.swL, A = this.swA, w = this.swW;
+    if (this.skiMove) this.skiMove = 'skiSwing'; // die Schanzenserie über den Ring fortsetzen
     this.vx = clamp(Math.cos(A) * w * L, -3.6, 3.6);
     this.vy = clamp(-Math.sin(A) * w * L, -5, 4) - (jump ? 2.6 : 0);
     this.state = 'normal'; this.ring = null; this.onGround = false; this.jumping = true; this.canDouble = true; this.flingT = 50;
     if (Math.abs(this.vx) > 0.3) this.face = Math.sign(this.vx); // Salto in Flugrichtung
-    this.flipT = FLIP_LEN; Audio8.sfx('djump'); W.puff(this.cx, this.feet); // jeder Absprung vom Ring endet mit einem Salto (auch mit Angriff losgelassen)
+    this.flipT = FLIP_LEN; Audio8.sfx('ringRelease', this.cx); W.puff(this.cx, this.feet); // jeder Absprung vom Ring endet mit einem Salto (auch mit Angriff losgelassen)
   }
 
   // ---------- Seilrutsche: am Seil schräg hinab, immer schneller; Sprung = abspringen ----------
@@ -1095,12 +1105,23 @@ class Player {
     this.drawScarf(ctx, cam);
     if (this.limo && typeof LimoStand !== 'undefined') LimoStand.bottle(ctx, Math.round(this.cx - cam.x) - 4, Math.round(this.y - cam.y) - 15 + (Math.floor(this.t / 16) % 2)); // Limonade für die durstige Pflanze
     if (this.state === 'zip' && this.chicken) RubberChicken.paint(ctx, Math.round(this.cx - cam.x) - 6, Math.round(this.feet - 41 - cam.y), this.face < 0); // Huhn als Griff
+    let releaseCue = false;
     if (this.state === 'swing' && this.ring) { // Seil/Peitsche zum Ankerring
-      const hx = this.cx + this.face * 3 - cam.x, hy = this.feet - 34 - cam.y, rx = this.ring.cx - cam.x, ry = this.ring.cy - cam.y;
-      const n = Math.ceil(Math.hypot(rx - hx, ry - hy) / 2), m = Math.ceil(n * Math.min(1, ((this.ropeT || 0) + 1) / 5)); // schießt in fünf Bildern hinaus
-      for (let k = 0; k <= m; k++) {
-        ctx.fillStyle = this.sword ? (k % 2 ? '#8c6440' : '#c8a070') : this.whip === 1 ? (k % 3 ? PAL.b : PAL.B) : (k % 2 ? PAL.g : PAL.W);
-        ctx.fillRect(Math.round(hx + (rx - hx) * k / n), Math.round(hy + (ry - hy) * k / n), 2, 2);
+      const ringPoint = cam.ringPoint;
+      if (ringPoint !== null) { // null: Öse hinter dem Turm; in flachen Räumen genügt die Kamera des Helden
+        const hx = this.cx + this.face * 3 - cam.x, hy = this.feet - 34 - cam.y;
+        const rx = ringPoint ? ringPoint.x : this.ring.cx - cam.x, ry = ringPoint ? ringPoint.y : this.ring.cy - cam.y;
+        const n = Math.max(1, Math.ceil(Math.hypot(rx - hx, ry - hy) / 2)), m = Math.ceil(n * Math.min(1, ((this.ropeT || 0) + 1) / 5));
+        // Beim Durchschwingen wandert der Glanz vom Haken zur Hand. Richtungswechsel spiegeln den Bogen.
+        const arc = this.swA * Math.sign(this.swW);
+        const moving = this.ropeT >= 5 && Math.abs(this.swW * this.swL) > 2.4;
+        const glint = moving ? (0.18 - arc) * n : -4;
+        releaseCue = moving && arc > 0.1 && arc < 1.15;
+        for (let k = 0; k <= m; k++) {
+          ctx.fillStyle = this.sword ? (k % 2 ? '#8c6440' : '#c8a070') : this.whip === 1 ? (k % 3 ? PAL.b : PAL.B) : (k % 2 ? PAL.g : PAL.W);
+          if (Math.abs(k - glint) < 2) ctx.fillStyle = '#fff6be';
+          ctx.fillRect(Math.round(hx + (rx - hx) * k / n), Math.round(hy + (ry - hy) * k / n), 2, 2);
+        }
       }
       if (this.ropeShowT > 0) { // Seillänge: senkrechte Leiste neben dem Helden (oben kurz, unten lang), Striche bei 25/50/75 %
         const a = Math.min(1, this.ropeShowT / 12), gx = Math.round(this.cx - cam.x - this.face * 11) - 1, gy = Math.round(this.feet - 33 - cam.y), H2 = 30;
@@ -1131,6 +1152,12 @@ class Player {
       ctx.drawImage(src, -(spr.w / 2) - spr.pad, -spr.h - spr.pad);
       ctx.restore();
     } else Sprites.draw(ctx, spr, sx - (spr.mx || 0), Math.round(this.feet - spr.h - cam.y), this.face < 0, flash);
+    if (releaseCue) {
+      // Vor der Figur zeichnen, damit auch die erhobene Hand das Signal beim Aufschwung nicht verdeckt.
+      const x = Math.round(this.cx + this.face * 3 - cam.x), y = Math.round(this.feet - 34 - cam.y);
+      ctx.fillStyle = '#70e4d4'; ctx.fillRect(x - 4, y, 9, 1); ctx.fillRect(x, y - 4, 1, 9);
+      ctx.fillStyle = '#f0fff2'; ctx.fillRect(x - 1, y - 1, 3, 3);
+    }
     if (this.atkT && !this.atkSub) (this.pole ? this.drawHalberd(ctx, sx, sy) : this.sword ? this.drawSword(ctx, sx, sy) : this.drawWhip(ctx, sx, sy));
     if (this.dangle) this.drawDangle(ctx, cam);
   }

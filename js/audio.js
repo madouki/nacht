@@ -259,6 +259,16 @@ const Audio8 = (() => {
     rooster: () => { if (!ac) return; const t = ac.currentTime, n = (f0, f1, d, at) => { tone('pulse', f0, f1, d, 0.1, 0.25, t + at); tone('triangle', f0 * 2, f1 * 2, d, 0.04, 0, t + at); }; n(640, 820, 0.08, 0); n(760, 940, 0.08, 0.11); n(900, 1100, 0.09, 0.22); n(1080, 1380, 0.14, 0.35); n(1380, 820, 0.36, 0.5); noise(0.16, 0.04, 'bandpass', 2600, 1400); }, // Kikeriki (Kirchturmhahn)
     cog: () => { noise(0.03, 0.1, 'highpass', 3200); tone('pulse', 1900, 1750, 0.025, 0.045, 0.125); },
     latch: () => { tone('pulse', 1800, 2600, 0.06, 0.12, 0.125); noise(0.08, 0.2, 'highpass', 5000); },
+    ringCatch: () => {
+      noise(0.025, 0.20, 'bandpass', 2400, 1200);
+      tone('triangle', 676, 659, 0.125, 0.16);
+      tone('sine', 1690, 1675, 0.17, 0.085);
+    },
+    ringRelease: () => {
+      const t = ac.currentTime;
+      tone('triangle', 570, 245, 0.085, 0.17);
+      noise(0.12, 0.20, 'bandpass', 3500, 820, t + 0.012);
+    },
     whoosh: () => noise(0.22, 0.28, 'bandpass', 600, 3000),
     hiss: () => { noise(0.5, 0.13, 'bandpass', 3000, 2000); noise(0.35, 0.08, 'bandpass', 800, 460); }, // Dampf zischt (Automatenwerk)
     neigh: () => { // Geisterpferd wiehert: zitternd auf und ab, Atemrauschen, Schnauben am Ende (im Hall)

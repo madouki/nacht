@@ -34,4 +34,8 @@
     });
   };
   vigils.src = 'img/vigillichter.png?v=' + window.BUILD;
+
+  const ring = new Image();
+  ring.onload = () => { Sprites.S.ankerring = ring; };
+  ring.src = 'img/ankerring.png?v=' + window.BUILD;
 })();

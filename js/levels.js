@@ -348,7 +348,7 @@ const Levels = (() => {
     .stair(13, 104, 10, -1)                                                  // letzte Rampe hinunter zum Fuß
     .ground(0, 59, 105)
     .prop('hint', { x: 7, y: 3, w: 3, h: 3, key: 'hintRamp' })
-    .prop('hint', { x: 39, y: 26, w: 3, h: 3, key: 'hintRing' })
+    .prop('hint', { x: 39, y: 26, w: 3, h: 3, key: 'hintIceRing' })
     .prop('hint', { x: 16, y: 42, w: 4, h: 3, key: 'hintLedge' })
     .prop('hint', { x: 23, y: 39, w: 4, h: 3, key: 'hintDash' })
     .prop('hint', { x: 54, y: 26, w: 3, h: 3, key: 'hintTuck' })

@@ -1951,7 +1951,13 @@ const Castle = (() => {
   // (zerschlägt rissiges Gestein vor Kanal, Schatzkammer und Verlies). So führt ein Relikt zum nächsten.
   const RELICS = ['jump2', 'dash', 'ring', 'wall', 'breaker', 'bat', 'mist', 'wolf', 'boots', 'diver'];
   const RELIC_COL = { jump2: '#e8f0fc', dash: '#9c6cfc', ring: '#f8b800', wall: '#58f898', breaker: '#fc7460', bat: '#c8a0fc', mist: '#a4b4d8', wolf: '#8ca4c8', boots: '#e8e8f4', diver: '#d88c4c' };
-  const RELIC_AT = [[['side', 'kolosseum'], 'jump2', 81, 10], [[1, 2], 'ring', 12, 10], [['side', 'kanal'], 'diver', 104, 10]];        // fest liegende Relikte
+  const towerHook = [[1, 3], 'ring', 39, 28]; // Einbahnstrecke: zweite Chance nach der Eishöhle
+  const RELIC_AT = [
+    [['side', 'kolosseum'], 'jump2', 81, 10],
+    [[1, 2], 'ring', 12, 10],
+    towerHook,
+    [['side', 'kanal'], 'diver', 104, 10]
+  ];
   // Belohnung der Regionsbosse (Sonnenwächter: Fledermausgestalt, Menschenfalle: Nebelgestalt)
   const BOSS_RELIC = [[[0, -1], 'dash'], [[1, -1], 'wall'], [[2, -1], 'breaker'], [['sun', -1], 'bat'], [['expo', -1], 'mist']];
   // Lohn eines Zwischengegners: [Raum, Relikt, x, Standreihe, Ersatzplatz]. Eishexe: Seele des Wolfs neben dem Eistor. Aus dem
@@ -1971,7 +1977,10 @@ const Castle = (() => {
     Player.prototype.wallDir = function () { return has('wall') ? wd.call(this) : 0; };
     Player.prototype.tryLatch = function (...a) { // ohne Enterhaken: in Reichweite eines Rings sagen, was fehlt
       if (has('ring')) return tl.apply(this, a);
-      if (this.atkT === 1 && W.rings && W.rings.length && this.nearRing(this.wlen + 56)) needNote('ring');
+      if (this.atkT === 2 && this.state === 'normal') { // tickAttack zählt den ersten Hieb von 1 auf 2
+        const aimed = this.onGround ? this.atkDir === 'up' || this.atkDir === 'upd' : this.atkDir !== 'down' && this.atkDir !== 'downd';
+        if (aimed && this.nearRing(this.onGround ? this.wlen + 56 : undefined)) needNote('ring');
+      }
       return false;
     };
   }
@@ -1982,7 +1991,8 @@ const Castle = (() => {
       const p = W.player;
       if (rel(this.k) || !p.alive || !Phys.overlap(this, p)) return;
       relic[this.k] = 1; save(); this.dead = true;
-      Game.note('castleRelic', tr('relic_' + this.k), tr('relicD_' + this.k)); announceGoal(250); gateT = 150; // danach: Portal zum nächsten Ziel, wenn es Wege spart
+      const tip = this.k === 'ring' && W.room.iceRamps ? 'hintIceRing' : 'relicD_' + this.k;
+      Game.note('castleRelic', tr('relic_' + this.k), tr(tip)); announceGoal(250); gateT = 150; // danach: Portal zum nächsten Ziel, wenn es Wege spart
       Audio8.sfx('bigItem'); Audio8.sfx('rosary'); Input.rumble(0.6, 0.5, 400); W.flash = 8;
       for (let i = 0; i < 30; i++) W.spawn(new Particle(this.cx + rnd(-8, 8), this.y + rnd(0, 20), rnd(-1.4, 1.4), rnd(-2.4, -0.4), i % 2 ? RELIC_COL[this.k] : '#fcfcfc', 56, 1, 0));
     }
@@ -4305,7 +4315,14 @@ const Castle = (() => {
     { done: () => S().some((st, s) => st.id === 3 && layout(s).some(r => seen[r.key] && seen[r.key].size)), verb: 'castleGoalGate', obj: () => '', where: 'whereSeal', at: [[0, 1], SEAL.x, SEAL.y] },
     { done: () => false, verb: 'castleGoalBeat', obj: () => bossAcc(3), where: 'whereThrone', at: [[3, -1], 'arena'] },
   ];
-  const mainGoal = () => GOALS.find(g => !g.done()) || null;
+  const towerHookGoal = {
+    id: 'towerHook', verb: 'castleGoalFind', obj: () => tr('relic_ring'),
+    where: 'whereTowerHook', at: [towerHook[0], towerHook[2], towerHook[3]]
+  };
+  function mainGoal() {
+    if (!rel('ring') && same(ref(towerHook[0]), W.stage, W.roomIdx)) return towerHookGoal;
+    return GOALS.find(g => !g.done()) || null;
+  }
   // Nebenbosse (Zusatzräume mit .mini) und die Wolfsgestalt sind freiwillig: der Wegweiser führt nur den Hauptweg entlang (seit
   // 202612, vorher ging er zu jedem erreichbaren Nebenboss); erst wenn kein Hauptziel mehr offen ist, zeigt er zu ihnen.
   // Der Mond hängt nur an der Mondkanone (kein Türweg): nach dem Sternbild zeigt das Ziel auf die Sternkuppel.
@@ -4562,7 +4579,11 @@ const Castle = (() => {
     if (guide.key === key && f >= guide.t && f - guide.t < 30) return guide.spot;
     const keep = guide.key === key ? guide.step : null;
     guide.key = key; guide.t = f; guide.step = null; guide.spot = null; guide.ww = null;
-    if (tg.s === s && tg.r === r) return (guide.spot = goalSpot(s, r, def, tg.at));
+    if (tg.s === s && tg.r === r) {
+      guide.spot = goalSpot(s, r, def, tg.at);
+      if (tg.id === towerHookGoal.id) guide.spot.followSlope = true;
+      return guide.spot;
+    }
     const ww = guide.ww = warpWay(s, r, tg.s + ':' + tg.r), tk = ww ? ww.c.s + ':' + ww.c.r : tg.s + ':' + tg.r; // kürzer über eine Warpkammer: dorthin (blauer Pfeil)
     if (ww && ww.c.s === s && ww.c.r === r) return (guide.spot = { k: 'spot', x: ww.c.cx, feet: ww.c.feet, h: ww.c.h }); // schon da: auf die Kugel oder das Portal
     for (const open of [true, false]) {
@@ -4626,7 +4647,9 @@ const Castle = (() => {
     } else {
       const ty = sp.feet - (sp.h || 16) - 12, q = guideProj(wx, ty), yv = q ? q.y : ty - W.cam.y;
       const ox = q ? Math.max(0, 8 - q.x, q.x - vw + 8) : 1e3, oy = Math.max(0, -24 - yv, yv - 216); // wie weit außer Sicht (Turm: hinter dem Mantel)
-      if (!ox && !oy) { dir = 'down'; x = q.x; y = clamp(q.y, 18, 200) + bob; } // im Bild: über der Tür
+      // Auf der ersten Abfahrt führt der kürzere Weg um den Turm nach links in den Abgrund.
+      if (sp.followSlope && !q && p.feet < sp.feet - 3 * T) { dir = 'right'; x = vw - 7 + bob; y = 112; }
+      else if (!ox && !oy) { dir = 'down'; x = q.x; y = clamp(q.y, 18, 200) + bob; } // im Bild: über der Tür
       else if (oy > ox || (!q && oy > 0)) { dir = yv < 0 ? 'up' : 'down'; x = q ? clamp(q.x, 10, vw - 10) : wx > p.cx ? vw * 0.75 : vw * 0.25; y = yv < 0 ? 7 - bob : 201 + bob; } // darüber oder darunter
       else { const R = q ? q.x > vw / 2 : wx > p.cx; dir = R ? 'right' : 'left'; x = R ? vw - 7 + bob : 7 - bob; y = clamp(yv, 12, 196); } // seitlich
     }

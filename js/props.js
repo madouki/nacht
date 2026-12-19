@@ -184,6 +184,11 @@ class Statue extends Ent {
     this.touching = touching;
   }
   activate() {
+    if (W.room.iceRamps) { // Auch im Vorbeirutschen ist der Statuensims ein sicherer Stand.
+      W.player.lastSafe = { cx: this.homeX, feet: this.y + this.h };
+      W.player.lastSafeT = W.frame;
+      W.player.rampSafe = null;
+    }
     if (this.isCurrent()) { this.active = true; return; }
     const fresh = !this.active;
     this.active = true; this.litAt = this.t;
@@ -601,21 +606,45 @@ class Ring extends Ent {
   constructor(d) { super(d.x * T + 3, d.y * T + 3, 10, 10); this.kind = 'prop'; }
   update() { this.t++; }
   draw(ctx) {
-    const x = Math.round(this.cx - W.cam.x), y = Math.round(this.cy - W.cam.y), p = W.player;
-    ctx.fillStyle = '#3c3c3c'; for (let k = 7; k < 18; k += 3) ctx.fillRect(x, y - k, 1, 2);
-    const near = p.alive && Math.hypot(p.cx - this.cx, p.cy - this.cy) < 80 && p.cy > this.cy;
-    if (p.alive && !p.onGround && p.state === 'normal' && p.nearRing && p.nearRing() === this) { // in Reichweite: jetzt schlagen!
-      const k = 0.5 + 0.5 * Math.sin(this.t * 0.35);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(252,224,140,${(0.25 + 0.3 * k).toFixed(2)})`;
-      for (let a = 0; a < Math.PI * 2; a += 0.15) ctx.fillRect(x + Math.round(Math.cos(a) * (7 + k * 2)), y + Math.round(Math.sin(a) * (7 + k * 2)), 1, 1);
-      ctx.restore();
+    const x = Math.round(this.cx - W.cam.x), y = Math.round(this.cy - W.cam.y);
+    for (let k = 8; k < 18; k += 4) {
+      ctx.fillStyle = '#272230'; ctx.fillRect(x - 1, y - k, 3, 4);
+      ctx.fillStyle = '#aa9678'; ctx.fillRect(x - 1, y - k, 1, 3);
     }
-    for (let a = 0; a < Math.PI * 2; a += 0.2) {
-      const px = x + Math.round(Math.cos(a) * 4), py = y + Math.round(Math.sin(a) * 4);
-      ctx.fillStyle = (a > 3.4 && a < 5.2) ? '#fce0a8' : (a > 0.2 && a < 2.2) ? '#9c6400' : '#f8b800';
-      ctx.fillRect(px, py, 1, 1);
+    this.drawEye(ctx, x, y);
+  }
+  drawEye(ctx, x, y) {
+    // Eine geschmiedete Öse mit offenem Auge. Auch die beweglichen Ringe benutzen dieselben Griffsignale.
+    const eye = Sprites.S.ankerring;
+    if (!eye && !Ring.eye) Ring.eye = Sprites.plain([
+      '....GYG....',
+      '..GYYyybG..',
+      '.GYYbBbybG.',
+      'GYyG...GybG',
+      'GYG.....GbG',
+      'GyG.....GbG',
+      'GybG...GybG',
+      '.GyybbbbyG.',
+      '..GyyybyG..',
+      '....GBG....',
+    ]);
+    if (eye) ctx.drawImage(eye, x - 7, y - 7);
+    else ctx.drawImage(Ring.eye.c, x - 5, y - 5);
+    const p = W.player;
+    if (p.alive && p.state === 'swing' && p.ring === this) {
+      // Der helle Bügel läuft durch das jetzt belastete Auge.
+      ctx.fillStyle = '#26323c'; ctx.fillRect(x - 2, y - 2, 4, 6);
+      ctx.fillStyle = '#daffed'; ctx.fillRect(x - 1, y - 2, 3, 2);
+      ctx.fillStyle = '#76cbb3'; ctx.fillRect(x - 2, y, 2, 3);
+    } else if (p.alive && !p.onGround && p.state === 'normal' && Castle.has('ring') && p.nearRing() === this) {
+      // Zwei ruhige Lichtkerben rahmen genau die Öse, auf die der Luftschlag zielt.
+      for (const side of [-1, 1]) {
+        const edge = x + 8 * side;
+        ctx.fillStyle = '#4c362c'; ctx.fillRect(edge - 1, y - 2, 3, 5);
+        ctx.fillStyle = '#fff0bd'; ctx.fillRect(edge, y - 2, 1, 5);
+        ctx.fillRect(edge - side, y, 1, 1);
+      }
     }
-    if (near && (this.t >> 3) % 2) { ctx.fillStyle = '#fcfcfc'; ctx.fillRect(x - 3, y - 3, 1, 1); ctx.fillRect(x + 3, y + 3, 1, 1); }
   }
 }
 
