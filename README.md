@@ -6,7 +6,7 @@ Gothic-Action-Platformer im Stil von Castlevania (NES-Look mit SNES-Effekten) �
 
 **Live:** https://madouki.github.io/nacht/
 
-**Remastered (Early Access):** https://madouki.github.io/nacht/remastered/ – das Schloss in 3D, vom Gewittersturm bis zum Endkampf gegen den Nachtmahr auf der Krone des Glasturms, Quellen in [`remastered/`](remastered/)
+**Remastered (Early Access):** https://madouki.github.io/nacht/remastered/ – das Schloss in 3D, vom Gewittersturm bis zum Endkampf gegen den Nachtmahr auf der Krone des Glasturms, vier Figuren, Spielstand und Rang, Quellen in [`remastered/`](remastered/)
 
 ## Steuerung
 

@@ -1,13 +1,16 @@
 # "Der Nachtmahr": Endkampf, d-phrygisch, 156 BPM. Das Leitthema d-e-f erscheint verdunkelt als d-es-d
 BPM=156; q=60/BPM; bar=4*q; e8=q/2; s16=q/4
 CH={'Dm':[50,53,57],'Bb':[46,50,53],'Gm':[43,46,50],'A':[45,49,52],'F':[41,45,48],'C':[48,52,55],'Eb':[51,55,58],'E0':[40,43,46],'Am':[45,48,52]}
-P=('Dm Dm Eb Dm Dm Bb Eb A '+'Dm Bb Gm A Dm Bb Gm A Dm F C Gm Eb Dm E0 A '+'Bb C Am Dm Gm Dm E0 A '+'Dm Bb Gm A Dm Eb E0 A').split()
+P=('Dm Dm Eb Dm Dm Bb Eb A '+'Dm Bb Gm A Dm Bb Gm A Dm F C Gm Eb Dm E0 A '+'Bb C Am Dm Gm Dm E0 A '+'Dm Bb Gm A Dm Eb E0 A '+'Gm Dm Eb Bb Gm Am Bb A Dm Eb Dm C Bb Eb E0 A Dm Bb Eb A Gm Eb E0 A').split()
 M='''62 . . 63 62 . 57 .|. . . . 57 . 60 .|63 . . 62 60 . 58 .|57 . . . . . . .|62 . . 63 62 . 65 .|. . . . 65 . 67 .|70 . . 67 65 . 63 .|61 . 64 . 67 . 69 .
 |74 . . 75 74 . 69 .|77 . . 76 74 . 70 .|79 . . 77 75 . 74 .|73 . . 76 81 . . .|81 . . 82 81 . 77 .|86 . . 84 82 . 77 .|82 . 81 . 79 . 77 .|76 . 73 . 69 . 73 76
 |74 . . 75 74 . 81 .|84 . . 82 81 . 77 .|79 . . 81 82 . 84 .|86 . . 84 82 . 79 .|87 . . 86 82 . 79 .|86 . . 81 77 . 74 .|76 . 79 . 82 . 85 .|81 . . 79 76 . 73 .
 |74 . . . 77 . . .|76 . . . 79 . . .|81 . . . 79 . 76 .|77 . . . . . 76 74|82 . . . 81 . 79 .|81 . . . 86 . . .|88 . . . 85 . 82 .|81 . . . . . 81 82
-|86 . . 87 86 . 81 .|89 . . 88 86 . 82 .|91 . . 89 87 . 86 .|85 . . 88 93 . . .|93 . . 91 89 . 86 .|87 . 86 . 82 . 79 .|82 . 85 . 88 . 91 .|93 . . 88 85 . 81 .'''.replace('\n','').split('|')
-assert len(P)==40 and len(M)==40,(len(P),len(M))
+|86 . . 87 86 . 81 .|89 . . 88 86 . 82 .|91 . . 89 87 . 86 .|85 . . 88 93 . . .|93 . . 91 89 . 86 .|87 . 86 . 82 . 79 .|82 . 85 . 88 . 91 .|93 . . 88 85 . 81 .
+|79 . . . 82 . 81 .|77 . . . 74 . . .|75 . . . 79 . 82 .|82 . . . 77 . . .|79 . . . 86 . 84 .|84 . . . 81 . 76 .|82 . . . 81 . 79 .|76 . . . 73 . . .
+|74 . 77 . 81 . 80 81|82 . . 81 79 . 75 .|77 . 81 . 86 . 84 .|84 . . 82 79 . 76 .|77 . 82 . 86 . 82 .|87 . . 86 82 . 79 .|85 . 82 . 79 . 76 .|73 . 76 . 81 . 85 .
+|86 . . 87 86 . 81 .|82 . 86 . 89 . 86 .|91 . . 89 87 . 82 .|85 . 88 . 93 . 88 .|91 . 89 . 86 . 82 .|87 . . 91 94 . 91 .|88 . 85 . 82 . 79 .|81 . 85 . 88 . 85 .'''.replace('\n','').split('|')
+assert len(P)==64 and len(M)==64,(len(P),len(M))
 EVENTS=[]; add=lambda b,a,m,t,d,v:EVENTS.append((b,a,m,t,d,v)); LINE=[]; cur=None
 for b,s in enumerate(M):
     T=s.split(); assert len(T)==8,(b,s)
@@ -15,7 +18,7 @@ for b,s in enumerate(M):
         if x=='.':
             if cur: cur[1]+=e8
         else: cur=[b*bar+k*e8,e8,int(x),b]; LINE.append(cur)
-SEC=lambda b:0 if b<8 else 1 if b<16 else 2 if b<24 else 3 if b<32 else 4
+SEC=lambda b:0 if b<8 else 1 if b<16 else 2 if b<24 else 3 if b<32 else 4 if b<40 else 3 if b<48 else 1 if b<56 else 4
 for t,d,m,b in LINE:
     s=SEC(b)
     if s==0: add('hn','sing',m-12 if m>60 else m,t,d,1.1); add('lb','mar',m-12,t,d,1); add('ch','sing',m,t,d,.6)

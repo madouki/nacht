@@ -45,7 +45,7 @@ def batw(part,p):  # Knochen: 0 Rumpf, 1 Kopf, 2/3 Schulter/Hand links, 4/5 rech
         h=S(4,112,th); s=S(.30,.80,x); W[:,k+1]=h*s; W[:,k]=(1-h)*s; W[:,0]=1-s
     o=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,o,1); return o,w
 G={}
-for fn,pre in (('henrik.glb','henrik'),('magier.glb','magier'),('falk.glb','falk'),('ghul.glb','ghul'),('halle.glb',None),('mahr.glb',None),('bat.glb','bat'),('flatter.glb','flatter'),('ragnor.glb','ragnor'),('schwert.glb',None)):
+for fn,pre in (('henrik.glb','henrik'),('magier.glb','magier'),('falk.glb','falk'),('ghul.glb','ghul'),('halle.glb',None),('mahr.glb',None),('bat.glb','bat'),('flatter.glb','flatter'),('ragnor.glb','ragnor'),('schwert.glb',None),('portal.glb',None)):
     for name,m,r,P,N,U,C,I in load(fn):
         if pre: g=pre; rule=re.match('[A-Za-z]+',name)[0]
         else:

@@ -1,0 +1,14 @@
+// =====================================================================================================
+// Spielstand im Browser: jeder erreichte Abschnitt wird gemerkt. Am Ende Laufzeit, Rang und Bestwert
+// =====================================================================================================
+const SV = { key: 'nachtmahr-remastered', d: null, best: null, t: 0, tode: 0, fin: 0 }, RANG = { S: 'Morgenstern', A: 'Nachtwächter', B: 'Kerzenträger', C: 'Überlebender' };
+function standLesen() { try { const q = JSON.parse(localStorage.getItem(SV.key) || '{}'); SV.best = q.best || null; SV.d = q.d && q.d.z >= 0 && ZO[q.d.z] && CAST[q.d.hero] ? q.d : null; } catch (_) { SV.d = SV.best = null; } }
+function standSchreiben() { try { localStorage.setItem(SV.key, JSON.stringify({ d: SV.d, best: SV.best })); } catch (_) {} }
+function speichern(z) { SV.d = { z, hero: HERO, gold: H.gold, lv: H.lv, hearts: H.hearts, t: Math.round(SV.t), tode: SV.tode }; standSchreiben(); }
+const uhr = t => { t = Math.round(t); const h = t / 3600 | 0, m = (t / 60 | 0) % 60, s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+function schoen(n) { return n.toLowerCase().replace(/(^|\s)(?!des\b|der\b)(\S)/g, (a, b, c) => b + c.toUpperCase()); }
+function standTitel() { const f = $('fort'), d = SV.d; f.hidden = !d; if (d) { f.innerHTML = `Fortsetzen<small>${schoen(ZO[d.z].n)} · ${CAST[d.hero].n[0] + CAST[d.hero].n.slice(1).toLowerCase()} · ${uhr(d.t)}</small>`; $('go').textContent = 'Neu beginnen'; f.focus({ preventScroll: true }); } $('best').textContent = SV.best ? `Bestzeit ${uhr(SV.best.t)} · Rang ${SV.best.r}` : ''; }
+function fortsetzen() { const d = SV.d; if (!d || game !== 'title' || $('go').disabled) return; setHero(d.hero); GO(); H.gold = d.gold | 0; H.lv = d.lv | 0; H.hearts = d.hearts | 0; SV.t = d.t || 0; SV.tode = d.tode || 0; hud(); fadeTo = d.z; fading = .69; $('fade').style.opacity = 1; $('load').style.visibility = 'hidden'; }
+function rang(t, n) { return t <= 720 && !n ? 'S' : t <= 1080 && n <= 2 ? 'A' : t <= 1800 && n <= 6 ? 'B' : 'C'; }
+function stepStand(dt) { if (game !== 'title' && !ended) SV.t += dt; if (ended && MA.won && (SV.fin += dt) > 6 && !$('fin').className) { const r = rang(SV.t, SV.tode), neu = !SV.best || SV.t < SV.best.t; if (neu) SV.best = { t: Math.round(SV.t), r, tode: SV.tode, hero: HERO }; SV.d = null; standSchreiben(); $('frang').innerHTML = `<b>${r}</b><span>${RANG[r]}</span>`; $('fdl').innerHTML = [['Zeit', uhr(SV.t) + (neu ? ' · Bestzeit' : '')], ['Tode', SV.tode], ['Gold', H.gold], ['Figur', CAST[HERO].n[0] + CAST[HERO].n.slice(1).toLowerCase()]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); $('fin').className = 'an'; $('nochmal').focus({ preventScroll: true }); } }
+standLesen(); $('fort').onclick = fortsetzen; $('nochmal').onclick = () => location.reload();

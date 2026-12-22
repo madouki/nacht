@@ -3,7 +3,7 @@ import json,os,sys,subprocess,random,numpy as np
 import mido
 from scipy.signal import lfilter,fftconvolve,butter,sosfilt
 SP=os.path.dirname(os.path.abspath(__file__)); SF='/usr/share/sounds/sf2/FluidR3_GM.sf2'; SR=44100; name=sys.argv[1]; R=random.Random(7)
-META={'halle':(132,288),'sturm':(150,256),'boss':(172,256),'turm':(120,224),'mahr':(156,160)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
+META={'halle':(132,288),'sturm':(150,256),'boss':(172,256),'turm':(120,224),'mahr':(156,256)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
 # (Bus, Artikulation) -> [(GM-Programm, Transposition, Anteil, Vorlauf s)]
 LAY={('vl','sing'):[(48,0,1,.05),(40,0,.55,.02),(49,0,.5,.08)],('vl','leg'):[(48,0,1,.06)],('vl','spi'):[(45,0,.35,0),(48,0,1,.03)],
 ('va','leg'):[(48,0,1,.06),(41,0,.4,.02)],('va','spi'):[(45,0,.5,0),(48,0,.9,.03)],('va','sing'):[(41,0,.7,.02),(48,0,1,.05)],
