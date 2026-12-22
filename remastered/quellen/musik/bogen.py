@@ -1,6 +1,6 @@
 # Spannungsbogen: sanfte Pegelfahrt je Formteil (dB), auf die fertige Schleife
 import subprocess,sys,numpy as np,wave
-A={'halle':[-3,-1.2,-.4,.4,-3.6,-2.6,.2,.6,1],'sturm':[-1.4,.2,.4,.8,-3.2,-.4,-.4,1],'boss':[-1.2,.4,-3,1.2],'turm':[0]*6,'mahr':[-3,-.5,.3,-3,1]}
+A={'halle':[-3,-1.2,-.4,.4,-3.6,-2.6,.2,.6,1],'sturm':[-1.4,.2,.4,.8,-3.2,-.4,-.4,1],'boss':[-2,.2,.5,1,-3,-.4,.4,1.2],'turm':[-3,-2.2,-.6,0,.4,.8,1.2],'mahr':[-3,-.5,.3,-3,1]}
 for n,g in A.items():
     if sys.argv[1:] and n not in sys.argv[1:]: continue
     w=wave.open(n+'.wav'); x=np.frombuffer(w.readframes(-1),'<i2').reshape(-1,2)/32768.; N=len(x); S=N/len(g); t=np.arange(N); e=np.zeros(N); f=44100*.9

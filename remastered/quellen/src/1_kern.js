@@ -31,9 +31,11 @@ const LVS = [[[400, 0, 0, 0, 1, 0, 0], [540, 0, 0, 0, 2, 1, 0], [700, 0, 1, 0, 3
 const GPU = (() => { try { const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (_) { return ''; } })(), SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i.test(GPU);
 let quality = SOFT ? 0 : /UHD|HD Graphics|Intel\(R\) Graphics|Mali|PowerVR|Adreno \(TM\) [3-6]|VideoCore|GMA/i.test(GPU) ? 1 : matchMedia('(pointer:coarse)').matches ? 2 : 4;
 const U = { mir: { value: mirror.texture }, res: { value: new T.Vector2(1, 1) }, mk: { value: 1 }, t: { value: 0 } }, low = []; // low: Zusatzebenen, die nur in hohen Stufen gezeichnet werden
-let dyn = 1, dist = 17.2, env = null, sizedFor = -1;
+let dyn = 1, dist = 17.2, env = null, sizedFor = -1; const TOUCH = matchMedia('(pointer:coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
+// Spielfeld: am Handy bleiben links und rechts (hochkant unten) Streifen fuer die Tasten frei, damit nichts verdeckt wird
+function feld() { const W = innerWidth, H = innerHeight, tasten = TOUCH && !document.body.classList.contains('titel') && document.body.classList.contains('bereit') && !document.body.classList.contains('pad'); if (!tasten) return [0, 0, W, H]; if (W > H) { const g = Math.round(Math.max(118, Math.min(200, W * .172))); return [g, 0, W - 2 * g, H]; } return [0, 0, W, Math.round(H * .58)]; }
 function size() {
-  const w = innerWidth, h = innerHeight, L = LV[quality], p = Math.min(devicePixelRatio || 1, quality === 5 || MODE ? 2 : 1.5, L[0] / h) * dyn; R.setPixelRatio(p); R.setSize(w, h);
+  const [fx, fy, w, h] = feld(), st = document.body.style, L = LV[quality], p = Math.min(devicePixelRatio || 1, quality === 5 || MODE ? 2 : 1.5, L[0] / h) * dyn; R.setPixelRatio(p); R.setSize(w, h); R.domElement.style.marginLeft = fx + 'px'; st.setProperty('--fx', fx + 'px'); st.setProperty('--fw', w + 'px'); st.setProperty('--fh', h + 'px');
   if (sizedFor !== quality) { sizedFor = quality; comp.reset(L[3] && GL2 ? new T.WebGLMultisampleRenderTarget(4, 4, RT) : new T.WebGLRenderTarget(4, 4, RT)); pool.forEach((q, i) => { q.l.visible = i < L[4]; if (i >= L[4]) q.src = null; }); S.environment = L[5] ? env : null; for (const o of low) o.visible = !!L[6]; }
   comp.setPixelRatio(p); comp.setSize(w, h); const W = Math.floor(w * p), H = Math.floor(h * p); if (quality < 3) bloom.setSize(W >> 1, H >> 1);
   U.res.value.set(W, H); U.mk.value = L[1]; mirror.setSize(L[1] ? W >> 1 : 4, L[1] ? H >> 1 : 4);

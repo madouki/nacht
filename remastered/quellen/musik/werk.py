@@ -1,6 +1,6 @@
 # Lange Stuecke ohne schnelle Wiederholung: Halle (g-Moll, 72 Takte) und Sturm (d-Moll, 64 Takte). Aufruf ueber orch.py
 import sys
-CH={'Dm':[50,53,57],'Bb':[46,50,53],'Gm':[43,46,50],'A':[45,49,52],'F':[41,45,48],'C':[48,52,55],'Eb':[51,55,58],'E0':[40,43,46],'Am':[45,48,52],'D':[50,54,57],'Cm':[48,51,55],'Ab':[44,48,51],'A0':[45,48,51],'E':[40,44,47],'G':[43,47,50]}
+CH={'Dm':[50,53,57],'Bb':[46,50,53],'Gm':[43,46,50],'A':[45,49,52],'F':[41,45,48],'C':[48,52,55],'Eb':[51,55,58],'E0':[40,43,46],'Am':[45,48,52],'D':[50,54,57],'Cm':[48,51,55],'Ab':[44,48,51],'A0':[45,48,51],'E':[40,44,47],'G':[43,47,50],'Fm':[41,44,48],'Db':[49,53,56],'D0':[50,53,56],'Em':[40,43,47],'B':[47,51,54],'Bm':[47,50,54],'F#0':[42,45,48]}
 W={}
 # Halle: gerades 3+3+2, Quartspruenge statt Triolenwiegen. Vorspiel, Thema, Steigerung, stiller Teil in Dur, Orgeltoccata, Thema in a-Moll
 W['halle']=dict(bpm=132,P='Gm Gm Eb F Gm Gm Eb D  Gm F Eb D Gm Bb F D Cm Gm Eb Bb Cm D Gm D  Eb F Dm Gm Cm F Bb D  Bb F Gm Dm Eb Bb Cm F Gm Dm Eb F Ab Eb Cm D  Gm Cm F Bb Eb A0 D E  Am G F E Am C G E Dm Am F C Dm Cm Eb D',
@@ -15,6 +15,22 @@ W['sturm']=dict(bpm=150,P='Dm C Bb A Dm C Bb A Gm Dm A Dm Gm Dm Eb A F C Gm Dm B
 |89 . . . . . 88 86|88 . . . 84 . 79 .|86 . . . . . 84 82|81 . . . 77 . 81 .|82 . . . . 84 86 .|84 . . . 81 . 77 .|79 . . . 82 . 86 .|85 . . . 88 . 91 .|93 . . 91 89 . 86 .|88 . . 86 84 . 79 .|86 . . 84 82 . 77 .|81 . . . 84 . . .|82 . . 84 86 . 82 .|81 . . 79 77 . 74 .|76 . . 77 79 . 82 .|81 . . . 73 . 76 .
 |82 . . . . . 81 82|84 . . . 81 . 77 .|79 . . . . . 77 79|81 . . . 74 . . .|79 . . 82 87 . . .|86 . . . 82 . 77 .|79 . . 76 84 . . .|81 . . . 73 . 76 .|74 . 81 . . 79 77 .|76 . 72 . 69 . . .|74 . 82 . . 81 79 .|77 . 81 . 84 . . .|86 . 82 . 79 . 82 .|81 . . 77 74 . . .|76 . 79 . 82 . 85 .|88 . . . 85 . 81 .
 |82 82 . 82 81 . 79 .|84 84 . 84 82 . 79 .|81 81 . 81 84 . 89 .|86 . . 82 77 . . .|79 79 . 79 82 . 88 .|85 . . 88 91 . 88 .|89 . 88 . 86 . 81 .|78 . 81 . 84 . 86 .|91 . . . 89 . 86 .|89 . . 86 81 . . .|87 . . . 86 . 82 .|86 . . 82 77 . . .|82 . 81 . 79 . 74 .|76 . 79 . 84 . 88 .|85 . . . . . . .|81 . 73 . 76 . 79 .''')
+# Fledermauskampf: c-Moll, 172 BPM
+W['boss']=dict(bpm=172,P='Cm Cm Ab G Cm Cm Db G Cm Ab Fm G Cm Eb Db G Ab Bb Gm Cm Fm Db D0 G Cm Bb Ab G Cm Fm Db G Ab Eb Fm Cm Db Ab D0 G Cm Fm Bb Eb Ab D0 G G Cm Ab Fm G Cm Eb Db G Ab Bb Cm Gm Ab Fm G G',
+ S=[(8,'vor'),(8,'thema'),(8,'steig'),(8,'voll'),(8,'still'),(8,'orgel'),(8,'thema'),(8,'voll')],M='''60 . 60 63 . 60 66 .|67 . . 63 60 . . .|68 . 68 67 . 63 60 .|59 . 62 . 65 . . .|60 . 60 63 . 60 66 .|67 . 70 . 72 . . .|73 . . 72 70 . 68 .|67 . 71 . 74 . . .
+|72 . 75 . 79 78 79 .|80 . . 79 75 . . .|77 . 80 . 84 . 80 .|79 . 78 . 79 . 74 .|84 . 82 . 79 . 75 .|79 . . 82 87 . . .|85 . 84 . 80 . 77 .|79 . . 78 79 . 83 .
+|84 . . . 87 . 84 .|86 . . . 82 . 77 .|79 . . . 82 . 79 .|75 . . 74 72 . . .|77 . 80 . 84 . 89 .|85 . . 84 80 . 77 .|80 . 77 . 74 . 80 .|79 . 83 . 86 . 89 .
+|87 . 84 87 . 84 91 .|89 . 86 89 . 82 86 .|84 . 80 84 . 87 84 .|83 . . 86 91 . . .|87 . 86 84 . 79 75 .|77 . 80 84 . 89 . .|85 . 89 92 . 89 85 .|83 . 86 . 91 . 89 .
+|84 . . . . . 82 80|79 . . . 75 . . .|80 . . . . . 79 77|75 . . . 72 . . .|77 . . . 80 . 85 .|84 . . . 80 . 75 .|74 . 77 . 80 . 83 .|86 . . . 83 . 79 .
+|84 . . . . . . .|80 . . . 84 . . .|82 . . . 86 . . .|87 . . . . . . .|84 . . . 80 . . .|86 . . . 80 . . .|83 . . . . . . .|79 . 83 . 86 . 89 .
+|84 . 87 . 91 90 91 .|92 . . 91 87 . 84 .|89 . 84 . 80 . 84 .|83 . 82 . 83 . 79 .|87 . 86 . 84 . 79 .|82 . . 87 91 . . .|89 . 85 . 80 . 85 .|86 . . 85 86 . 83 .
+|84 . 84 87 . 84 80 .|86 . 86 89 . 86 82 .|87 . 91 . 90 . 91 .|86 . . 82 79 . . .|84 . 87 92 . 91 87 .|89 . . 84 80 . . .|83 . . 86 91 . . .|79 . 77 . 74 . 71 .''')
+# Glasturm: e-Moll, 120 BPM, Harfe und Cembalo steigen mit der Treppe. Keine Celesta, kein Walzer
+W['turm']=dict(bpm=120,P='Em D C B Em G Am B C G Am Em F#0 B Em Em Em C G D Em Am F#0 B Em C G D C Am B Em C D Bm Em Am D G B Em D C G Am Em F#0 B Em G D Am C D B B',
+ S=[(16,'still'),(16,'thema'),(8,'steig'),(16,'voll')],M='''76 . . . 83 . . .|81 . . 78 74 . . .|76 . . . 79 . 84 .|83 . . . . . . .|79 . . . 83 . 88 .|86 . . 83 79 . . .|81 . . 83 84 . 81 .|83 . . . 75 . 78 .|84 . . . 88 . 86 .|83 . . 79 74 . . .|76 . . . 81 . 84 .|83 . . . 79 . . .|81 . 78 . 84 . 81 .|78 . . . 83 . . .|79 . . . . . 78 76|76 . . . . . . .
+|71 . 76 . 79 . 83 .|84 . . 83 79 . . .|83 . . 81 79 . 74 .|78 . 81 . 86 . . .|88 . . 86 83 . 79 .|81 . 84 . 88 . . .|84 . . 81 78 . 84 .|83 . . . 78 . 75 .|76 . 79 . 83 . 88 .|88 . . 86 84 . 79 .|86 . . 83 79 . 83 .|81 . 78 . 74 . 78 .|79 . 84 . 88 . 91 .|88 . . 84 81 . . .|83 . 87 . 90 . 87 .|88 . . . . . . .
+|91 . . . . . 90 88|90 . . . . . 86 81|86 . . 83 78 . . .|79 . . 83 88 . . .|84 . . . 88 . 84 .|86 . . 90 93 . . .|91 . . 86 83 . 79 .|87 . . . 83 . 78 .
+|83 . 88 . . 87 88 .|90 . . 86 81 . . .|79 . 84 . . 83 84 .|86 . . 83 79 . 83 .|84 . 88 . 93 . 88 .|91 . . 88 83 . . .|84 . 90 . 88 . 84 .|87 . . . 90 . . .|91 . . 90 88 . 83 .|86 . 91 . 95 . 91 .|90 . . 86 81 . 86 .|88 . . 84 81 . . .|91 . 88 . 84 . 88 .|90 . 86 . 81 . 86 .|83 . 87 . 90 . 93 .|95 . . . 87 . 83 .''')
 def bau(name):
     w=W[name]; BPM=w['bpm']; q=60/BPM; bar=4*q; e8=q/2; s16=q/4; P=w['P'].split(); M=w['M'].replace('\n','').split('|'); NB=len(P); assert len(M)==NB==sum(n for n,_ in w['S']),(NB,len(M))
     SEC=[s for n,s in w['S'] for _ in range(n)]; IDX=[i for n,s in w['S'] for i in range(n)]; EV=[]; add=lambda b,a,m,t,d,v:EV.append((b,a,m,t,d,v)); L=[]; cur=None
@@ -23,7 +39,7 @@ def bau(name):
         for k,x in enumerate(T):
             if x=='.': cur[1]+=e8
             else: cur=[b*bar+k*e8,e8,int(x),b]; L.append(cur)
-    sturm=name=='sturm'
+    sturm=name in('sturm','boss')
     for t,d,m,b in L:
         s=SEC[b]; hi=IDX[b]>=8; d=min(d,2*bar)
         if s=='vor': add('vc','sing',m-12,t,d,1.2); add('hn','sing',m-12,t,d,.7); (add('va','sing',m,t,d,.9) if IDX[b]>3 else None)
@@ -34,7 +50,7 @@ def bau(name):
         else: add('vl','sing',m,t,d,1.35); add('so','sing',m,t,d,.9); add('tp','sing',m-12,t,d,1.1); add('ch','sing',m-12,t,d,1.1); (add('hn','sing',m-12,t,d,1) if hi else None)
     vo=[62,65,69]
     for b,c in enumerate(P):
-        t=b*bar; C=CH[c]; r=C[0]; r=r-12 if r>46 else r; s=SEC[b]; i=IDX[b]; still=s=='still'; org=s=='orgel'; full=s in('voll','steig'); five=6 if c in('E0','A0') else 7
+        t=b*bar; C=CH[c]; r=C[0]; r=r-12 if r>46 else r; s=SEC[b]; i=IDX[b]; still=s=='still'; org=s=='orgel'; full=s in('voll','steig'); five=6 if c in('E0','A0','D0','F#0') else 7
         vo=min((sorted(n+x+(12 if j<v else 0) for j,n in enumerate(C)) for v in range(3) for x in (0,12,24)),key=lambda v:sum(abs(x-y) for x,y in zip(v,vo))+.3*abs(v[1]-65)); arp=vo+[x+12 for x in vo]+[vo[0]+24]
         if still:
             [add('va','leg',n,t,bar,.8) for n in vo]; add('vc','leg',r+12 if r<36 else r,t,bar,1); [add('hp','spi',arp[(0,2,3,5,6,5,3,2)[k]],t+k*e8,1,.9) for k in range(8)]
@@ -65,4 +81,4 @@ def bau(name):
         if b+1<NB and SEC[b+1]!=s or i%8==7: [add('dr','spi',(50,48,47,45,43)[k//2] if k<8 else 38,t+2*q+k*s16,.1,.7+.04*k) for k in range(8)]; add('cy','swell',49,t+bar,bar*.5,.6)
     return EV,NB*4
 D=lambda x:10**(x/20)
-def ziel(name): return {'so':D(-22),'ob':D(-19),'vl':D(-17),'va':D(-26),'vc':D(-21),'hn':D(-23),'tp':D(-23),'ch':D(-22),'hp':D(-27),'or':D(-24),'cb':D(-25 if name=='halle' else -30),'lb':D(-24),'ti':D(-24),'be':D(-32),'cy':D(-30),'gt':D(-24 if name=='halle' else -21.5),'tk':D(-23),'dr':D(-19)}
+def ziel(name): return {'so':D(-22),'ob':D(-19),'vl':D(-17),'va':D(-26),'vc':D(-21),'hn':D(-23),'tp':D(-23),'ch':D(-22),'hp':D(-27 if name!='turm' else -22),'or':D(-24),'cb':D(-25 if name in('halle','turm') else -30),'lb':D(-24),'ti':D(-24),'be':D(-32),'cy':D(-30),'gt':D({'halle':-24,'turm':-29}.get(name,-21.5)),'tk':D(-23),'dr':D(-19 if name!='turm' else -23)}

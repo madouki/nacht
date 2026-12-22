@@ -3,7 +3,7 @@ import json,os,sys,subprocess,random,numpy as np
 import mido
 from scipy.signal import lfilter,fftconvolve,butter,sosfilt
 SP=os.path.dirname(os.path.abspath(__file__)); SF='/usr/share/sounds/sf2/FluidR3_GM.sf2'; SR=44100; name=sys.argv[1]; R=random.Random(7)
-META={'halle':(132,288),'sturm':(150,256),'boss':(172,128),'turm':(138,144),'mahr':(156,160)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
+META={'halle':(132,288),'sturm':(150,256),'boss':(172,256),'turm':(120,224),'mahr':(156,160)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
 # (Bus, Artikulation) -> [(GM-Programm, Transposition, Anteil, Vorlauf s)]
 LAY={('vl','sing'):[(48,0,1,.05),(40,0,.55,.02),(49,0,.5,.08)],('vl','leg'):[(48,0,1,.06)],('vl','spi'):[(45,0,.35,0),(48,0,1,.03)],
 ('va','leg'):[(48,0,1,.06),(41,0,.4,.02)],('va','spi'):[(45,0,.5,0),(48,0,.9,.03)],('va','sing'):[(41,0,.7,.02),(48,0,1,.05)],
@@ -51,7 +51,7 @@ def halle():
         for s,a in((.013,.5),(.021,.42),(.034,.35),(.047,.27)): ir[int((s+c*.004)*SR),c]+=a*9
     return ir/np.sqrt((ir**2).sum(0).mean())
 def main():
-    if name in('halle','sturm'):
+    if name in('halle','sturm','boss','turm'):
         import werk; ev,_=werk.bau(name); tgt,rest=werk.ziel(name),None
     elif name in('turm','mahr'):
         import importlib; Q=importlib.import_module({'turm':'turm','mahr':'mahr_mus'}[name]); ev,tgt,rest=Q.EVENTS,Q.TARGET,None
@@ -59,7 +59,7 @@ def main():
         J=json.load(open(f'{SP}/{name}_ev.json')); ev=[tuple(e) for e in J['ev']]; tgt=J['rms']; N=int(round(LEN*SR)); rest=np.fromfile(f'{SP}/{name}_rest.f32','<f4').reshape(-1,2)
         tgt.update({'ti':tgt['vc']*.9,'be':tgt['ch']*.25,'cy':tgt['vl']*.5})
     N=int(round(LEN*SR)); dry=np.zeros((int((LEN+TAIL)*SR),2),np.float64); wet=dry.copy()
-    BIAS={'halle':{},'sturm':{},'boss':{'so':1.2,'vl':1.45,'tp':1.4,'ch':1.3,'or':.8,'hn':1.2,'lb':1.15},'turm':{},'mahr':{}}[name]
+    BIAS={'halle':{},'sturm':{},'boss':{},'turm':{},'mahr':{}}[name]
     for b in sorted({e[0] for e in ev}):
         st=np.zeros_like(dry)
         arts=sorted({e[1] for e in ev if e[0]==b})

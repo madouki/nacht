@@ -3,7 +3,7 @@
 // =====================================================================================================
 const N = { p: 60, mir: 0, k: 0, tick: 0, combo: 0, fire: 0, shards: 0, tips: new Set() }, waves = [], shards = [], glass = [], eyes = [];
 let echo = null, tipT = 0; const REC = [];
-const tip = (id, txt, t = 7) => { if (id && N.tips.has(id)) return; if (id) N.tips.add(id); $('tip').textContent = txt; $('tip').style.opacity = 1; tipT = t; };
+const tip = (id, txt, t = 7) => { if (id && N.tips.has(id)) return; if (id) N.tips.add(id); $('tip').textContent = PADN.an ? txt.replace('V (∞)', 'RT').replace('C (◈)', 'Y').replace('C oder ◈', 'Y') : TOUCH ? txt.replace('V (∞)', '∞').replace('C (◈)', '◈').replace('C oder ◈', '◈').replace('(X)', '(B)').replace('X gehalten', 'B gehalten') : txt; $('tip').style.opacity = 1; tipT = t; };
 function power(d) { N.p = clamp(N.p + d, 0, 100); $('pwb').style.transform = `scaleX(${N.p / 100})`; }
 function buildIdeas() {
   // Scherben: nur im Spiegelbild des Bodens sichtbar (Ebene 2), einsammeln kann man sie nur in der Spiegelwelt
