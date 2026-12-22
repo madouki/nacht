@@ -3,7 +3,7 @@ import json,os,sys,subprocess,random,numpy as np
 import mido
 from scipy.signal import lfilter,fftconvolve,butter,sosfilt
 SP=os.path.dirname(os.path.abspath(__file__)); SF='/usr/share/sounds/sf2/FluidR3_GM.sf2'; SR=44100; name=sys.argv[1]; R=random.Random(7)
-META={'halle':(126,128),'sturm':(150,128),'boss':(172,128),'turm':(138,144)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
+META={'halle':(126,128),'sturm':(150,128),'boss':(172,128),'turm':(138,144),'mahr':(156,160)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
 # (Bus, Artikulation) -> [(GM-Programm, Transposition, Anteil, Vorlauf s)]
 LAY={('vl','sing'):[(48,0,1,.05),(40,0,.55,.02),(49,0,.5,.08)],('vl','leg'):[(48,0,1,.06)],('vl','spi'):[(45,0,.35,0),(48,0,1,.03)],
 ('va','leg'):[(48,0,1,.06),(41,0,.4,.02)],('va','spi'):[(45,0,.5,0),(48,0,.9,.03)],('va','sing'):[(41,0,.7,.02),(48,0,1,.05)],
@@ -11,22 +11,23 @@ LAY={('vl','sing'):[(48,0,1,.05),(40,0,.55,.02),(49,0,.5,.08)],('vl','leg'):[(48
 ('hn','mar'):[(60,0,1,.02),(61,0,.4,.01)],('hn','sing'):[(60,0,1,.03)],('tp','sing'):[(56,0,.9,.01),(61,0,.7,.01),(57,0,.5,.02)],
 ('ch','leg'):[(52,0,1,.08),(53,0,.4,.05)],('ch','spi'):[(52,0,1,.05)],('ch','sing'):[(52,0,1,.07),(53,0,.6,.05)],
 ('hp','spi'):[(46,0,1,0)],('or','leg'):[(19,0,1,.02)],('so','sing'):[(40,0,1,.03),(68 if name!='boss' else 56,0,.55,.02),(73,0,.35,.02)] if name in('halle','turm') else [(40,0,1,.02),(48,0,.7,.05),(56,0,.35,.01)],
-('lb','mar'):[(57,0,1,.01),(58,-0,.8,.01),(61,0,.5,.01)],('ti','spi'):[(47,0,1,0)],('be','spi'):[(14,0,1,0)],('ce','spi'):[(8,0,1,0),(9,0,.25,0)],('pz','spi'):[(45,0,1,0)],('cy','spi'):[('kit',0,1,0)],('cy','swell'):[('kit',0,.8,0)]}
-PAN={'vl':-.42,'va':.12,'vc':.42,'hn':-.28,'tp':.3,'ch':0,'hp':-.55,'or':0,'so':-.1,'lb':.2,'ti':.12,'be':0,'ce':-.3,'pz':.35,'cy':.1}
-REV={'vl':.42,'va':.42,'vc':.34,'hn':.6,'tp':.5,'ch':.8,'hp':.55,'or':.6,'so':.42,'lb':.42,'ti':.4,'be':.8,'ce':.6,'pz':.45,'cy':.4}
+('lb','mar'):[(57,0,1,.01),(58,-0,.8,.01),(61,0,.5,.01)],('ti','spi'):[(47,0,1,0)],('be','spi'):[(14,0,1,0)],('ce','spi'):[(8,0,1,0),(9,0,.25,0)],('pz','spi'):[(45,0,1,0)],('cy','spi'):[('kit',0,1,0)],('cy','swell'):[('kit',0,.8,0)],('dr','spi'):[('k16',0,1,0)],('tk','spi'):[(116,0,1,.01),(47,-12,.5,0)],('gt','spi'):[(30,0,1,.005),(29,0,.6,.005)]}
+PAN={'vl':-.42,'va':.12,'vc':.42,'hn':-.28,'tp':.3,'ch':0,'hp':-.55,'or':0,'so':-.1,'lb':.2,'ti':.12,'be':0,'ce':-.3,'pz':.35,'cy':.1,'dr':0,'tk':-.1,'gt':0}
+REV={'vl':.42,'va':.42,'vc':.34,'hn':.6,'tp':.5,'ch':.8,'hp':.55,'or':.6,'so':.42,'lb':.42,'ti':.4,'be':.8,'ce':.6,'pz':.45,'cy':.4,'dr':.16,'tk':.4,'gt':.08}
 def kw(x): # grobe Gehoerbewertung: Hochpass 90 Hz plus Praesenzanhebung
     s=butter(2,90,'high',fs=SR,output='sos'); return sosfilt(s,x,axis=0)
 def rms(x): return float(np.sqrt((x.astype(np.float64)**2).mean())+1e-12)
 def fluid(ev,prog,tr,lead,sing):
     # Zwei Kanaele im Wechsel, damit gebundene Noten sich ueberlappen; Ausdruck (CC11) schwillt auf langen Toenen
     mid=mido.MidiFile(ticks_per_beat=960); tk=mido.MidiTrack(); mid.tracks.append(tk); tk.append(mido.MetaMessage('set_tempo',tempo=1000000,time=0)); L=[]
-    kit=prog=='kit'; chs=[9] if kit else [0,1]
-    for c in chs: L.append((0,0,mido.Message('program_change',channel=c,program=48 if kit else prog))); L.append((0,0,mido.Message('control_change',channel=c,control=7,value=110))); L.append((0,0,mido.Message('control_change',channel=c,control=11,value=112)))
+    kd=isinstance(prog,str) and prog[0]=='k' and prog!='kit'; kit=prog=='kit' or kd; chs=[9] if kit else [0,1]
+    for c in chs: L.append((0,0,mido.Message('program_change',channel=c,program=int(prog[1:]) if kd else 48 if kit else prog))); L.append((0,0,mido.Message('control_change',channel=c,control=7,value=110))); L.append((0,0,mido.Message('control_change',channel=c,control=11,value=112)))
     vm=max(e[5] for e in ev); k=0
     for b,a,m,t,d,v in sorted(ev,key=lambda e:e[3]):
         c=chs[k%len(chs)]; k+=1 if sing else 0
         if a!='sing' and not kit: c=0
         vel=int(max(28,min(124,(118 if a in('spi','mar') else 108)*(v/vm)**.55*(.93+.14*R.random())))); on=max(0,t-lead+(R.random()-.5)*(.008 if a=='spi' else .014)); du=max(.09,d+lead*.6+(.05 if a=='sing' else 0)); n=int(m)+tr
+        if kd: L.append((max(0,t+(R.random()-.5)*.004),1,mido.Message('note_on',channel=9,note=int(m),velocity=int(min(124,62+56*v))))); continue
         if kit:
             if a=='swell':
                 for q in range(int(d/.07)): L.append((max(0,t-d+q*.07),1,mido.Message('note_on',channel=9,note=59,velocity=int(10+70*(q*.07/d)**2))))
@@ -50,12 +51,13 @@ def halle():
         for s,a in((.013,.5),(.021,.42),(.034,.35),(.047,.27)): ir[int((s+c*.004)*SR),c]+=a*9
     return ir/np.sqrt((ir**2).sum(0).mean())
 def main():
-    if name=='turm': from turm import EVENTS,TARGET as T0; ev,tgt,rest=EVENTS,T0,None
+    if name in('turm','mahr'):
+        import importlib; Q=importlib.import_module({'turm':'turm','mahr':'mahr_mus'}[name]); ev,tgt,rest=Q.EVENTS,Q.TARGET,None
     else:
         J=json.load(open(f'{SP}/{name}_ev.json')); ev=[tuple(e) for e in J['ev']]; tgt=J['rms']; N=int(round(LEN*SR)); rest=np.fromfile(f'{SP}/{name}_rest.f32','<f4').reshape(-1,2)
         tgt.update({'ti':tgt['vc']*.9,'be':tgt['ch']*.25,'cy':tgt['vl']*.5})
     N=int(round(LEN*SR)); dry=np.zeros((int((LEN+TAIL)*SR),2),np.float64); wet=dry.copy()
-    BIAS={'halle':{'so':1.5,'vl':1.5,'ch':1.2,'or':.8,'hp':1.3},'sturm':{'so':1.35,'vl':1.5,'tp':1.25,'ch':1.2,'or':.8,'hn':1.2,'lb':1.1},'boss':{'so':1.2,'vl':1.45,'tp':1.4,'ch':1.3,'or':.8,'hn':1.2,'lb':1.15},'turm':{}}[name]
+    BIAS={'halle':{'so':1.5,'vl':1.5,'ch':1.2,'or':.8,'hp':1.3},'sturm':{'so':1.35,'vl':1.5,'tp':1.25,'ch':1.2,'or':.8,'hn':1.2,'lb':1.1},'boss':{'so':1.2,'vl':1.45,'tp':1.4,'ch':1.3,'or':.8,'hn':1.2,'lb':1.15},'turm':{},'mahr':{}}[name]
     for b in sorted({e[0] for e in ev}):
         st=np.zeros_like(dry)
         arts=sorted({e[1] for e in ev if e[0]==b})

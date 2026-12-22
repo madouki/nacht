@@ -37,7 +37,7 @@ def weights(rule,p):
     else: raise Exception(rule)
     o=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,o,1); return o,w/w.sum(1,keepdims=True)
 G={}
-for fn,pre in (('henrik.glb','henrik'),('magier.glb','magier'),('falk.glb','falk'),('ghul.glb','ghul'),('halle.glb',None)):
+for fn,pre in (('henrik.glb','henrik'),('magier.glb','magier'),('falk.glb','falk'),('ghul.glb','ghul'),('halle.glb',None),('mahr.glb',None)):
     for name,m,r,P,N,U,C,I in load(fn):
         if pre: g=pre; rule=re.match('[A-Za-z]+',name)[0]
         else: a,b=name.split('__'); b=re.sub(r'[._0-9]','',b); g=a+'_'+b if a=='bat' else a; rule=None

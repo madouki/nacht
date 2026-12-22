@@ -23,7 +23,7 @@ function cloth(f, O = {}) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(out, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const mt = new T.MeshStandardMaterial({ color: lin(O.col || 0x5e0d1c), roughness: .72, side: T.DoubleSide, envMapIntensity: .5 }); mt.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'if(!gl_FrontFacing)diffuseColor.rgb*=vec3(.32,.3,.55);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(.05,.07,.2)*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);'); };
   const m = shadow(new T.Mesh(g, mt)); m.frustumCulled = false; S.add(m); const a = new T.Vector3(), b = new T.Vector3(), q = new T.Vector3();
-  return { m, reset() { init = false; }, step(dt) {
+  return { m, reset() { init = false; }, shift(d) { for (let k = 0; k < n * 3; k += 3) { p[k] += d; o[k] += d; } }, step(dt) {
     const mw = f.J.chest.matrixWorld, rm = f.root.matrixWorld, inv = new T.Matrix4().copy(rm).invert(); dt = Math.min(dt, .033); const sub = quality < 2 ? 1 : 2, h = dt / sub, cs = Math.cos(f.root.rotation.y), sn = -Math.sin(f.root.rotation.y);
     for (let s = 0; s < sub; s++) {
       for (let k = 0; k < n; k++) { const j = k / W | 0, i = k % W, e = k * 3;

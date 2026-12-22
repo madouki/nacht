@@ -1,2 +1,2 @@
-cd "$(dirname "$0")"
+cd /tmp/claude-0/s/271138489428/scratchpad
 for n in "$@"; do set -- $n; L=$(python3 -c "print($3*60/$2)"); ffmpeg -y -loglevel error -stream_loop 2 -i $1_b.wav -af "highpass=f=30,equalizer=f=62:t=q:w=1.1:g=2.5,equalizer=f=380:t=q:w=1:g=2,highshelf=f=5200:g=3.5,acompressor=threshold=-15dB:ratio=1.7:attack=25:release=220:makeup=1.0:knee=6,volume=${4:-3}dB,alimiter=limit=0.90:attack=4:release=90:level=false" -ar 44100 tmp_$1.wav; ffmpeg -y -loglevel error -ss $(python3 -c "print($L-.25)") -t $(python3 -c "print($L+.6)") -i tmp_$1.wav -c:a libmp3lame -b:a 128k $1.mp3; rm tmp_$1.wav; ffmpeg -hide_banner -i $1.mp3 -af ebur128 -f null - 2>&1 | grep -E "I:|LRA:" | tail -2 | tr '\n' ' '; echo $1; done
