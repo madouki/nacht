@@ -36,17 +36,28 @@ def weights(rule,p):
         k=S(1.0,.45,y)*.72; l=S(-.1,.1,-z); W[:,B['legL']]=k*l; W[:,B['legR']]=k*(1-l); W[:,B['hips']]=1-k
     else: raise Exception(rule)
     o=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,o,1); return o,w/w.sum(1,keepdims=True)
+def batw(part,p):  # Knochen: 0 Rumpf, 1 Kopf, 2/3 Schulter/Hand links, 4/5 rechts. Hand-Anteil waechst faecherfoermig um das Handgelenk
+    n=len(p); W=np.zeros((n,6)); x,y=np.abs(p[:,0]),p[:,1]
+    if part=='body': W[:,0]=1
+    elif part=='head': W[:,1]=1
+    else:
+        k=2 if part[-1]=='L' else 4; a=np.degrees(np.arctan2(y-1.25,x-2.15)); th=(a+145)%360; th=np.where(th>300,0,th); r=np.hypot(x-2.15,y-1.25)
+        h=S(4,112,th); s=S(.30,.80,x); W[:,k+1]=h*s; W[:,k]=(1-h)*s; W[:,0]=1-s
+    o=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,o,1); return o,w
 G={}
-for fn,pre in (('henrik.glb','henrik'),('magier.glb','magier'),('falk.glb','falk'),('ghul.glb','ghul'),('halle.glb',None),('mahr.glb',None)):
+for fn,pre in (('henrik.glb','henrik'),('magier.glb','magier'),('falk.glb','falk'),('ghul.glb','ghul'),('halle.glb',None),('mahr.glb',None),('bat.glb','bat'),('flatter.glb','flatter'),('ragnor.glb','ragnor'),('schwert.glb',None)):
     for name,m,r,P,N,U,C,I in load(fn):
         if pre: g=pre; rule=re.match('[A-Za-z]+',name)[0]
-        else: a,b=name.split('__'); b=re.sub(r'[._0-9]','',b); g=a+'_'+b if a=='bat' else a; rule=None
+        else:
+            a,b=name.split('__')
+            if a=='bat': continue
+            b=re.sub(r'[._0-9]','',b); g=a+'_'+b if a=='bat' else a; rule=None
         st=m['name'].split('.')[0]=='stone'; c=np.array(r.get('baseColorFactor',[1,1,1,1])[:3]); em=1. if max(m.get('emissiveFactor',[0]))>0 else 0.
         ao=np.maximum(C,.05)[:,None]; col=np.sqrt(np.clip((np.ones(3) if st else c)*ao,0,1)) if not em else np.repeat(np.sqrt(c)[None],len(P),0)
         orm=np.repeat([[r.get('roughnessFactor',1),r.get('metallicFactor',1),em]],len(P),0)
         e=G.setdefault(g+('#s' if st else ''),dict(P=[],N=[],C=[],O=[],U=[],J=[],W=[],I=[],n=0)); e['P'].append(P); e['N'].append(N); e['C'].append(col); e['O'].append(orm)
         if st: e['U'].append(U)
-        if rule: j,w=weights(rule,P); e['J'].append(j); e['W'].append(w)
+        if rule: j,w=batw(name.split('__')[0],P) if pre in('bat','flatter') else weights(rule,P); e['J'].append(j); e['W'].append(w)
         e['I'].append(I.astype(np.uint32)+e['n']); e['n']+=len(P)
 H={}; out=bytearray()
 def put(a):

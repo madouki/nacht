@@ -52,11 +52,11 @@ function whipMesh() {
         g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; const tp = pts[N - 1], im = pts[N * .55 | 0]; this.tip.set(...tp); if (k > .16 && k < .62) hist.push([...tp, ...im]); else hist.shift(); if (hist.length > RN) hist.shift(); }
       rib.visible = hist.length > 1; for (let i = 0; i < RN; i++) { const q = hist[Math.min(i, hist.length - 1)] || [0, 0, 0, 0, 0, 0]; rp.set(q, i * 6); ra[i * 2] = i < hist.length ? i / RN : 0; ra[i * 2 + 1] = 0; } rg.attributes.position.needsUpdate = rg.attributes.a.needsUpdate = true; } };
 }
-// ---------------- Fledermaus aus sechs Teilen mit Schulter- und Handgelenk ----------------
-function bat(sc, mat) {
-  const root = new T.Group(), tilt = new T.Group(); root.add(tilt); tilt.scale.setScalar(sc); const add = (k, par, x, y) => { const p = new T.Group(); p.position.set(x, y, 0); par.add(p); const m = shadow(new T.Mesh(PK[k], mat)); p.add(m); return p; };
-  add('bat_body', tilt, 0, 0); const head = add('bat_head', tilt, 0, 0), w = {}; for (const [n, s] of [['L', -1], ['R', 1]]) { const a = add('bat_in' + n, tilt, s * .38, .3), o = add('bat_out' + n, a, s * 1.77, .95); a.children[0].position.set(-s * .38, -.3, 0); o.children[0].position.set(-s * 2.15, -1.25, 0); w[n] = [a, o, s]; } S.add(root);
-  return { root, tilt, head, mat, flap(ph, fold = 0) { for (const n in w) { const [a, o, s] = w[n]; a.rotation.z = s * (lerp(.55 * Math.sin(ph) + .12, -1.0, fold)); o.rotation.z = s * lerp(.65 * Math.sin(ph - 1.0) - .1, -1.55, fold); a.rotation.y = s * (.25 * Math.cos(ph)) * (1 - fold); o.rotation.y = -s * fold * .5; } } };
+// ---------------- Fledermaus: ein Netz mit sechs Knochen, die Flughaut bleibt beim Fluegelschlag geschlossen ----------------
+function bat(sc, mat, key = 'flatter') {
+  const root = new T.Group(), tilt = new T.Group(), B = [0, 1, 2, 3, 4, 5].map(() => new T.Bone()); root.add(tilt); tilt.scale.setScalar(sc); [2, 4].forEach((k, i) => { const s = i ? 1 : -1; B[k].position.set(s * .38, .3, 0); B[k + 1].position.set(s * 1.77, .95, 0); B[0].add(B[k]); B[k].add(B[k + 1]); }); B[0].add(B[1]); B[1].position.set(0, .75, .1);
+  const m = shadow(new T.SkinnedMesh(PK[key], mat)); m.frustumCulled = false; tilt.add(B[0], m); root.updateMatrixWorld(true); m.bind(new T.Skeleton(B)); S.add(root); const w = { L: [B[2], B[3], -1], R: [B[4], B[5], 1] };
+  return { root, tilt, head: B[1], mat, flap(ph, fold = 0) { const u = 1 - fold; for (const n in w) { const [a, o, s] = w[n], dn = Math.cos(ph); a.rotation.z = s * lerp(.52 * Math.sin(ph) + .10, -1.0, fold); o.rotation.z = s * lerp(.62 * Math.sin(ph - .95) - .12, -1.75, fold); a.rotation.y = s * .30 * dn * u; o.rotation.y = s * (.28 * Math.cos(ph - .9) * u - fold * .5); a.rotation.x = -.16 * dn * u; } B[0].position.y = -.10 * Math.sin(ph) * u; B[0].rotation.x = .07 * Math.cos(ph + .4) * u; B[1].rotation.z = .05 * Math.sin(ph * .5) * u; } };
 }
 // ---------------- Partikel ----------------
 const PN = 700, PT = []; let pg, pi = 0;
