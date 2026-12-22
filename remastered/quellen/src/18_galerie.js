@@ -23,7 +23,7 @@ function buildGalerie() { const a = MX - 8, b = MX + 144, ZL = -2.5, ZF = 2.05;
 const PZ = x => { const p = STURM.panes.find(p => p.position.x === x); return p ? p.position.z - .16 : ZW; };
 function resetGalerie() { for (const w of GWIN) { w.done = 0; const o = STURM.panes.find(p => p.position.x === w.x); if (o) { o.visible = true; if (o.sky) o.sky.visible = false; } } GAL.chase = 0; }
 function stepGalerie(dt) { if (zone !== 6) return; const lx = H.x - MX; STURM.wind = Math.max(STURM.wind, STURM.broken.length ? .55 + .25 * Math.sin(time * 1.3) : .1);
-  GWIN.forEach((w, i) => { if (w.done || H.x < w.at) return; w.done = 1; shatter(w.x); STURM.broken = STURM.broken.slice(-3); lightning(1.1, .05); skyBolt(w.x + rnd(-2, 2), 16, GZ - .6, w.x, 2, GZ - .6, .14, 5); sfx('wind'); if (w.b) swarm(w.x, w.b); });
+  GWIN.forEach((w, i) => { if (w.done || H.x < w.at) return; w.done = 1; shatter(w.x); STURM.broken = STURM.broken.slice(-3); lightning(.55, .05); skyBolt(w.x + rnd(-2, 2), 16, GZ - .6, w.x, 2, GZ - .6, .14, 5); sfx('wind'); if (w.b) swarm(w.x, w.b); });
   // Mondbrunnen
   for (const w of WELLS) { const near = Math.abs(H.x - w.x) < 1.7 && H.y < 1.5 && !N.mir; w.k = damp(w.k, near && N.p < 100 ? 1 : 0, 6, dt); w.d.material.uniforms.k.value = .5 + 1.1 * w.k; if (near && N.p < 100) { power(60 * dt); if (Math.random() < .7) emit(w.x + rnd(-.7, .7), 1.5, -1.6, (H.x - w.x) * 1.5, rnd(1, 3), 1.6, SPARK, .07, .8, 0, 5); }  }
   // Druckplatte: Spieler oder Echo
