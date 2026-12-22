@@ -8,7 +8,7 @@ const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-perform
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.NoToneMapping; document.body.prepend(R.domElement);
 const GL2 = R.capabilities.isWebGL2; if (GL2) { R.getContext().getExtension('EXT_color_buffer_float'); R.getContext().getExtension('EXT_color_buffer_half_float'); }
 const S = new T.Scene(); S.background = lin(0x05030a); S.fog = new T.FogExp2(lin(0x1a0c1c).getHex(), .0125);
-const cam = new T.PerspectiveCamera(30, 1, 4, 140), mcam = cam.clone(); cam.layers.enable(1); // Ebene 1: Boden, nicht im Spiegelbild
+const cam = new T.PerspectiveCamera(30, 1, 4, 230), mcam = cam.clone(); cam.layers.enable(1); // Ebene 1: Boden, nicht im Spiegelbild
 const RT = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.HalfFloatType };
 const mirror = new T.WebGLRenderTarget(4, 4, RT);
 const base = new T.WebGLRenderTarget(4, 4, RT);
