@@ -8,7 +8,7 @@ const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-perform
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.NoToneMapping; document.body.prepend(R.domElement);
 const GL2 = R.capabilities.isWebGL2; if (GL2) { R.getContext().getExtension('EXT_color_buffer_float'); R.getContext().getExtension('EXT_color_buffer_half_float'); }
 const S = new T.Scene(); S.background = lin(0x05030a); S.fog = new T.FogExp2(lin(0x1a0c1c).getHex(), .0125);
-const cam = new T.PerspectiveCamera(30, 1, 4, 95), mcam = cam.clone(); cam.layers.enable(1); // Ebene 1: Boden, nicht im Spiegelbild
+const cam = new T.PerspectiveCamera(30, 1, 4, 140), mcam = cam.clone(); cam.layers.enable(1); // Ebene 1: Boden, nicht im Spiegelbild
 const RT = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.HalfFloatType };
 const mirror = new T.WebGLRenderTarget(4, 4, RT);
 const base = new T.WebGLRenderTarget(4, 4, RT);
@@ -73,10 +73,10 @@ const NOISE = `float nh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*
  return mix(mix(mix(nh(i),nh(i+vec3(1,0,0)),f.x),mix(nh(i+vec3(0,1,0)),nh(i+vec3(1,1,0)),f.x),f.y),mix(mix(nh(i+vec3(0,0,1)),nh(i+vec3(1,0,1)),f.x),mix(nh(i+vec3(0,1,1)),nh(i+vec3(1,1,1)),f.x),f.y),f.z);}\n`;
 // Figuren und Ausstattung: Farbe/Rauheit/Metall je Eckpunkt, dazu Randlicht, Trefferblitz und Aufloesen
 function uber({ skin = false, rim = 0x000000, rimK = 0 } = {}) {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, skinning: skin, envMapIntensity: .75 }); m.u = { rim: { value: lin(rim).multiplyScalar(rimK) }, fl: { value: 0 }, dis: { value: 0 }, dc: { value: lin(0xff5a18).multiplyScalar(7) } };
+  const m = new T.MeshStandardMaterial({ vertexColors: true, skinning: skin, envMapIntensity: .75 }); m.u = { rim: { value: lin(rim).multiplyScalar(rimK) }, fl: { value: 0 }, dis: { value: 0 }, dc: { value: lin(0xff5a18).multiplyScalar(7) }, jg: { value: new T.Vector4(0, 0, 0, 0) } };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uRim: m.u.rim, uFl: m.u.fl, uDis: m.u.dis, uDc: m.u.dc });
-    s.vertexShader = 'attribute vec3 orm;varying vec3 vO;varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=orm;vL=position;');
+    Object.assign(s.uniforms, { uRim: m.u.rim, uFl: m.u.fl, uDis: m.u.dis, uDc: m.u.dc, uJg: m.u.jg });
+    s.vertexShader = 'attribute vec3 orm;varying vec3 vO;varying vec3 vL;uniform vec4 uJg;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=orm;vL=position;\n#ifdef USE_SKINNING\nif(uJg.w>.5){float pk=smoothstep(-.13,-.30,position.x)*step(1.0,position.y)*step(position.y,1.9);transformed+=uJg.xyz*pk*(.55+.9*max(0.,position.y-1.15));float hr=step(1.70,position.y)*smoothstep(.088,.135,length(vec2(position.x+.022,position.z)))*smoothstep(2.0,1.74,position.y);transformed+=uJg.xyz*vec3(.95,.55,.9)*hr;if(position.z>.185&&position.y<.965&&position.y>.77&&abs(position.x-.02)<.06){float q=(.965-position.y)/.17;transformed.x+=uJg.x*1.5*q;transformed.z+=abs(uJg.y)*.5*q;}}\n#endif\n');
     s.fragmentShader = 'varying vec3 vO;varying vec3 vL;uniform vec3 uRim,uDc;uniform float uFl,uDis;\n' + NOISE + s.fragmentShader
       .replace('#include <color_fragment>', 'diffuseColor.rgb*=vColor.rgb*vColor.rgb;float dn=1.;if(uDis>0.){dn=ns(vL*9.)*.6+ns(vL*23.)*.4;if(dn<uDis*1.05)discard;}')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vO.x;').replace('#include <metalnessmap_fragment>', '\n#ifdef USE_ENVMAP\nfloat metalnessFactor=vO.y;\n#else\nfloat metalnessFactor=vO.y*.25;\n#endif\n')

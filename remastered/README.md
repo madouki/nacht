@@ -23,7 +23,7 @@ Große Halle (drei Siegel) → Sturmgalerie → Sturmzinnen → Leuchtersaal →
 | X | Hieb, in der Luft an Ringen einhaken |
 | Shift | Dash |
 | C | Spiegelwelt |
-| V | Echo der letzten vier Sekunden |
+| V | Echo: wiederholt die letzten vier Sekunden, bleibt in der Sturmgalerie auf der Druckplatte stehen |
 | T | Figur wechseln |
 | G / F | Qualität oder Leistung / FPS-Zähler |
 | M | Ton |
@@ -32,7 +32,7 @@ Gamepad und Touch funktionieren ebenfalls.
 
 ## Selbst bauen
 
-`python3 quellen/bauen.py` setzt `index.html` neu zusammen (braucht Python 3 und Node). Modelle entstehen mit Blender als Python-Modul (`quellen/blender`), Fenster mit `glas.py`, Musik mit `quellen/musik`.
+`python3 quellen/bauen.py` setzt `index.html` neu zusammen (braucht Python 3 und Node). Modelle entstehen mit Blender als Python-Modul (`quellen/blender`), Fenster mit `glas.py`, Musik in `quellen/musik`: `mus2.py` (Partitur und Rhythmusgruppe), `orch.py` (Orchester), `bogen.py`, `enc.sh`. Die Orchesterklänge stammen aus dem freien Soundfont FluidR3 GM von Frank Wen (MIT-Lizenz).
 
 ## Stand
 

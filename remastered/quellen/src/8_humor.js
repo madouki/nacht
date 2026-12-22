@@ -2,7 +2,7 @@
 // Humor: Henrik kommentiert, was passiert
 // =====================================================================================================
 const Q = { t: 0, said: new Set(), idle: 0, fell: 0, i: 0 };
-function quip(id, txt, t = 3.4, force) { if (id && Q.said.has(id)) return; if (Q.t > .4 && !force) return; if (id) Q.said.add(id); $('quip').textContent = txt; $('quip').style.opacity = 1; Q.t = t; }
+function quip(id, txt, t = 3.4, force) { return; /* Sprueche abgeschaltet: stoeren den Spielfluss */ if (id && Q.said.has(id)) return; if (Q.t > .4 && !force) return; if (id) Q.said.add(id); $('quip').textContent = txt; $('quip').style.opacity = 1; Q.t = t; }
 const IDLE = ['Ich warte nur auf den dramatischen Moment.', 'Meine Manteltaschen sind geräumiger, als sie aussehen. Viel geräumiger.', 'Ob Vampirjäger bezahlten Urlaub haben?', 'Schöner Teppich. Der hätte das Zimmer richtig zusammengebracht.', 'Irgendwo hier steht bestimmt ein Eimer, den ich später brauche.', 'Ich könnte stundenlang so dastehen. Tue ich ja auch.'], FALL = ['Ich kann zehn Minuten die Luft anhalten. Fliegen leider nicht.', 'Das war Absicht. Ich wollte die Architektur prüfen.', 'Unten war auch nichts.'];
 function stepHumor(dt) {
   if (Q.t > 0) { Q.t -= dt; if (Q.t <= 0) $('quip').style.opacity = 0; V3.set(H.x, H.y + 2.75, H.z || 0).project(cam); if (N.k > .5) V3.y *= -1; $('quip').style.left = clamp((V3.x + 1) * 50, 16, 84) + '%'; $('quip').style.top = clamp((1 - V3.y) * 50, 14, 82) + '%'; }

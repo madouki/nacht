@@ -1,7 +1,7 @@
 // =====================================================================================================
 // Sturmgalerie: Fenster um Fenster zerbirst. Gitter, die im Spiegelbild fehlen, und Druckplatten fuer das Echo
 // =====================================================================================================
-const GWIN = [[9, 6.5, 0], [38, 34.5, 2], [47.5, 44, 0], [63, 60.5, 2], [75, 71, 0], [91, 87, 0], [104, 101.5, 0], [113, 109.5, 0], [122, 118, 0]].map(([x, at, b]) => ({ x: MX + x, at: MX + at, b, done: 0 })), GZ = -10, GSC = 2.55;
+const GWIN = [[9, 6.5, 0], [38, 34.5, 2], [47.5, 44, 0], [63, 60.5, 0], [75, 71, 0], [91, 87, 0], [104, 101.5, 0], [113, 109.5, 0], [122, 118, 0]].map(([x, at, b]) => ({ x: MX + x, at: MX + at, b, done: 0 })), GZ = -10, GSC = 2.55;
 const PLATE = { x: MX + 50.5, w: 1.5, k: 0, t: 0 }, WELLS = [MX + 12.5, MX + 44.5, MX + 86].map(x => ({ x, k: 0 })), GBAR = [{ c: MX + 23, real: 1, h: 15, y: 0 }, { c: MX + 58, plate: 1, h: 15, y: 0 }, { c: MX + 95, real: 1, h: 15, y: 0 }], GAL = { chase: 0 };
 for (const b of GBAR) { b.on = 1; BARC[b.c] = b; }
 { const fill = (a, b) => { for (let r = 11; r <= 12; r++) for (let c = a; c < b; c++) grid[r][MX + c] = '#'; }; for (let r = RTOP; r <= 12; r++) for (let c = MX; c < MX + 136; c++) grid[r][c] = '.'; for (const [a, b] of [[0, 16], [31, 66], [84, 104], [124, 136]]) fill(a, b); PITS.push([MX + 16, MX + 31], [MX + 66, MX + 84]); for (let x = 104; x < 124; x += 2) { grid[11][MX + x] = grid[11][MX + x + 1] = '-'; STONES.push([MX + x, MX + x + 2, 0, 1]); }
@@ -23,13 +23,13 @@ function buildGalerie() { const a = MX - 8, b = MX + 144, ZL = -2.5, ZF = 2.05;
 const PZ = x => { const p = STURM.panes.find(p => p.position.x === x); return p ? p.position.z - .16 : ZW; };
 function resetGalerie() { for (const w of GWIN) { w.done = 0; const o = STURM.panes.find(p => p.position.x === w.x); if (o) { o.visible = true; if (o.sky) o.sky.visible = false; } } GAL.chase = 0; }
 function stepGalerie(dt) { if (zone !== 6) return; const lx = H.x - MX; STURM.wind = Math.max(STURM.wind, STURM.broken.length ? .55 + .25 * Math.sin(time * 1.3) : .1);
-  GWIN.forEach((w, i) => { if (w.done || H.x < w.at) return; w.done = 1; shatter(w.x); STURM.broken = STURM.broken.slice(-3); lightning(1.1, .05); skyBolt(w.x + rnd(-2, 2), 16, GZ - .6, w.x, 2, GZ - .6, .14, 5); sfx('wind'); if (i === 0) { cine(.7); zoomTo(w.x, 6.5, 1.3); say('DIE STURMGALERIE', 'Fenster um Fenster', 2.6); } if (w.b) swarm(w.x, w.b); });
+  GWIN.forEach((w, i) => { if (w.done || H.x < w.at) return; w.done = 1; shatter(w.x); STURM.broken = STURM.broken.slice(-3); lightning(1.1, .05); skyBolt(w.x + rnd(-2, 2), 16, GZ - .6, w.x, 2, GZ - .6, .14, 5); sfx('wind'); if (w.b) swarm(w.x, w.b); });
   // Mondbrunnen
-  for (const w of WELLS) { const near = Math.abs(H.x - w.x) < 1.7 && H.y < 1.5 && !N.mir; w.k = damp(w.k, near && N.p < 100 ? 1 : 0, 6, dt); w.d.material.uniforms.k.value = .5 + 1.1 * w.k; if (near && N.p < 100) { power(60 * dt); if (Math.random() < .7) emit(w.x + rnd(-.7, .7), 1.5, -1.6, (H.x - w.x) * 1.5, rnd(1, 3), 1.6, SPARK, .07, .8, 0, 5); } if (near) tip('brunnen', 'Mondbrunnen: füllt deine Nachtkraft für Spiegelwelt und Echo', 5); }
+  for (const w of WELLS) { const near = Math.abs(H.x - w.x) < 1.7 && H.y < 1.5 && !N.mir; w.k = damp(w.k, near && N.p < 100 ? 1 : 0, 6, dt); w.d.material.uniforms.k.value = .5 + 1.1 * w.k; if (near && N.p < 100) { power(60 * dt); if (Math.random() < .7) emit(w.x + rnd(-.7, .7), 1.5, -1.6, (H.x - w.x) * 1.5, rnd(1, 3), 1.6, SPARK, .07, .8, 0, 5); }  }
   // Druckplatte: Spieler oder Echo
   const on = q => q && Math.abs(q.x - PLATE.x) < PLATE.w && q.y < .4, pr = (on(H) && !N.mir) || (echo && echo.on && on(echo.E)); PLATE.t = pr ? .3 : PLATE.t - dt; const open = PLATE.t > 0 ? 1 : 0; if (open && PLATE.k < .02 || !open && PLATE.k > .98) sfx('kette'); PLATE.k = damp(PLATE.k, open, open ? 9 : 14, dt); PLATE.o.position.y = -.1 * PLATE.k; PLATE.r.position.y = .175 - .1 * PLATE.k; PLATE.r.material.color.setRGB(.3 + 2.4 * PLATE.k, .8 + 2 * PLATE.k, 1.2 + .3 * PLATE.k);
   for (const b of GBAR) { if (b.plate) { b.on = PLATE.k < .55 ? 1 : 0; b.o.position.y = PLATE.k * 4.2; } else { b.o.material.emissiveIntensity = .4 + .3 * Math.sin(time * 3); b.o.visible = N.k < .5; } }
-  if (lx > 11 && lx < 16) tip('g1', 'Sieh in den Boden: Im Spiegelbild fehlt das Gitter. C bringt dich hinüber', 9); if (lx > 48 && lx < 57) tip('g2', 'Die Platte hält das Gitter nur, solange jemand darauf steht. Bleib kurz stehen, geh zum Gitter und ruf mit V dein Echo', 11); if (lx > 90 && lx < 95) tip('g3', 'Wieder ein Gitter, das im Spiegel fehlt', 5);
+  if (on(H) && !N.mir && H.g) PLATE.mem = REC.slice(-45); stepHinweis(lx, on(H));
   // Finale: Der Boden bricht hinter dir weg
   if (lx > 104 && lx < 124 && !dead) { if (!GAL.chase) { GAL.chase = 100; say('LAUF!', 'Die Galerie stürzt ein', 2); sfx('stone'); shake = .5; } GAL.chase += 5.9 * dt; for (const f of falls) if (f.z === 6 && !f.off && f.b - MX < GAL.chase) { f.t = 9; shake = Math.max(shake, .25); burst((f.a + f.b) / 2, 0, 0, 14, 0x8a80a0, { v: 5, k: .9, g: 14, s: .16 }); } } else GAL.chase = 0;
 }
