@@ -6,6 +6,8 @@ Gothic-Action-Platformer im Stil von Castlevania (NES-Look mit SNES-Effekten) â€
 
 **Live:** https://madouki.github.io/nacht/
 
+**Remastered (Early Access):** https://madd1in.github.io/nachtmahr/remastered/ â€“ das Schloss in 3D, Quellen in [`remastered/`](remastered/)
+
 ## Steuerung
 
 | Aktion | Tastatur | Xbox-Controller | Touch |
