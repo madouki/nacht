@@ -48,7 +48,7 @@ function buildHof(put) { const X = q => HX + q, rn = (s => () => (s = s * 16807 
 function hofAuf() { const w = HOF.wi; Object.assign(w, { x: HX + 10.5, hp: 4, cd: 0, an: 0, tot: 0, fr: 0, vor: 0 }); w.g.visible = true; w.g.position.set(w.x, .1, .1); for (const r of HOF.rab) Object.assign(r, { x: r.x0, y: r.y0, z: r.z0, f: 0, t: 0, d: r.i % 2 ? 1 : -1, neu: 1 }); GA.baum = 0; if (GA.feuer) GA.feuer.forEach(o => o.visible = false); if (GA.fsrc) GA.fsrc.on = 0;
   if (GA.on) { GA.on = 0; GA.a = 1.5; GA.v = GA.w = 0; GA.cam = 0; if (GA.rad) GA.rad.an = 0; for (let c = HX + 58; c < HX + 72; c++) grid[11][c] = '.'; for (let y = 0; y <= 14; y++) grid[11 - y][HX + 71] = '#'; bruecke(); } }
 const STAUBG = lin(0xb0b8cc);
-function stepHof(dt) { const q = beat();
+function stepHof(dt) { const q = beat(); if (!fading && !dead && game !== 'title' && Math.abs(H.x - LTX) < 1.3 && H.g && H.y < .1) { tip('labytor', '▲ ins Heckenlabyrinth. Wer drei goldene Rosen findet, wird belohnt', 5); if (IN.pu) { H.vx = 0; goZone(13); } }
   // Duesen: vier Schlaege Wasser, zwei Schlaege Pause
   for (const j of HOF.jets) { const t = ((q.n + q.ph + j[2]) % 6 + 6) % 6, an = t < 4, x = HX + j[0], vor = t > 5.2; j.h = damp(j.h, an ? j[1] + .15 * Math.sin(time * 7) : vor ? .7 : .12, an ? 5 : 7, dt); j.o.scale.y = Math.max(.1, j.h); j.o.visible = j.h > .16; j.src.on = .25 + .6 * Math.min(1, j.h / 4); j.src.y = Math.min(3, j.h * .7);
     if (Math.abs(x - cam.position.x) < 20 && j.h > 1 && Math.random() < dt * 30) emit(x + rnd(-.5, .5), j.h, rnd(-.4, .5), rnd(-1.6, 1.6), rnd(.5, 2.5), rnd(-1, 1), TROPF, .05, .8, 11, 1.2);
