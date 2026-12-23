@@ -3,17 +3,17 @@ import json,os,sys,subprocess,random,numpy as np
 import mido
 from scipy.signal import lfilter,fftconvolve,butter,sosfilt
 SP=os.path.dirname(os.path.abspath(__file__)); SF='/usr/share/sounds/sf2/FluidR3_GM.sf2'; SR=44100; name=sys.argv[1]; R=random.Random(7)
-META={'halle':(132,288),'sturm':(150,256),'boss':(172,256),'turm':(120,224),'mahr':(156,256)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
+META={'halle':(132,288),'sturm':(150,256),'boss':(172,256),'turm':(120,224),'mahr':(156,256),'villa':(138,192),'insel':(116,160),'uhr':(140,224)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
 # (Bus, Artikulation) -> [(GM-Programm, Transposition, Anteil, Vorlauf s)]
-LAY={('vl','sing'):[(48,0,1,.05),(40,0,.55,.02),(49,0,.5,.08)],('vl','leg'):[(48,0,1,.06)],('vl','spi'):[(45,0,.35,0),(48,0,1,.03)],
+LAY={('mb','spi'):[(12,0,1,0),(11,0,.2,0)],('sd','spi'):[(114,0,1,0)],('fl','sing'):[(73,0,1,.03)],('ak','leg'):[(21,0,1,.03)],('ak','spi'):[(21,0,1,.01),(23,0,.4,.01)],('ba','spi'):[(32,0,1,0),(35,0,.4,0)],('gi','spi'):[(24,0,1,0),(25,0,.4,0)],('fg','sing'):[(70,0,1,.02)],('kl','sing'):[(71,0,1,.02)],('th','sing'):[(78,0,.7,.03),(54,0,.6,.04),(82,0,.35,.01)],('xy','spi'):[(13,0,1,0),(12,0,.35,0)],('tb','mar'):[(58,0,1,.01),(43,0,.3,.01)],('hn','mar2'):[(60,0,1,.02)],('vl','sing'):[(48,0,1,.05),(40,0,.55,.02),(49,0,.5,.08)],('vl','leg'):[(48,0,1,.06)],('vl','spi'):[(45,0,.35,0),(48,0,1,.03)],
 ('va','leg'):[(48,0,1,.06),(41,0,.4,.02)],('va','spi'):[(45,0,.5,0),(48,0,.9,.03)],('va','sing'):[(41,0,.7,.02),(48,0,1,.05)],
 ('vc','leg'):[(48,0,1,.06),(42,0,.6,.02)],('vc','sing'):[(42,0,1,.03),(48,0,.7,.06)],('vc','spi'):[(42,0,.8,.01),(48,0,1,.03),(43,-12,.3,.01)],
 ('hn','mar'):[(60,0,1,.02),(61,0,.4,.01)],('hn','sing'):[(60,0,1,.03)],('tp','sing'):[(56,0,.9,.01),(61,0,.7,.01),(57,0,.5,.02)],
 ('ch','leg'):[(52,0,1,.08),(53,0,.4,.05)],('ch','spi'):[(52,0,1,.05)],('ch','sing'):[(52,0,1,.07),(53,0,.6,.05)],
 ('hp','spi'):[(46,0,1,0)],('ob','sing'):[(68,0,1,.02),(73,0,.45,.03)],('cb','spi'):[(6,0,1,0)],('or','leg'):[(19,0,1,.02)],('so','sing'):[(40,0,1,.03),(68 if name!='boss' else 56,0,.55,.02),(73,0,.35,.02)] if name in('halle','turm') else [(40,0,1,.02),(48,0,.7,.05),(56,0,.35,.01)],
 ('lb','mar'):[(57,0,1,.01),(58,-0,.8,.01),(61,0,.5,.01)],('ti','spi'):[(47,0,1,0)],('be','spi'):[(14,0,1,0)],('ce','spi'):[(8,0,1,0),(9,0,.25,0)],('pz','spi'):[(45,0,1,0)],('cy','spi'):[('kit',0,1,0)],('cy','swell'):[('kit',0,.8,0)],('dr','spi'):[('k16',0,1,0)],('tk','spi'):[(116,0,1,.01),(47,-12,.5,0)],('gt','spi'):[(30,0,1,.005),(29,0,.6,.005)]}
-PAN={'vl':-.42,'va':.12,'vc':.42,'hn':-.28,'tp':.3,'ch':0,'hp':-.55,'or':0,'so':-.1,'lb':.2,'ti':.12,'be':0,'ce':-.3,'pz':.35,'cy':.1,'dr':0,'tk':-.1,'gt':0,'ob':-.15,'cb':-.2}
-REV={'vl':.42,'va':.42,'vc':.34,'hn':.6,'tp':.5,'ch':.8,'hp':.55,'or':.6,'so':.42,'lb':.42,'ti':.4,'be':.8,'ce':.6,'pz':.45,'cy':.4,'dr':.16,'tk':.4,'gt':.08,'ob':.6,'cb':.3}
+PAN={'mb':-.25,'sd':.3,'fl':.1,'ak':-.15,'ba':0,'gi':.4,'fg':.25,'kl':-.25,'th':.05,'xy':-.4,'tb':.1,'vl':-.42,'va':.12,'vc':.42,'hn':-.28,'tp':.3,'ch':0,'hp':-.55,'or':0,'so':-.1,'lb':.2,'ti':.12,'be':0,'ce':-.3,'pz':.35,'cy':.1,'dr':0,'tk':-.1,'gt':0,'ob':-.15,'cb':-.2}
+REV={'mb':.25,'sd':.4,'fl':.45,'ak':.25,'ba':.1,'gi':.25,'fg':.28,'kl':.3,'th':.6,'xy':.3,'tb':.2,'vl':.42,'va':.42,'vc':.34,'hn':.6,'tp':.5,'ch':.8,'hp':.55,'or':.6,'so':.42,'lb':.42,'ti':.4,'be':.8,'ce':.6,'pz':.45,'cy':.4,'dr':.16,'tk':.4,'gt':.08,'ob':.6,'cb':.3}
 def kw(x): # grobe Gehoerbewertung: Hochpass 90 Hz plus Praesenzanhebung
     s=butter(2,90,'high',fs=SR,output='sos'); return sosfilt(s,x,axis=0)
 def rms(x): return float(np.sqrt((x.astype(np.float64)**2).mean())+1e-12)
@@ -53,13 +53,13 @@ def halle():
 def main():
     if name in('halle','sturm','boss','turm'):
         import werk; ev,_=werk.bau(name); tgt,rest=werk.ziel(name),None
-    elif name in('turm','mahr'):
-        import importlib; Q=importlib.import_module({'turm':'turm','mahr':'mahr_mus'}[name]); ev,tgt,rest=Q.EVENTS,Q.TARGET,None
+    elif name in('turm','mahr','villa','insel','uhr'):
+        import importlib; Q=importlib.import_module({'turm':'turm','mahr':'mahr_mus','villa':'villa_mus','insel':'insel_mus','uhr':'uhr_mus'}[name]); ev,tgt,rest=Q.EVENTS,Q.TARGET,None
     else:
         J=json.load(open(f'{SP}/{name}_ev.json')); ev=[tuple(e) for e in J['ev']]; tgt=J['rms']; N=int(round(LEN*SR)); rest=np.fromfile(f'{SP}/{name}_rest.f32','<f4').reshape(-1,2)
         tgt.update({'ti':tgt['vc']*.9,'be':tgt['ch']*.25,'cy':tgt['vl']*.5})
     N=int(round(LEN*SR)); dry=np.zeros((int((LEN+TAIL)*SR),2),np.float64); wet=dry.copy()
-    BIAS={'halle':{},'sturm':{},'boss':{},'turm':{},'mahr':{}}[name]
+    BIAS={'halle':{},'sturm':{},'boss':{},'turm':{},'mahr':{},'villa':{},'insel':{},'uhr':{}}[name]
     for b in sorted({e[0] for e in ev}):
         st=np.zeros_like(dry)
         arts=sorted({e[1] for e in ev if e[0]==b})
