@@ -3,7 +3,7 @@ import json,os,sys,subprocess,random,numpy as np
 import mido
 from scipy.signal import lfilter,fftconvolve,butter,sosfilt
 SP=os.path.dirname(os.path.abspath(__file__)); SF='/usr/share/sounds/sf2/FluidR3_GM.sf2'; SR=44100; name=sys.argv[1]; R=random.Random(7)
-META={'halle':(132,288),'sturm':(150,256),'boss':(172,256),'turm':(120,224),'mahr':(156,256),'villa':(138,192),'insel':(116,160),'uhr':(140,224),'gasse':(156,192)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
+META={'halle':(132,288),'sturm':(150,256),'boss':(172,256),'turm':(120,224),'mahr':(156,256),'villa':(138,192),'insel':(116,160),'uhr':(140,224),'gasse':(156,192),'sonne':(80,96)}; bpm,beats=META[name]; LEN=beats*60/bpm; TAIL=5
 # (Bus, Artikulation) -> [(GM-Programm, Transposition, Anteil, Vorlauf s)]
 LAY={('mb','spi'):[(12,0,1,0),(11,0,.2,0)],('sd','spi'):[(114,0,1,0)],('fl','sing'):[(73,0,1,.03)],('ak','leg'):[(21,0,1,.03)],('ak','spi'):[(21,0,1,.01),(23,0,.4,.01)],('ba','spi'):[(32,0,1,0),(35,0,.4,0)],('gi','spi'):[(24,0,1,0),(25,0,.4,0)],('fg','sing'):[(70,0,1,.02)],('kl','sing'):[(71,0,1,.02)],('th','sing'):[(78,0,.7,.03),(54,0,.6,.04),(82,0,.35,.01)],('xy','spi'):[(13,0,1,0),(12,0,.35,0)],('tb','mar'):[(58,0,1,.01),(43,0,.3,.01)],('hn','mar2'):[(60,0,1,.02)],('vl','sing'):[(48,0,1,.05),(40,0,.55,.02),(49,0,.5,.08)],('vl','leg'):[(48,0,1,.06)],('vl','spi'):[(45,0,.35,0),(48,0,1,.03)],
 ('va','leg'):[(48,0,1,.06),(41,0,.4,.02)],('va','spi'):[(45,0,.5,0),(48,0,.9,.03)],('va','sing'):[(41,0,.7,.02),(48,0,1,.05)],
@@ -53,13 +53,13 @@ def halle():
 def main():
     if name in('halle','sturm','boss','turm'):
         import werk; ev,_=werk.bau(name); tgt,rest=werk.ziel(name),None
-    elif name in('turm','mahr','villa','insel','uhr','gasse'):
-        import importlib; Q=importlib.import_module({'turm':'turm','mahr':'mahr_mus','villa':'villa_mus','insel':'insel_mus','uhr':'uhr_mus','gasse':'gasse_mus'}[name]); ev,tgt,rest=Q.EVENTS,Q.TARGET,None
+    elif name in('turm','mahr','villa','insel','uhr','gasse','sonne'):
+        import importlib; Q=importlib.import_module({'turm':'turm','mahr':'mahr_mus','villa':'villa_mus','insel':'insel_mus','uhr':'uhr_mus','gasse':'gasse_mus','sonne':'sonne_mus'}[name]); ev,tgt,rest=Q.EVENTS,Q.TARGET,None
     else:
         J=json.load(open(f'{SP}/{name}_ev.json')); ev=[tuple(e) for e in J['ev']]; tgt=J['rms']; N=int(round(LEN*SR)); rest=np.fromfile(f'{SP}/{name}_rest.f32','<f4').reshape(-1,2)
         tgt.update({'ti':tgt['vc']*.9,'be':tgt['ch']*.25,'cy':tgt['vl']*.5})
     N=int(round(LEN*SR)); dry=np.zeros((int((LEN+TAIL)*SR),2),np.float64); wet=dry.copy()
-    BIAS={'halle':{},'sturm':{},'boss':{},'turm':{},'mahr':{},'villa':{},'insel':{},'uhr':{},'gasse':{}}[name]
+    BIAS={'halle':{},'sturm':{},'boss':{},'turm':{},'mahr':{},'villa':{},'insel':{},'uhr':{},'gasse':{},'sonne':{}}[name]
     for b in sorted({e[0] for e in ev}):
         st=np.zeros_like(dry)
         arts=sorted({e[1] for e in ev if e[0]==b})
