@@ -37,7 +37,7 @@ comp.addPass(final);
 // Zwei Betriebsarten: Leistung (60 Bilder/s) senkt zuerst die Aufloesung, Qualitaet (30 Bilder/s) haelt sie so hoch wie moeglich
 const LVS = [[[400, 0, 0, 0, 1, 0, 0], [540, 0, 0, 0, 2, 1, 0], [700, 0, 1, 0, 3, 1, 0], [860, 1, 1, 0, 4, 1, 1], [1080, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]], [[640, 0, 0, 0, 1, 1, 0], [860, 0, 1, 0, 3, 1, 0], [1080, 0, 1, 0, 4, 1, 1], [1080, 1, 1, 0, 6, 1, 1], [1440, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]]]; if (SPARM) for (const L of LVS) { L.length = 5; for (const l of L) l[3] = 0; } let MODE = 0, LV = LVS[0];
 // Nach einem Aussetzer bleibt das Spiel unter der Stufe, in der es passiert ist
-const QMAX = Math.min(LV.length - 1, XBOX ? 3 : 9, STURZ.n ? Math.max(0, (STURZ.q ?? 2) - 1) : 9), TEILER = STURZ.n > 1 ? 2 : 1, VERSION = 87;
+const QMAX = Math.min(LV.length - 1, XBOX ? 4 : 9, STURZ.n ? Math.max(0, (STURZ.q ?? 2) - 1) : 9), TEILER = STURZ.n > 1 ? 2 : 1, VERSION = 88;
 R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (window.HALT && !window.FTEST || FEHL.an) return; STURZ.merk(quality, (document.body.classList.contains('bereit') ? (game === 'title' ? 'Titelbild' : (ZO[zone] || { n: 'Bereich ' + zone }).n) : $('lade').querySelector('span').textContent) + `, Stufe ${quality + 1}`); FEHL('', 1); });
 const GPU = (() => { try { const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (_) { return ''; } })(), SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i.test(GPU);
 let quality = SOFT ? 0 : SPARM ? Math.min(1, QMAX) : /UHD|HD Graphics|Intel\(R\) Graphics|Mali|PowerVR|Adreno \(TM\) [3-6]|VideoCore|GMA/i.test(GPU) ? 1 : matchMedia('(pointer:coarse)').matches ? 2 : 4;
@@ -75,7 +75,7 @@ async function unpack() {
     g.setIndex(new T.BufferAttribute(new (h.b === 2 ? Uint16Array : Uint32Array)(buf, o0 + h.I, h.i), 1)); g.computeBoundingSphere(); PK[k] = g;
   }
   await Promise.all([...document.querySelectorAll('script[data-tex]')].map(async s => {
-    const url = URL.createObjectURL(new Blob([bytes(s.id)], { type: 'image/webp' })), im = new Image(); im.src = url; await im.decode(); s.remove(); let bi = im; if (SPARM) { bi = document.createElement('canvas'); bi.width = im.width >> TEILER; bi.height = im.height >> TEILER; const c = bi.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, bi.width, bi.height); URL.revokeObjectURL(url); }
+    const url = URL.createObjectURL(new Blob([bytes(s.id)], { type: 'image/webp' })), im = new Image(); im.src = url; await im.decode(); s.remove(); let bi = im; if (SPARM && !(XBOX && !STURZ.n)) { bi = document.createElement('canvas'); bi.width = im.width >> TEILER; bi.height = im.height >> TEILER; const c = bi.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, bi.width, bi.height); URL.revokeObjectURL(url); }
     const t = new T.Texture(bi); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (s.id.endsWith('_c') || s.id.startsWith('glass')) t.encoding = T.sRGBEncoding; t.needsUpdate = true; TX[s.id] = t; }));
 }
 // ---------------- Kruemmung fuer den Glasturm (siehe 16_turm.js) ----------------
