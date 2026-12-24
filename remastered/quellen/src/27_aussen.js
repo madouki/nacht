@@ -15,7 +15,7 @@ function posUV(g, s) { const p = g.attributes.position, n = g.attributes.normal,
 // Spielbarer Fels: aussen zerklueftet, oben begehbar glatt
 function fels(x0, x1, y0, y1, z0 = -3.4, z1 = 1.9, glatt = 1) { const w = x1 - x0, h = y1 - y0, d = z1 - z0, g = new T.BoxGeometry(w, h, d, Math.ceil(w * 1.6), Math.max(2, Math.ceil(h * 1.4)), 6), p = g.attributes.position; g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = fbn(x * .55, y * .55, z * .55) - .5, m = fbn(x * 1.7 + 9, y * 1.7, z * 1.7) - .5, ob = glatt && y > y1 - .01; const rx = x < x0 + .01 ? -1 : x > x1 - .01 ? 1 : 0; p.setXYZ(i, x + rx * (n * .5 + m * .2 - .08) + (ob ? 0 : m * .15), ob ? y - .02 - Math.max(0, m) * .16 : y + (y < y0 + .01 && !glatt ? (n * 3.2 - .4) : m * .4), z + (z > z1 - .01 ? n * 1.1 + m * .5 - (ob ? .05 : .25) : z < z0 + .01 ? n : 0)); } g.computeVertexNormals(); return posUV(g, .26); }
 // ---------------- Bau ----------------
-function buildAussen() { buildGarten(); buildGrotte(); }
+async function buildAussen() { buildGarten(); await takt(); buildGrotte(); }
 function buildGarten() { GRUEN.teil = 1; GRUEN.wy = -2.5;
   // Mondlicht: Mauerwerk und Stein kuehler als in der Halle
   M.hofwand = M.wall.clone(); M.hofwand.color = lin(0x7078a0); M.hofstein = M.trim.clone(); M.hofstein.color = lin(0x9098b8);

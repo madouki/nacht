@@ -2,6 +2,8 @@
 const T = THREE, $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 const damp = (a, b, r, dt) => lerp(a, b, 1 - Math.exp(-r * dt)), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, rnd = (a, b) => a + Math.random() * (b - a);
 T.Object3D.prototype.removeFromParent = function () { if (this.parent) this.parent.remove(this); return this; };
+// Bogenlaengen gewundener Rohre: 48 Stuetzstellen reichen, spart beim Aufbau spuerbar Zeit
+{ const g = T.Curve.prototype.getLengths; T.Curve.prototype.getLengths = function (d) { return g.call(this, d === undefined && this.arcLengthDivisions === 200 ? 48 : d); }; }
 const lin = h => new T.Color(h).convertSRGBToLinear();
 // ---------------- Renderer: alles in HDR, Tonwert und Farbstimmung erst ganz am Ende ----------------
 const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -30,13 +32,15 @@ comp.addPass(final);
 const LVS = [[[400, 0, 0, 0, 1, 0, 0], [540, 0, 0, 0, 2, 1, 0], [700, 0, 1, 0, 3, 1, 0], [860, 1, 1, 0, 4, 1, 1], [1080, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]], [[640, 0, 0, 0, 1, 1, 0], [860, 0, 1, 0, 3, 1, 0], [1080, 0, 1, 0, 4, 1, 1], [1080, 1, 1, 0, 6, 1, 1], [1440, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]]]; let MODE = 0, LV = LVS[0];
 const GPU = (() => { try { const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (_) { return ''; } })(), SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i.test(GPU);
 let quality = SOFT ? 0 : /UHD|HD Graphics|Intel\(R\) Graphics|Mali|PowerVR|Adreno \(TM\) [3-6]|VideoCore|GMA/i.test(GPU) ? 1 : matchMedia('(pointer:coarse)').matches ? 2 : 4;
-const U = { mir: { value: mirror.texture }, res: { value: new T.Vector2(1, 1) }, mk: { value: 1 }, t: { value: 0 } }, low = []; // low: Zusatzebenen, die nur in hohen Stufen gezeichnet werden
+const U = { mir: { value: mirror.texture }, res: { value: new T.Vector2(1, 1) }, mk: { value: 1 }, t: { value: 0 } }, low = [], zier = []; // zier: feiner Zierrat, faellt nur in den beiden untersten Leistungsstufen weg
+// // low: Zusatzebenen, die nur in hohen Stufen gezeichnet werden
 let dyn = 1, dist = 17.2, env = null, sizedFor = -1; const TOUCH = matchMedia('(pointer:coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
 // Spielfeld: am Handy bleiben links und rechts (hochkant unten) Streifen fuer die Tasten frei, damit nichts verdeckt wird
 function feld() { const W = innerWidth, H = innerHeight, tasten = TOUCH && !document.body.classList.contains('titel') && document.body.classList.contains('bereit') && !document.body.classList.contains('pad'); if (!tasten) return [0, 0, W, H]; if (W > H) { const g = Math.round(Math.max(118, Math.min(200, W * .168))), gl = Math.round(Math.max(150, Math.min(250, W * .215))); return [gl, 0, W - g - gl, H, g]; } return [0, 0, W, Math.round(H * .58)]; }
+function lichtStufe(q) { const L = LV[q]; pool.forEach((o, i) => o.l.visible = i < L[4]); S.environment = L[5] ? env : null; if (moon) moon.castShadow = !!L[2]; }
 function size() {
   const [fx, fy, w, h, fr = 0] = feld(), st = document.body.style, L = LV[quality], p = Math.min(devicePixelRatio || 1, quality === 5 || MODE ? 2 : 1.5, L[0] / h) * dyn; R.setPixelRatio(p); R.setSize(w, h); R.domElement.style.marginLeft = fx + 'px'; st.setProperty('--fx', fx + 'px'); st.setProperty('--fr', fr + 'px'); st.setProperty('--fw', w + 'px'); st.setProperty('--fh', h + 'px');
-  if (sizedFor !== quality) { sizedFor = quality; comp.reset(L[3] && GL2 ? new T.WebGLMultisampleRenderTarget(4, 4, RT) : new T.WebGLRenderTarget(4, 4, RT)); pool.forEach((q, i) => { q.l.visible = i < L[4]; if (i >= L[4]) q.src = null; }); S.environment = L[5] ? env : null; for (const o of low) o.visible = !!L[6]; for (const [o, n] of fein) o.count = L[6] ? n : 0; }
+  if (sizedFor !== quality) { sizedFor = quality; comp.reset(L[3] && GL2 ? new T.WebGLMultisampleRenderTarget(4, 4, RT) : new T.WebGLRenderTarget(4, 4, RT)); lichtStufe(quality); pool.forEach((q, i) => { if (i >= L[4]) q.src = null; }); for (const o of low) o.visible = !!L[6]; for (const [o, n] of fein) o.count = L[6] ? n : 0; for (const [o, z] of zier) { const aus = !MODE && quality < 2; if (!!o.userData.off !== aus) { o.userData.off = aus; o.visible = !aus && zone === z; } } }
   comp.setPixelRatio(p); comp.setSize(w, h); const W = Math.floor(w * p), H = Math.floor(h * p); if (quality < 3) bloom.setSize(W >> 1, H >> 1);
   U.res.value.set(W, H); U.mk.value = L[1]; mirror.setSize(L[1] ? W >> 1 : 4, L[1] ? H >> 1 : 4);
   cam.aspect = w / h; cam.updateProjectionMatrix(); dist = 17.2 * Math.max(1, 7.8 / (8.4 * cam.aspect));
@@ -47,7 +51,7 @@ addEventListener('resize', size);
   e.add(new T.Mesh(new T.SphereGeometry(20, 16, 12), m(0x2a1c30, .5))); b(6, 9, -8, 5, -7, 0x5878ff, 3); b(6, 9, 7, 6, -8, 0x6a80ff, 2.4); b(3, 3, -7, 1, 8, 0xff9a40, 9); b(2, 2, 8, 0, 7, 0xffa050, 9); b(14, 6, 0, -9, 0, 0x5a1a10, .8); b(3, 3, 1, 10, 3, 0xffb060, 4);
   const p = new T.PMREMGenerator(R); env = p.fromScene(e, .04).texture; }
 // ---------------- Paket auspacken ----------------
-const bytes = id => Uint8Array.from(atob($(id).textContent.trim()), c => c.charCodeAt(0));
+const bytes = id => { const s = $(id).textContent.trim(); if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), n = b.length, a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = b.charCodeAt(i); return a; };
 const PK = {}, TX = {}; let BONES;
 async function unpack() {
   const buf = await new Response(new Blob([bytes('assets')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o0 = 4 + n;
