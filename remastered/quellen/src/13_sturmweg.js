@@ -94,7 +94,7 @@ function buildSky() {
    float tw=2.6*exp(-r*.85)+t*.055*exp(-r*.35);vec2 e=vec2(cos(an+tw),sin(an+tw))*r;vec2 p=e*vec2(1.,1.35)+vec2(x*.012,3.);float arm=.5+.5*sin(an*2.+tw*2.2-log(r+.12)*3.4);
    float w=fb(vec3(p*.9+vec2(t*.05,0.),t*.05)),c=fb(vec3(p*vec2(1.2,1.7)+w*1.6+vec2(t*.10,t*.02),t*.06)),c2=fb(vec3(p*vec2(2.7,3.7)+c*2.2+vec2(t*.2,0.),t*.09));
    float d=c*.62+c2*.32+arm*.13*smoothstep(.2,.9,r),cl=smoothstep(.34,.66,d)*smoothstep(.12,.50,r+.30*c2);
-   float disc=smoothstep(.215,.203,r);vec3 moon=vec3(1.02,1.05,1.18)*(.62+.42*ns(vec3(m*13.,2.)))*disc;
+   float disc=smoothstep(.215,.203,r);vec3 moon=vec3(0.);if(disc>0.){vec2 mr=mat2(.8,.6,-.6,.8)*m,mq=mr+(vec2(ns(vec3(mr*22.,3.)),ns(vec3(mr*22.,9.)))-.5)*.10;float mf=fb(vec3(mq*15.,2.));moon=vec3(1.02,1.05,1.16)*(.60-.34*smoothstep(.34,.66,mf)+.10*fb(vec3(mr*46.,5.))+.14*smoothstep(.12,.20,r))*disc;}
    vec3 sky=mix(vec3(.040,.060,.14),vec3(.010,.014,.050),v.y);
    // Oberkanten im Mondlicht, Unterseiten fast schwarz, silberner Saum zum Mond hin
    float rim=smoothstep(.30,.52,d)*smoothstep(.72,.50,d),near=exp(-r*1.05);vec3 dark=vec3(.012,.015,.040),lit=mix(dark,vec3(.17,.21,.39),smoothstep(.40,.80,c2)*(.35+1.1*near))+vec3(.50,.60,.95)*rim*near*.62;
