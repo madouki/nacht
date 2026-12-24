@@ -9,7 +9,7 @@ T.Object3D.prototype.removeFromParent = function () { if (this.parent) this.pare
 const lin = h => new T.Color(h).convertSRGBToLinear();
 // ---------------- Renderer: alles in HDR, Tonwert und Farbstimmung erst ganz am Ende ----------------
 // Xbox-Browser und alles, was beim ersten Versuch am Speicher gescheitert ist: halb so grosse gemalte Texturen, keine Mehrfachabtastung, hoechstens 1440 Zeilen
-const XBOX = /Xbox/i.test(navigator.userAgent), SPARM = XBOX || STURZ.n > 0 || (() => { try { return +sessionStorage.getItem('nm-spar') > 0; } catch (_) { return false; } })();
+const XBOX = !!XBOXART, SPARM = XBOX || STURZ.n > 0 || (() => { try { return +sessionStorage.getItem('nm-spar') > 0; } catch (_) { return false; } })();
 const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', ...GLP });
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.NoToneMapping; document.body.prepend(R.domElement);
 const GL2 = R.capabilities.isWebGL2; if (GL2) { R.getContext().getExtension('EXT_color_buffer_float'); R.getContext().getExtension('EXT_color_buffer_half_float'); }
@@ -37,13 +37,13 @@ comp.addPass(final);
 // Zwei Betriebsarten: Leistung (60 Bilder/s) senkt zuerst die Aufloesung, Qualitaet (30 Bilder/s) haelt sie so hoch wie moeglich
 const LVS = [[[400, 0, 0, 0, 1, 0, 0], [540, 0, 0, 0, 2, 1, 0], [700, 0, 1, 0, 3, 1, 0], [860, 1, 1, 0, 4, 1, 1], [1080, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]], [[640, 0, 0, 0, 1, 1, 0], [860, 0, 1, 0, 3, 1, 0], [1080, 0, 1, 0, 4, 1, 1], [1080, 1, 1, 0, 6, 1, 1], [1440, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]]]; if (SPARM) for (const L of LVS) { L.length = 5; for (const l of L) l[3] = 0; } let MODE = 0, LV = LVS[0];
 // Nach einem Aussetzer bleibt das Spiel unter der Stufe, in der es passiert ist
-const QMAX = Math.min(LV.length - 1, XBOX ? 3 : 9, STURZ.n ? Math.max(0, (STURZ.q ?? 2) - 1) : 9), TEILER = STURZ.n > 1 ? 2 : 1, VERSION = 84;
+const QMAX = Math.min(LV.length - 1, XBOX ? 3 : 9, STURZ.n ? Math.max(0, (STURZ.q ?? 2) - 1) : 9), TEILER = STURZ.n > 1 ? 2 : 1, VERSION = 85;
 R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (window.HALT && !window.FTEST || FEHL.an) return; STURZ.merk(quality, (document.body.classList.contains('bereit') ? (game === 'title' ? 'Titelbild' : (ZO[zone] || { n: 'Bereich ' + zone }).n) : $('lade').querySelector('span').textContent) + `, Stufe ${quality + 1}`); FEHL('', 1); });
 const GPU = (() => { try { const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (_) { return ''; } })(), SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i.test(GPU);
 let quality = SOFT ? 0 : SPARM ? Math.min(1, QMAX) : /UHD|HD Graphics|Intel\(R\) Graphics|Mali|PowerVR|Adreno \(TM\) [3-6]|VideoCore|GMA/i.test(GPU) ? 1 : matchMedia('(pointer:coarse)').matches ? 2 : 4;
 const U = { mir: { value: mirror.texture }, res: { value: new T.Vector2(1, 1) }, mk: { value: 1 }, t: { value: 0 } }, low = [], zier = []; // zier: feiner Zierrat, faellt nur in den beiden untersten Leistungsstufen weg
 // // low: Zusatzebenen, die nur in hohen Stufen gezeichnet werden
-let dyn = 1, dist = 17.2, env = null, sizedFor = -1; const TOUCH = !XBOX && matchMedia('(pointer:coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
+let dyn = 1, dist = 17.2, env = null, sizedFor = -1; const TWAHL = (() => { try { return localStorage.getItem('nm-touch'); } catch (_) { return null; } })(), TOUCH = TWAHL === '1' || TWAHL !== '0' && !XBOX && matchMedia('(pointer:coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
 // Spielfeld: am Handy bleiben links und rechts (hochkant unten) Streifen fuer die Tasten frei, damit nichts verdeckt wird
 function feld() { const W = innerWidth, H = innerHeight, tasten = TOUCH && !document.body.classList.contains('titel') && document.body.classList.contains('bereit') && !document.body.classList.contains('pad'); if (!tasten) return [0, 0, W, H]; if (W > H) { const g = Math.round(Math.max(118, Math.min(200, W * .168))), gl = Math.round(Math.max(150, Math.min(250, W * .215))); return [gl, 0, W - g - gl, H, g]; } return [0, 0, W, Math.round(H * .58)]; }
 function stufeObjekte() { const L = LV[quality]; for (const o of low) o.visible = !!L[6]; for (const [o, n] of fein) o.count = L[6] ? n : 0; for (const [o, z] of zier) { const aus = !MODE && quality < 2; if (!!o.userData.off !== aus) { o.userData.off = aus; o.visible = !aus && zone === z; } } }
