@@ -6,6 +6,8 @@ T.Object3D.prototype.removeFromParent = function () { if (this.parent) this.pare
 { const g = T.Curve.prototype.getLengths; T.Curve.prototype.getLengths = function (d) { return g.call(this, d === undefined && this.arcLengthDivisions === 200 ? 48 : d); }; }
 const lin = h => new T.Color(h).convertSRGBToLinear();
 // ---------------- Renderer: alles in HDR, Tonwert und Farbstimmung erst ganz am Ende ----------------
+// Xbox-Browser und alles, was beim ersten Versuch am Speicher gescheitert ist: halb so grosse gemalte Texturen, keine Mehrfachabtastung, hoechstens 1440 Zeilen
+const XBOX = /Xbox/i.test(navigator.userAgent), SPARM = XBOX || (() => { try { return +sessionStorage.getItem('nm-spar') > 0; } catch (_) { return false; } })();
 const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.NoToneMapping; document.body.prepend(R.domElement);
 const GL2 = R.capabilities.isWebGL2; if (GL2) { R.getContext().getExtension('EXT_color_buffer_float'); R.getContext().getExtension('EXT_color_buffer_half_float'); }
@@ -29,7 +31,8 @@ const final = new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { val
 comp.addPass(final);
 // Sechs Stufen: Zeilen im Bild, Bodenspiegel, Schatten, Kantenglaettung, Kerzenlichter, Metallspiegelung, volle Lichtbahnen
 // Zwei Betriebsarten: Leistung (60 Bilder/s) senkt zuerst die Aufloesung, Qualitaet (30 Bilder/s) haelt sie so hoch wie moeglich
-const LVS = [[[400, 0, 0, 0, 1, 0, 0], [540, 0, 0, 0, 2, 1, 0], [700, 0, 1, 0, 3, 1, 0], [860, 1, 1, 0, 4, 1, 1], [1080, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]], [[640, 0, 0, 0, 1, 1, 0], [860, 0, 1, 0, 3, 1, 0], [1080, 0, 1, 0, 4, 1, 1], [1080, 1, 1, 0, 6, 1, 1], [1440, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]]]; let MODE = 0, LV = LVS[0];
+const LVS = [[[400, 0, 0, 0, 1, 0, 0], [540, 0, 0, 0, 2, 1, 0], [700, 0, 1, 0, 3, 1, 0], [860, 1, 1, 0, 4, 1, 1], [1080, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]], [[640, 0, 0, 0, 1, 1, 0], [860, 0, 1, 0, 3, 1, 0], [1080, 0, 1, 0, 4, 1, 1], [1080, 1, 1, 0, 6, 1, 1], [1440, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]]]; if (SPARM) for (const L of LVS) { L.length = 5; for (const l of L) l[3] = 0; } let MODE = 0, LV = LVS[0]; const QMAX = LV.length - 1;
+R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); FEHL('Der Grafikspeicher war voll (WebGL-Kontext verloren)', 1); });
 const GPU = (() => { try { const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (_) { return ''; } })(), SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i.test(GPU);
 let quality = SOFT ? 0 : /UHD|HD Graphics|Intel\(R\) Graphics|Mali|PowerVR|Adreno \(TM\) [3-6]|VideoCore|GMA/i.test(GPU) ? 1 : matchMedia('(pointer:coarse)').matches ? 2 : 4;
 const U = { mir: { value: mirror.texture }, res: { value: new T.Vector2(1, 1) }, mk: { value: 1 }, t: { value: 0 } }, low = [], zier = []; // zier: feiner Zierrat, faellt nur in den beiden untersten Leistungsstufen weg
@@ -53,8 +56,15 @@ addEventListener('resize', size);
 // ---------------- Paket auspacken ----------------
 const bytes = id => { const s = $(id).textContent.trim(); if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), n = b.length, a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = b.charCodeAt(i); return a; };
 const PK = {}, TX = {}; let BONES;
+// Ersatz fuer Browser ohne DecompressionStream: gzip (RFC 1951) in reinem JavaScript
+function entpacken(a) { let p = 10, bb = 0, bn = 0, o = 0; const F1 = a[3]; if (F1 & 4) p += 2 + a[p] + (a[p + 1] << 8); if (F1 & 8) while (a[p++]); if (F1 & 16) while (a[p++]); if (F1 & 2) p += 2; const e = a.length, out = new Uint8Array(a[e - 4] | a[e - 3] << 8 | a[e - 2] << 16 | a[e - 1] << 24 >>> 0);
+  const bits = n => { while (bn < n) { bb |= a[p++] << bn; bn += 8; } const v = bb & (1 << n) - 1; bb >>>= n; bn -= n; return v; };
+  const baum = L => { const C = new Uint16Array(16), O = new Uint16Array(16), Y = new Uint16Array(L.length); for (const l of L) C[l]++; C[0] = 0; for (let i = 1; i < 16; i++) O[i] = O[i - 1] + C[i - 1]; L.forEach((l, i) => { if (l) Y[O[l]++] = i; }); return { C, Y }; }, lies = t => { let c = 0, f = 0, x = 0; for (let l = 1; l < 16; l++) { if (!bn) { bb = a[p++]; bn = 8; } c |= bb & 1; bb >>>= 1; bn--; const n = t.C[l]; if (c - n < f) return t.Y[x + c - f]; x += n; f = f + n << 1; c <<= 1; } throw new Error('Paket beschädigt'); };
+  const LB1 = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], D1 = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], DX = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13], OR = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  for (let end = 0; !end;) { end = bits(1); const art = bits(2); if (!art) { bb = bn = 0; const n = a[p] | a[p + 1] << 8; p += 4; out.set(a.subarray(p, p + n), o); p += n; o += n; continue; } let t, d; if (art === 1) { t = baum([...Array(288)].map((_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); d = baum(Array(30).fill(5)); } else { const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = Array(19).fill(0); for (let i = 0; i < nc; i++) cl[OR[i]] = bits(3); const h = baum(cl), L = []; while (L.length < nl + nd) { const s = lies(h); if (s < 16) L.push(s); else { const v = s === 16 ? L[L.length - 1] : 0; let r = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7); while (r--) L.push(v); } } t = baum(L.slice(0, nl)); d = baum(L.slice(nl)); }
+    for (;;) { const s = lies(t); if (s < 256) out[o++] = s; else if (s === 256) break; else { let n = LB1[s - 257] + bits(LX[s - 257]); const q = lies(d), w = D1[q] + bits(DX[q]); while (n--) { out[o] = out[o - w]; o++; } } } } return out.buffer; }
 async function unpack() {
-  const buf = await new Response(new Blob([bytes('assets')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o0 = 4 + n;
+  const roh = bytes('assets'); $('assets').remove(); const buf = window.DecompressionStream ? await new Response(new Blob([roh]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : entpacken(roh), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o0 = 4 + n;
   for (const k in H) {
     const h = H[k], g = new T.BufferGeometry(), P = new Uint16Array(buf, o0 + h.P, h.n * 4), p = new Float32Array(h.n * 3);
     for (let i = 0; i < h.n; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = P[i * 4 + j] * h.sc + h.lo[j];
@@ -65,7 +75,7 @@ async function unpack() {
     g.setIndex(new T.BufferAttribute(new (h.b === 2 ? Uint16Array : Uint32Array)(buf, o0 + h.I, h.i), 1)); g.computeBoundingSphere(); PK[k] = g;
   }
   await Promise.all([...document.querySelectorAll('script[data-tex]')].map(async s => {
-    const url = URL.createObjectURL(new Blob([bytes(s.id)], { type: 'image/webp' })), im = new Image(); im.src = url; await im.decode();
+    const url = URL.createObjectURL(new Blob([bytes(s.id)], { type: 'image/webp' })), im = new Image(); im.src = url; await im.decode(); s.remove();
     const t = new T.Texture(im); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (s.id.endsWith('_c') || s.id.startsWith('glass')) t.encoding = T.sRGBEncoding; t.needsUpdate = true; TX[s.id] = t; }));
 }
 // ---------------- Kruemmung fuer den Glasturm (siehe 16_turm.js) ----------------
