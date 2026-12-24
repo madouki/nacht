@@ -21,6 +21,8 @@ const base = new T.WebGLRenderTarget(4, 4, RT);
 const comp = new T.EffectComposer(R, base); comp.addPass(new T.RenderPass(S, cam));
 const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .62, .75, .92);
 for (const t of [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) t.texture.type = T.HalfFloatType;
+// Ein einziges ungueltiges Pixel (NaN) wuerde beim Weichzeichnen das ganze Bild schwarz faerben. Deshalb wird vorher gefiltert
+{ const m = bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = min(max(texture2D( tDiffuse, vUv ), 0.), 40.); texel = vec4(texel.r > 0. ? texel.r : 0., texel.g > 0. ? texel.g : 0., texel.b > 0. ? texel.b : 0., 1.);'); m.needsUpdate = true; }
 comp.addPass(bloom);
 const final = new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, hurt: { value: 0 }, flip: { value: 0 }, dk: { value: 0 }, sun: { value: 0 } },
   vertexShader: 'varying vec2 vv;void main(){vv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -28,7 +30,7 @@ const final = new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { val
   vec3 aces(vec3 x){x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x;vec3 a=x*(x+.0245786)-.000090537,b=x*(.983729*x+.4329510)+.238081;x=a/b;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.);}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 v=vv;float cs=cos(flip*3.14159);vec2 w0=v;float out_=0.;if(flip>.001){float s=abs(cs)<.02?.02:cs;v.y=.5+(v.y-.5)/s;float wv=sin(flip*3.14159);v.x+=sin(v.y*22.+t*9.)*.012*wv;v.y+=sin(v.x*16.+t*7.)*.012*wv+(flip>.99?sin(v.x*9.+t*1.4)*.0012:0.);out_=step(1.,v.y)+step(v.y,0.);}vec2 q=v-.5;float r=dot(q,q);vec3 c;c.r=texture2D(tDiffuse,v-q*r*.006).r;c.g=texture2D(tDiffuse,v).g;c.b=texture2D(tDiffuse,v+q*r*.006).b;
-   c*=1.55*(1.-smoothstep(.12,.62,r)*.72);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c*vec3(.90,.95,1.16),c*vec3(1.07,1.,.90),smoothstep(.02,.45,l));c=mix(vec3(l),c,1.12);c*=mix(vec3(1.),vec3(.70,.80,1.0),dk);c=mix(c,c*vec3(1.22,1.04,.80)+vec3(.05,.022,.0)*(1.-v.y),sun);if(flip>0.){vec3 m=mix(vec3(l),c.bgr,.55)*vec3(.55,1.0,1.75)+vec3(.0,.012,.04);c=mix(c,m,flip);c=mix(c,vec3(.02,.09,.25)*(1.-abs(w0.y-.5)),min(out_,1.));}
+   c=min(max(c,0.),60.);c=vec3(c.r>0.?c.r:0.,c.g>0.?c.g:0.,c.b>0.?c.b:0.);c*=1.55*(1.-smoothstep(.12,.62,r)*.72);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c*vec3(.90,.95,1.16),c*vec3(1.07,1.,.90),smoothstep(.02,.45,l));c=mix(vec3(l),c,1.12);c*=mix(vec3(1.),vec3(.70,.80,1.0),dk);c=mix(c,c*vec3(1.22,1.04,.80)+vec3(.05,.022,.0)*(1.-v.y),sun);if(flip>0.){vec3 m=mix(vec3(l),c.bgr,.55)*vec3(.55,1.0,1.75)+vec3(.0,.012,.04);c=mix(c,m,flip);c=mix(c,vec3(.02,.09,.25)*(1.-abs(w0.y-.5)),min(out_,1.));}
    c=aces(c);c=pow(c,vec3(1./2.2));c+=(h(v*917.+fract(t))-.5)*.018;gl_FragColor=vec4(mix(c,vec3(c.r,c.g*.4,c.b*.4),hurt*.5),1.);}` });
 comp.addPass(final);
 // Sechs Stufen: Zeilen im Bild, Bodenspiegel, Schatten, Kantenglaettung, Kerzenlichter, Metallspiegelung, volle Lichtbahnen
@@ -41,7 +43,7 @@ const GPU = (() => { try { const g = R.getContext(), e = g.getExtension('WEBGL_d
 let quality = SOFT ? 0 : SPARM ? Math.min(1, QMAX) : /UHD|HD Graphics|Intel\(R\) Graphics|Mali|PowerVR|Adreno \(TM\) [3-6]|VideoCore|GMA/i.test(GPU) ? 1 : matchMedia('(pointer:coarse)').matches ? 2 : 4;
 const U = { mir: { value: mirror.texture }, res: { value: new T.Vector2(1, 1) }, mk: { value: 1 }, t: { value: 0 } }, low = [], zier = []; // zier: feiner Zierrat, faellt nur in den beiden untersten Leistungsstufen weg
 // // low: Zusatzebenen, die nur in hohen Stufen gezeichnet werden
-let dyn = 1, dist = 17.2, env = null, sizedFor = -1; const TOUCH = matchMedia('(pointer:coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
+let dyn = 1, dist = 17.2, env = null, sizedFor = -1; const TOUCH = !XBOX && matchMedia('(pointer:coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
 // Spielfeld: am Handy bleiben links und rechts (hochkant unten) Streifen fuer die Tasten frei, damit nichts verdeckt wird
 function feld() { const W = innerWidth, H = innerHeight, tasten = TOUCH && !document.body.classList.contains('titel') && document.body.classList.contains('bereit') && !document.body.classList.contains('pad'); if (!tasten) return [0, 0, W, H]; if (W > H) { const g = Math.round(Math.max(118, Math.min(200, W * .168))), gl = Math.round(Math.max(150, Math.min(250, W * .215))); return [gl, 0, W - g - gl, H, g]; } return [0, 0, W, Math.round(H * .58)]; }
 function stufeObjekte() { const L = LV[quality]; for (const o of low) o.visible = !!L[6]; for (const [o, n] of fein) o.count = L[6] ? n : 0; for (const [o, z] of zier) { const aus = !MODE && quality < 2; if (!!o.userData.off !== aus) { o.userData.off = aus; o.visible = !aus && zone === z; } } }
