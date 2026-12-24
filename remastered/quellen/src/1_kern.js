@@ -9,8 +9,8 @@ T.Object3D.prototype.removeFromParent = function () { if (this.parent) this.pare
 const lin = h => new T.Color(h).convertSRGBToLinear();
 // ---------------- Renderer: alles in HDR, Tonwert und Farbstimmung erst ganz am Ende ----------------
 // Xbox-Browser und alles, was beim ersten Versuch am Speicher gescheitert ist: halb so grosse gemalte Texturen, keine Mehrfachabtastung, hoechstens 1440 Zeilen
-const XBOX = /Xbox/i.test(navigator.userAgent), SPARM = XBOX || (() => { try { return +sessionStorage.getItem('nm-spar') > 0; } catch (_) { return false; } })();
-const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const XBOX = /Xbox/i.test(navigator.userAgent), SPARM = XBOX || STURZ.n > 0 || (() => { try { return +sessionStorage.getItem('nm-spar') > 0; } catch (_) { return false; } })();
+const R = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', ...GLP });
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.NoToneMapping; document.body.prepend(R.domElement);
 const GL2 = R.capabilities.isWebGL2; if (GL2) { R.getContext().getExtension('EXT_color_buffer_float'); R.getContext().getExtension('EXT_color_buffer_half_float'); }
 const S = new T.Scene(); S.background = lin(0x05030a); S.fog = new T.FogExp2(lin(0x1a0c1c).getHex(), .0125);
@@ -33,10 +33,12 @@ const final = new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { val
 comp.addPass(final);
 // Sechs Stufen: Zeilen im Bild, Bodenspiegel, Schatten, Kantenglaettung, Kerzenlichter, Metallspiegelung, volle Lichtbahnen
 // Zwei Betriebsarten: Leistung (60 Bilder/s) senkt zuerst die Aufloesung, Qualitaet (30 Bilder/s) haelt sie so hoch wie moeglich
-const LVS = [[[400, 0, 0, 0, 1, 0, 0], [540, 0, 0, 0, 2, 1, 0], [700, 0, 1, 0, 3, 1, 0], [860, 1, 1, 0, 4, 1, 1], [1080, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]], [[640, 0, 0, 0, 1, 1, 0], [860, 0, 1, 0, 3, 1, 0], [1080, 0, 1, 0, 4, 1, 1], [1080, 1, 1, 0, 6, 1, 1], [1440, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]]]; if (SPARM) for (const L of LVS) { L.length = 5; for (const l of L) l[3] = 0; } let MODE = 0, LV = LVS[0]; const QMAX = LV.length - 1;
-R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); FEHL('Der Grafikspeicher war voll (WebGL-Kontext verloren)', 1); });
+const LVS = [[[400, 0, 0, 0, 1, 0, 0], [540, 0, 0, 0, 2, 1, 0], [700, 0, 1, 0, 3, 1, 0], [860, 1, 1, 0, 4, 1, 1], [1080, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]], [[640, 0, 0, 0, 1, 1, 0], [860, 0, 1, 0, 3, 1, 0], [1080, 0, 1, 0, 4, 1, 1], [1080, 1, 1, 0, 6, 1, 1], [1440, 1, 1, 4, 6, 1, 1], [2160, 1, 1, 4, 6, 1, 1]]]; if (SPARM) for (const L of LVS) { L.length = 5; for (const l of L) l[3] = 0; } let MODE = 0, LV = LVS[0];
+// Nach einem Aussetzer bleibt das Spiel unter der Stufe, in der es passiert ist
+const QMAX = Math.min(LV.length - 1, XBOX ? 3 : 9, STURZ.n ? Math.max(0, (STURZ.q ?? 2) - 1) : 9), TEILER = STURZ.n > 1 ? 2 : 1;
+R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (window.HALT && !window.FTEST || FEHL.an) return; STURZ.merk(quality, (document.body.classList.contains('bereit') ? (game === 'title' ? 'Titelbild' : (ZO[zone] || { n: 'Bereich ' + zone }).n) : $('lade').querySelector('span').textContent) + `, Stufe ${quality + 1}`); FEHL('', 1); });
 const GPU = (() => { try { const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (_) { return ''; } })(), SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i.test(GPU);
-let quality = SOFT ? 0 : /UHD|HD Graphics|Intel\(R\) Graphics|Mali|PowerVR|Adreno \(TM\) [3-6]|VideoCore|GMA/i.test(GPU) ? 1 : matchMedia('(pointer:coarse)').matches ? 2 : 4;
+let quality = SOFT ? 0 : SPARM ? Math.min(1, QMAX) : /UHD|HD Graphics|Intel\(R\) Graphics|Mali|PowerVR|Adreno \(TM\) [3-6]|VideoCore|GMA/i.test(GPU) ? 1 : matchMedia('(pointer:coarse)').matches ? 2 : 4;
 const U = { mir: { value: mirror.texture }, res: { value: new T.Vector2(1, 1) }, mk: { value: 1 }, t: { value: 0 } }, low = [], zier = []; // zier: feiner Zierrat, faellt nur in den beiden untersten Leistungsstufen weg
 // // low: Zusatzebenen, die nur in hohen Stufen gezeichnet werden
 let dyn = 1, dist = 17.2, env = null, sizedFor = -1; const TOUCH = matchMedia('(pointer:coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
@@ -71,7 +73,7 @@ async function unpack() {
     g.setIndex(new T.BufferAttribute(new (h.b === 2 ? Uint16Array : Uint32Array)(buf, o0 + h.I, h.i), 1)); g.computeBoundingSphere(); PK[k] = g;
   }
   await Promise.all([...document.querySelectorAll('script[data-tex]')].map(async s => {
-    const url = URL.createObjectURL(new Blob([bytes(s.id)], { type: 'image/webp' })), im = new Image(); im.src = url; await im.decode(); s.remove(); let bi = im; if (SPARM) { bi = document.createElement('canvas'); bi.width = im.width >> 1; bi.height = im.height >> 1; const c = bi.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, bi.width, bi.height); URL.revokeObjectURL(url); }
+    const url = URL.createObjectURL(new Blob([bytes(s.id)], { type: 'image/webp' })), im = new Image(); im.src = url; await im.decode(); s.remove(); let bi = im; if (SPARM) { bi = document.createElement('canvas'); bi.width = im.width >> TEILER; bi.height = im.height >> TEILER; const c = bi.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, bi.width, bi.height); URL.revokeObjectURL(url); }
     const t = new T.Texture(bi); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (s.id.endsWith('_c') || s.id.startsWith('glass')) t.encoding = T.sRGBEncoding; t.needsUpdate = true; TX[s.id] = t; }));
 }
 // ---------------- Kruemmung fuer den Glasturm (siehe 16_turm.js) ----------------
