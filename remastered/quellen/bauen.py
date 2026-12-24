@@ -5,8 +5,10 @@ open(os.path.join(tempfile.gettempdir(),'nachtmahr_game.js'),'w',encoding='utf-8
 js=js.replace('TAKTE',str(js.count('await takt()')),1)
 h=rd(SP+'/src/a.html')+f'<script type="text/plain" id="assets">{rd(SP+"/daten/assets.b64")}</script>\n'
 for t in ('wall_c','wall_n','floor_c','floor_n','floor_r','trim_c','trim_n','carpet_c','glass','glass2','glass3'): h+=f'<script type="text/plain" data-tex id="{t}">'+base64.b64encode(open(f'{SP}/daten/{t}.webp','rb').read()).decode()+'</script>\n'
-g=sum(os.path.getsize(f'{SP}/daten/{t}.webp')*4//3 for t in ('wall_c','wall_n','floor_c','floor_n','floor_r','trim_c','trim_n','carpet_c','glass','glass2','glass3'))+os.path.getsize(SP+'/daten/assets.b64'); h=h.replace('ASSETGROESSE',str(g),1)
+g=sum(os.path.getsize(f'{SP}/daten/{t}.webp')*4//3 for t in ('wall_c','wall_n','floor_c','floor_n','floor_r','trim_c','trim_n','carpet_c','glass','glass2','glass3'))+os.path.getsize(SP+'/daten/assets.b64')
 # Das Spiel steht vor der Musik: Es startet, waehrend die Stuecke noch laden
-h+='<script>\n'+js+'\n</script>\n'
+import gzip
+gz=lambda s: base64.b64encode(gzip.compress(s.encode(),9,mtime=0)).decode(); B=gz(rd(SP+'/daten/three_r128.js')); J=gz(js); h=h.replace('ASSETGROESSE',str(g+len(B)+len(J)),1)
+h+=f'<script type="text/plain" id="bibliothek">{B}</script>\n<script type="text/plain" id="spiel">{J}</script>\n<script>starten()</script>\n'
 for t in ('sturm','halle','boss','turm','mahr','villa','insel','uhr','gasse','sonne'): h+=f'<script type="text/plain" id="mus_{t}">'+base64.b64encode(open(f'{SP}/musik/{t}.mp3','rb').read()).decode()+'</script>\n'
 open(SP+'/../index.html','w',encoding='utf-8').write(h+'<i hidden></i></body></html>\n'); print(round(os.path.getsize(SP+'/../index.html')/1e6,2),'MB')

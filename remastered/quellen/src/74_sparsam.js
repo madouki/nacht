@@ -1,11 +1,11 @@
 // ================= Sparsam: gezeichnet wird nur, was die Kamera sieht. Am Bild aendert sich nichts
 // Reihen (InstancedMesh) werden je Bild auf die sichtbaren Stuecke verkuerzt, grosse verschmolzene Netze nach x sortiert und nur im sichtbaren Ausschnitt gezeichnet.
 // Getauscht wird nur waehrend render(): Alle anderen Bausteine sehen weiterhin ihre vollstaendigen Reihen
-const SPAR = { I: [], D: [], an: 1, aktiv: 0, key: '', P: [], f: new T.Frustum(), m: new T.Matrix4(), v: new T.Vector3(), pm: new T.Matrix4() };
+const SPAR = { ge: new WeakSet(), I: [], D: [], an: 1, aktiv: 0, key: '', P: [], f: new T.Frustum(), m: new T.Matrix4(), v: new T.Vector3(), pm: new T.Matrix4() };
 // Eigene Huellkugel: Manche Geometrien tragen eine kuenstliche fuer ihren ganzen Abschnitt
 const sparKugeln = new Map(); function sparKugel(g) { let s = sparKugeln.get(g); if (!s) { const a = g.boundingSphere, b = g.boundingBox; g.boundingSphere = g.boundingBox = null; g.computeBoundingSphere(); s = g.boundingSphere; g.boundingSphere = a; g.boundingBox = b; sparKugeln.set(g, s); } return s; }
 function sparSammeln() { const seen = new Map(); S.traverse(o => { if (o.geometry) seen.set(o.geometry, (seen.get(o.geometry) || 0) + 1); });
-  S.traverse(o => { const g = o.geometry; if (!g || !g.attributes || !g.attributes.position || o.isSkinnedMesh || !o.isMesh || Array.isArray(o.material)) return; const tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
+  S.traverse(o => { const g = o.geometry; if (SPAR.ge.has(o)) return; SPAR.ge.add(o); if (!g || !g.attributes || !g.attributes.position || o.isSkinnedMesh || !o.isMesh || Array.isArray(o.material)) return; const tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
     if (o.isInstancedMesh) { if (tri * o.count < 1200 || Object.values(g.attributes).some(a => a.isInstancedBufferAttribute || a.data && a.data.isInstancedInterleavedBuffer)) return; const n = o.instanceMatrix.count; SPAR.I.push({ o, n, bs: sparKugel(g), a: new T.InstancedBufferAttribute(new Float32Array(n * 16), 16), c: null, ver: -1, B: new Float32Array(n * 4), w: new Float32Array(16), cast: 0, k: '' }); }
     else if (tri > 3000 && seen.get(g) === 1 && !o.material.transparent && g.drawRange.count === Infinity && !g.groups.length && !Object.keys(g.morphAttributes).length && g.attributes.position.usage !== T.DynamicDrawUsage) SPAR.D.push({ o, z: 0 }); }); }
 // Dreiecke nach x ordnen: Der sichtbare Ausschnitt ist dann ein zusammenhaengendes Stueck der Liste
