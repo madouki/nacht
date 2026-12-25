@@ -3,7 +3,7 @@
 const KP = { seg: [], riss: { value: 0 }, tint: { value: new T.Color() }, w: { value: 0 }, b: { value: 0 }, fall: -1 };
 function knochenRisse(m) { const alt = m.onBeforeCompile; m.onBeforeCompile = s => { alt(s); s.uniforms.uRiss = KP.riss; s.uniforms.uGlut = KP.tint; s.fragmentShader = s.fragmentShader
     .replace('uniform vec3 uRim,uDc;', 'uniform vec3 uRim,uDc,uGlut;uniform float uRiss;')
-    .replace('#include <roughnessmap_fragment>', 'float kn=ns(vL*5.)*.55+ns(vL*13.)*.45;float ks=ns(vec3(vL.x*26.,vL.y*3.2,vL.z*26.));diffuseColor.rgb*=mix(vec3(.42,.36,.44),vec3(1.18,1.10,.98),smoothstep(.25,.72,kn))*(.80+.36*ks);\n#include <roughnessmap_fragment>')
+    .replace('float roughnessFactor=vO.x;', 'float kn=ns(vL*5.)*.55+ns(vL*13.)*.45;float ks=ns(vec3(vL.x*26.,vL.y*3.2,vL.z*26.));diffuseColor.rgb*=mix(vec3(.74,.68,.74),vec3(1.12,1.06,.98),smoothstep(.25,.72,kn))*(.80+.36*ks);float roughnessFactor=vO.x;')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n') ;
     s.fragmentShader = s.fragmentShader.replace('totalEmissiveRadiance+=vColor.rgb*vColor.rgb*vO.z*5.', 'float ra=abs(ns(vL*3.1+7.)-.5)*2.;float rb=abs(ns(vL*7.3)-.5)*2.;float rw=.012+.048*uRiss;float rl=smoothstep(rw,0.,ra)*smoothstep(.66-.32*uRiss,.80-.28*uRiss,ns(vL*1.3+3.))+.5*smoothstep(rw*1.1,0.,rb)*smoothstep(1.25,1.6,uRiss+ns(vL*1.9));diffuseColor.rgb*=1.-.75*clamp(rl,0.,1.);totalEmissiveRadiance+=uGlut*rl*(.5+1.0*uRiss)+vColor.rgb*vColor.rgb*vO.z*5.'); }; m.customProgramCacheKey = () => 'uberriss'; m.needsUpdate = true; }
 // Muster des Bodens: Mondphasen in Medaillons, dazwischen verschlungene Boegen. Weiss auf durchsichtig, wird zweimal benutzt (Gold und Glut)
